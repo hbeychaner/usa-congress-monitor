@@ -12,14 +12,15 @@ GovInfo bulk acquisition does not use that key.
 ```bash
 uv sync --all-extras
 npm --prefix frontend/app ci
-make local
 # Set CONGRESS_API_KEY in .env; never commit credentials.
-make es-api-key
+make local
 ```
 
 `make local` initializes local environment files through
-[bootstrap_env.py](../../scripts/bootstrap_env.py) and starts infrastructure.
-`make es-api-key` creates the local application search credential.
+[bootstrap_env.py](../../scripts/bootstrap_env.py), starts infrastructure, and
+creates the local application search credential only if `.env` has none.
+`make es-api-key` creates a new credential on demand and replaces the stored one.
+Use `make infra` to start infrastructure alone.
 Avoid running either against a deployment you do not own.
 
 The managed API uses development hot reload scoped to `/workspace/cdm` so
@@ -128,40 +129,37 @@ readers and consistent backup/restore procedures. See the
 Normal shutdown preserves the volume. Do not remove it with `down --volumes`.
 
 ```bash
-make up
+make local
 make stack-status
 make stack-logs
 make down
 ```
 
-`make up`, `make start`, `make services`, and `make stack-up` use the same
-Compose path. Startup refuses conflicting service registrations without stopping
-them. Keep one process owner per role and inspect any conflict before retrying;
-see [restart procedures](../OPERATIONS_RUNBOOK.md#restart).
+`make local`, `make up`, `make start`, `make services`, and `make stack-up` use
+the same Compose path. Startup refuses conflicting service registrations without
+stopping them. Keep one process owner per role and inspect any conflict before
+retrying; see [restart procedures](../OPERATIONS_RUNBOOK.md#restart).
 
-The default `STACK_PROFILES=operations` is deliberately controlled:
+The Makefile fixes the stack profiles at `operations,scheduler`; they cannot be
+overridden on the `make` command line, so ingestion and the daily bill refresh
+always run together:
 
-| Profile | Services/capability | Default |
+| Profile | Services/capability | Make stack |
 |---|---|---|
 | Always enabled | API (`api` image target), React/Vite; search, broker, Redis | On |
 | `operations` | One `api`-image prefork worker, concurrency 1; index + maintenance queues | On |
-| `acquisition` | Ingest worker and bulk/default-queue worker | Off |
-| `dedicated` | Separate index and maintenance workers, instead of `operations` | Off |
-| `analytics` | Full-image bounded analytics worker | Off |
-| `scheduler` | 96 MiB Beat, restricted to current-Congress bill refresh | Off |
-| `observability` | Infrastructure Kibana/setup | Off |
+| `scheduler` | 96 MiB Beat, restricted to current-Congress bill refresh | On |
+| `acquisition` | Ingest worker and bulk/default-queue worker | Not started |
+| `dedicated` | Separate index and maintenance workers, instead of `operations` | Not started |
+| `analytics` | Full-image bounded analytics worker | Not started |
+| `observability` | Infrastructure Kibana/setup | Not started |
 
-`STACK_PROFILES` replaces the default, rather than adding to it. Do not combine
-`operations` and `dedicated` unintentionally. After draining work, use the same
-profile selection for status/shutdown/restart. Examples for an **approved**
-scope change (not commands to run blindly against retained queues):
-
-```bash
-make up STACK_PROFILES=                         # API/UI + infrastructure only
-make up STACK_PROFILES=operations,acquisition    # no analytics or scheduler
-make up STACK_PROFILES=operations,scheduler      # scoped daily bill refresh only
-make up STACK_PROFILES=dedicated,acquisition,analytics,scheduler,observability
-```
+Do not combine `operations` and `dedicated` unintentionally. The remaining
+profiles are available only through direct `docker compose` commands, which
+bypass the Make capacity guard. Run `make stack-capacity` and review retained
+queues, durable jobs, due schedules and source credentials first. Direct
+profile changes are an **approved** scope change, not commands to run blindly
+against retained queues. Use `make down` to stop the managed stack.
 
 The scoped scheduler sends bill-refresh work through the existing maintenance
 queue, not the general acquisition queue. It preserves serial operations-worker
@@ -181,7 +179,7 @@ Redis's retained snapshot required roughly 835 MB after restoration; lowering
 its limit to 128 MiB caused an observed startup OOM and is not safe here.
 The optional analytics worker alone allows 8 GiB, so the complete topology does
 not fit this measured budget. Do not enable it without a separate capacity plan.
-`make stack-capacity STACK_PROFILES=operations` performs the read-only admission
+`make stack-capacity` performs the read-only admission
 check also required by `make up`, before any Compose services start. It counts
 both rendered Compose projects, selected profiles, other running containers
 and larger retained limits without double-counting selected services. Missing

@@ -37,7 +37,7 @@ separates four responsibilities:
 | Component | Primary responsibility | What it does not own |
 |---|---|---|
 | Operator CLIs (`scripts/`) | Plan and submit jobs, inspect status, run imports/rebuilds | Serving live web traffic |
-| Celery Beat | Enqueue scheduled refresh tasks when the `scheduler` profile is enabled | Job state history |
+| Celery Beat | Enqueue the scoped daily bill-refresh task (the `scheduler` profile, always on in the Make stack) | Job state history |
 | RabbitMQ | Deliver Celery task messages to worker queues | Permanent job history |
 | Celery workers | Run acquisition, indexing, maintenance, and analytics jobs | HTTP API request handling |
 | SQLite job ledger | Track job identity, status, heartbeats, retries, and date coverage | Full-text search |
@@ -133,9 +133,10 @@ details.
 ## Local versus production
 
 - **Local (Docker Compose):** Runs Elasticsearch, RabbitMQ, Redis, FastAPI,
-  React/Vite, and one `operations` worker (handling indexing and maintenance)
-  by default, talking to native host Ollama. Acquisition workers, analytics
-  workers, Celery Beat, and Kibana are opt-in Compose profiles; see the
+  React/Vite, one `operations` worker (handling ingestion refresh, indexing and
+  maintenance) and the scoped Celery Beat scheduler, talking to native host
+  Ollama. Acquisition workers, analytics workers and Kibana are separate
+  Compose profiles, not started by `make local`; see the
   [profile table](guides/configuration-and-deployment.md#managed-stack-compose).
 - **Google Cloud (`infra/` & `deploy/`):** Deploys the frontend and FastAPI
   backend on Cloud Run behind HTTPS/IAP, connecting over a private VPC to

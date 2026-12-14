@@ -161,7 +161,7 @@ class TestDeployment:
         commands = trace.read_text().splitlines()
         assert result.returncode == (0 if ollama_ready else 2), result.stderr
         if ollama_ready:
-            assert commands.index("ensure-ollama") < commands.index("local")
+            assert commands.index("ensure-ollama") < commands.index("infra")
             assert commands[-1].endswith(
                 "exec -T backend python scripts/ensure_ollama.py --check-only"
             )
@@ -374,7 +374,10 @@ class TestComposeOperations:
         worker = enabled[ServiceName("worker-operations")]
         assert "--concurrency=1" in worker.command
         assert worker.mem_limit is not None
-        assert "STACK_PROFILES ?= operations" in (self.root / "Makefile").read_text()
+        assert (
+            "override STACK_PROFILES := operations,scheduler"
+            in (self.root / "Makefile").read_text()
+        )
 
     def test_scoped_scheduler_and_cold_frontend_remain_bounded(self) -> None:
         compose = yaml.safe_load(
@@ -548,7 +551,7 @@ class TestComposeOperations:
             "launchctl bootstrap",
         ):
             assert forbidden not in makefile + wrapper
-        assert "up start services: stack-up" in makefile
+        assert "up start services local: stack-up" in makefile
         assert "down stop: stack-down" in makefile
         assert "--wait --wait-timeout 180" in makefile
         assert (

@@ -218,6 +218,6 @@ class TestLocalCapacity:
         assert (
             recipe.index("$(MAKE) env-init ensure-docker")
             < recipe.index("$(MAKE) stack-capacity")
-            < recipe.index("$(MAKE) local")
+            < recipe.index("$(MAKE) infra")
             < recipe.index("$(COMPOSE) -f docker-compose.fullstack.yml up")
         )

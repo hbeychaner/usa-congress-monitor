@@ -37,20 +37,14 @@ uv sync --all-extras
 make local
 ```
 
-`make local` creates your local `.env` file and starts the background
-infrastructure (Elasticsearch, Redis, and RabbitMQ). If you plan to collect
-data from Congress.gov, add your `CONGRESS_API_KEY` to `.env`.
-
-Next, generate a local Elasticsearch API key once and start the application stack:
-
-```bash
-make es-api-key
-make up
-```
-
-On subsequent runs, `make up` is all you need. It verifies that your native
-Ollama server and label model are reachable, starts the containers, and mounts
-the durable job ledger volume. See the
+`make local` is the one command that starts everything. It creates your local
+`.env` file, starts the infrastructure (Elasticsearch, Redis, and RabbitMQ),
+creates the local Elasticsearch API key if none exists, verifies that your native
+Ollama server and label model are reachable, and starts the web app, API, ingest
+worker and daily bill-refresh scheduler. If you plan to collect data from
+Congress.gov, add your `CONGRESS_API_KEY` to `.env` before the first run, or add
+it and run `make local` again. `make up` is an alias. Use `make infra` to start
+only the infrastructure. The durable job ledger volume is mounted automatically. See the
 [SQLite operating boundary](documentation/OPERATIONS_RUNBOOK.md#live-sqlite-operating-boundary)
 before inspecting or backing up the job database.
 
@@ -81,8 +75,8 @@ All backend endpoints live under `/api/v1`.
 
 A fresh installation starts with an empty search index—starting the app does
 not automatically download historical data or train machine-learning models. By
-default, `make up` runs the web UI, the FastAPI backend, and one lightweight
-indexing/maintenance worker.
+default, `make local` runs the web UI, the FastAPI backend, one lightweight
+ingest/indexing/maintenance worker and the daily bill-refresh scheduler.
 
 When you are ready to load legislative records:
 1. Follow the [ingestion guide](documentation/guides/ingestion.md) and prefer
@@ -90,8 +84,8 @@ When you are ready to load legislative records:
    (`scripts/ingest_votes.py`) for full Congress backfills, using the
    Congress.gov API for bounded date windows or non-bulk resources.
 2. Review the [worker profiles and capacity requirements](documentation/guides/configuration-and-deployment.md#managed-stack-compose)
-   to enable the `acquisition` or `analytics` Docker Compose profiles when
-   running collection or training jobs.
+   before running the optional `acquisition` or `analytics` workers, which
+   `make local` does not start.
 
 > **Notes on legislative data:**
 > - Bill pages show how much detail has been fetched (`complete`, `partial`, or
@@ -114,15 +108,10 @@ make status                               # Print indexed document counts and jo
 make worker-monitor                       # Show active ingestion progress
 make stack-logs                           # Follow container logs (Ctrl+C to exit)
 make down                                 # Stop containers while preserving data volumes
-make up                                   # Start the default stack
+make local                                # Start everything (alias: make up)
 ```
 
-To enable the opt-in daily bill refresh scheduler alongside the default stack,
-run:
-
-```bash
-make up STACK_PROFILES=operations,scheduler
-```
+The stack always includes the daily bill-refresh scheduler.
 
 See the [refresh policy](documentation/guides/ingestion.md#scope-and-item-fetch-policy)
 and [supported operational entry points](documentation/guides/configuration-and-deployment.md#supported-operational-entry-points)

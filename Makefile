@@ -1,16 +1,17 @@
 #!/usr/bin/make -f
 # Makefile for local development tasks (start OpenSearch, manage deps)
 
-.PHONY: up down restart stack-status env-init es-api-key start services stop local local-stop local-down stack-up stack-down stack-logs contracts-sync deps uv-sync uv-test worker worker-index worker-maintenance worker-monitor beat ingest-service-install ingest-service-uninstall ingest-service-status status health-check backend-api frontend-dev help
+.PHONY: up down restart stack-status env-init es-api-key start services stop local infra local-stop local-down stack-up stack-down stack-logs contracts-sync deps uv-sync uv-test worker worker-index worker-maintenance worker-monitor beat ingest-service-install ingest-service-uninstall ingest-service-status status health-check backend-api frontend-dev help
 
 COMPOSE := docker compose
 API_URL ?= http://localhost:8000
 .PHONY: stack-capacity ensure-ollama
-STACK_PROFILES ?= operations
+# Ingestion and the daily refresh always run: operations worker plus scheduler.
+override STACK_PROFILES := operations,scheduler
 export COMPOSE_PROFILES = $(STACK_PROFILES)
 
 # Compose owns all managed application processes.
-up start services: stack-up
+up start services local: stack-up
 
 down stop: stack-down
 
@@ -25,11 +26,11 @@ stack-status: require-docker
 env-init:
 	@uv run python scripts/bootstrap_env.py init
 
-# Run once after OpenSearch is up on a fresh checkout.
+# Creates a new key; `make local` runs it only when .env has none.
 es-api-key:
 	@uv run python scripts/bootstrap_env.py api-key
 
-local: env-init
+infra: env-init
 	@echo "Starting local OpenSearch stack..."
 	@$(MAKE) ensure-docker
 	@cd elastic-start-local && $(COMPOSE) up -d --wait --wait-timeout 180 --remove-orphans
@@ -59,7 +60,8 @@ stack-up:
 	@$(MAKE) env-init ensure-docker
 	@$(MAKE) stack-capacity
 	@$(MAKE) ensure-ollama
-	@$(MAKE) local
+	@$(MAKE) infra
+	@grep -Eq '^ELASTIC_API_KEY[[:space:]]*=[[:space:]]*[^[:space:]]' .env || $(MAKE) es-api-key
 	@$(COMPOSE) -f docker-compose.fullstack.yml up -d --build --wait --wait-timeout 180 --renew-anon-volumes --remove-orphans
 	@$(COMPOSE) -f docker-compose.fullstack.yml exec -T backend python scripts/ensure_ollama.py --check-only
 	@echo "Full stack started: frontend=http://localhost:5173 backend=http://localhost:8000"
@@ -146,9 +148,9 @@ frontend-dev:
 
 help:
 	@printf "Available targets:\n"
-	@printf "  up/start/services - Start the controlled Compose stack (STACK_PROFILES=operations)\n"
+	@printf "  local/up/start/services - Start everything: infrastructure, Ollama, API/UI, ingest worker and daily refresh\n"
 	@printf "  down/stop   - Stop the Compose stack and preserve Docker volumes\n"
-	@printf "  local       - Start local infrastructure via Docker Compose v2\n"
+	@printf "  infra       - Start only local infrastructure (Elasticsearch, Redis, RabbitMQ)\n"
 	@printf "  local-stop  - Stop containers while preserving Docker volumes\n"
 	@printf "  local-down  - Stop containers and remove Docker volumes\n"
 	@printf "  deps        - Alias for uv-sync\n"
@@ -164,6 +166,6 @@ help:
 	@printf "  stack-up    - Start full containerized stack (infra, api, worker, beat, frontend)\n"
 	@printf "  stack-down  - Stop full containerized stack\n"
 	@printf "  stack-logs  - Tail logs for full containerized stack\n"
-	@printf "  stack-capacity - Read-only memory/disk admission check for STACK_PROFILES\n"
+	@printf "  stack-capacity - Read-only memory/disk admission check for the fixed profiles\n"
 	@printf "  ensure-ollama - Start/reuse native Ollama and verify the configured label model\n"
 	@printf "  contracts-sync - Regenerate frontend API types from backend OpenAPI\n"

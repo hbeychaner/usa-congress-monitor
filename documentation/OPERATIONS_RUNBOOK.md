@@ -35,15 +35,15 @@ The operations worker has a 1 GiB memory limit and uses 32-document bulk/prefetc
 bounds. NLP processes 8,192-character chunks within a 200,000-character derived
 lemma limit; stored full source text remains intact.
 
-Acquisition, analytics and scheduling require explicit profiles and capacity
-admission. To enable the daily current-Congress bill refresh at 02:00 UTC:
+Capacity admission is required for acquisition and analytics. The daily
+current-Congress bill refresh at 02:00 UTC is part of the stack that
+`make local` starts:
 
 ```sh
-make up STACK_PROFILES=operations,scheduler
+make local
 ```
 
-Plain `make up` selects only the operations profile and can remove
-inactive-profile containers. Refresh runs through the serial operations worker
+Refresh runs through the serial operations worker
 and shared request budget. Readiness does not certify source freshness,
 complete content, uninterrupted operation or disaster recovery.
 
@@ -52,16 +52,19 @@ complete content, uninterrupted operation or disaster recovery.
 Compose owns the managed application processes:
 
 ```sh
-make up
+make local
 make stack-status
 make health-check
 make down
 ```
 
-`make services`, `make start` and `make stack-up` select the same startup path.
-`make restart` stops, rebuilds and restarts it. `make down` preserves data
+`make up`, `make services`, `make start` and `make stack-up` select the same
+startup path.
+`make restart` stops, rebuilds and restarts it. `make down` stops the whole
+stack, including infrastructure, and preserves data
 volumes; `make local-stop` stops only infrastructure. **`make local-down`
-deletes infrastructure volumes and is destructive.**
+deletes infrastructure volumes and is destructive.** `make infra` starts only
+infrastructure.
 
 Do not run another worker supervisor or Beat alongside the managed services.
 Startup refuses conflicting service registrations without stopping them.
@@ -76,7 +79,8 @@ stored labels. If the container check fails, inspect `CONTAINER_OLLAMA_URL` and
 host routing. Containers remain running for diagnosis. `make down` leaves the
 shared native Ollama service running.
 
-On a fresh setup, run `make local && make es-api-key` before application startup.
+On a fresh setup, run `make local`; it creates the search credential when
+`.env` has none, before the application starts.
 Docker Desktop must be running on macOS. Restart policies do not wake a sleeping
 host or restart a merely unhealthy process. Workers have a 60-second stop grace;
 pause/drain submissions before maintenance. RabbitMQ's seven-day consumer

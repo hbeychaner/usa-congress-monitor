@@ -4,6 +4,15 @@
 
 ### Fixed
 
+- Simplify startup: `make local` now starts everything (infrastructure, native
+  Ollama, API/UI, the operations ingest/index/maintenance worker and the daily
+  bill-refresh scheduler) and creates the Elasticsearch API key only when `.env`
+  has none. `make up` and its aliases are equivalent; `make infra` starts only
+  infrastructure. The stack profiles are fixed at `operations,scheduler` and are
+  no longer selectable through `STACK_PROFILES`, so plain startup can no longer
+  drop the scheduler. Acquisition, analytics, dedicated and observability
+  profiles remain available only through direct Compose commands.
+
 - Upgrade GovInfo bulk acquisition (`GovInfoDiscovery.collection_zip_package`,
   `list_congress_packages(..., prefer_zip=True)`, `GovInfoPackageRunner`,
   `GovInfoRefreshScheduler`, and `scripts/queue_govinfo_bulk.py`) to download,

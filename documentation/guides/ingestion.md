@@ -293,9 +293,8 @@ the general ingest queue or enable retention, analytics, static, vote or GovInfo
 schedules. Completed daily refresh jobs are not dispatched again. The restricted
 Beat process does not import worker/NLP implementations.
 
-After queue review and capacity admission, enable this scoped recurrence with
-`make up STACK_PROFILES=operations,scheduler`. The default `operations` profile
-alone still does not start Beat. Bill updates preserve an existing law
+After queue review and capacity admission, `make local` starts this scoped
+recurrence together with the operations worker. Bill updates preserve an existing law
 discriminator and do not erase nonempty full text with an empty fetch.
 
 Accept a catch-up only after comparing the captured list's identities and
