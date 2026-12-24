@@ -38,13 +38,15 @@
         "@types/react-simple-maps": "^1.0.0",
         "@vitejs/plugin-react": "^4.5.0",
         "typescript": "^5.8.3",
-        "vite": "^6.4.5"
+        "vite": "^6.4.6"
     },
     "overrides": {
         "@hey-api/json-schema-ref-parser": {
             "js-yaml": "4.3.2"
         },
+        "cross-spawn": "7.1.1",
         "d3-color": "3.1.0",
-        "picomatch": "npm:@ryotsu/picomatch@4.0.7-a"
+        "picomatch": "npm:@ryotsu/picomatch@4.0.7-a",
+        "semver": "7.8.6"
     }
 }
