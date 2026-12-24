@@ -46,6 +46,7 @@
         },
         "cross-spawn": "7.1.1",
         "d3-color": "3.1.0",
-        "picomatch": "npm:@ryotsu/picomatch@4.0.7-a"
+        "picomatch": "npm:@ryotsu/picomatch@4.0.7-a",
+        "semver": "7.8.6"
     }
 }
