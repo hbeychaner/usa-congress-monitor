@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- Upgrade frontend and Python dependencies with patched releases for the
+  cross-spawn, Vite, pypdf, and Transformers advisories; keep the frontend
+  build and test suites compatible with Vite 8 and TypeScript 5.9.
+
 - Simplify startup: `make local` now starts everything (infrastructure, native
   Ollama, API/UI, the operations ingest/index/maintenance worker and the daily
   bill-refresh scheduler) and creates the Elasticsearch API key only when `.env`

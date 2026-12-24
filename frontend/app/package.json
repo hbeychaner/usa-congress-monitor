@@ -26,24 +26,25 @@
         "react": "^18.3.1",
         "react-dom": "^18.3.1",
         "react-router-dom": "^7.18.7",
-        "react-simple-maps": "^5.0.5",
+        "react-simple-maps": "^5.0.6",
         "sigma": "^3.0.3"
     },
     "devDependencies": {
         "@hey-api/openapi-ts": "0.99.0",
-        "@playwright/test": "^1.65.1",
-        "@types/node": "^26.6.7",
+        "@playwright/test": "^1.66.0",
+        "@types/node": "^26.6.12",
         "@types/react": "^18.3.18",
         "@types/react-dom": "^18.3.5",
         "@types/react-simple-maps": "^1.0.0",
-        "@vitejs/plugin-react": "^4.5.0",
-        "typescript": "^5.8.3",
-        "vite": "^6.4.5"
+        "@vitejs/plugin-react": "^6.3.0",
+        "typescript": "^5.9.3",
+        "vite": "^8.3.7"
     },
     "overrides": {
         "@hey-api/json-schema-ref-parser": {
             "js-yaml": "4.3.2"
         },
+        "cross-spawn": "7.1.1",
         "d3-color": "3.1.0",
         "picomatch": "npm:@ryotsu/picomatch@4.0.7-a"
     }
