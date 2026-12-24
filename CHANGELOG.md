@@ -4,10 +4,9 @@
 
 ### Fixed
 
-- Restored the frontend dependency audit gate by upgrading Vite to 6.4.6 and
-  pinning reviewed compatible `cross-spawn` and `semver` releases. The contract
-  generator, frontend tests, production build, and `npm audit --audit-level=low`
-  all pass with no findings.
+- Upgrade frontend and Python dependencies with patched releases for the
+  cross-spawn, Vite, pypdf, and Transformers advisories; keep the frontend
+  build and test suites compatible with Vite 8 and TypeScript 5.9.
 
 - Simplify startup: `make local` now starts everything (infrastructure, native
   Ollama, API/UI, the operations ingest/index/maintenance worker and the daily

@@ -34,6 +34,7 @@ dev = [
 analysis = [
     "bertopic>=0.17",
     "sentence-transformers>=3",
+    "transformers>=5.25.0,<6",
 ]
 dev = [
     "mypy>=1.19.0,<2",
@@ -42,7 +43,7 @@ dev = [
     {include-group = "historical"},
 ]
 historical = [
-    "pypdf>=6,<7",
+    "pypdf>=7.2.0,<8",
 ]
 release = [
     "mypy>=1.19.0,<2",
