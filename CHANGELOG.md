@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- Restore the manual release-smoke workflow by including pytest-asyncio in its
+  isolated dependency group. The release driver now recognizes the repository's
+  asyncio loop-scope configuration before starting production image checks.
+
 - Upgrade frontend and Python dependencies with patched releases for the
   cross-spawn, Vite, pypdf, and Transformers advisories; keep the frontend
   build and test suites compatible with Vite 8 and TypeScript 5.9.

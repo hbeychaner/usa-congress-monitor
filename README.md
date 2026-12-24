@@ -117,6 +117,10 @@ For frontend dependency changes, run `npm run audit`, `npm run contracts:check`,
 `npm test`, and `npm run build` from `frontend/app`; the audit gate is
 `npm audit --audit-level=low`.
 
+The manual `API contracts` workflow also runs release smoke: it builds the
+production backend, worker, and frontend images, then checks isolated startup
+and broker delivery.
+
 See the [refresh policy](documentation/guides/ingestion.md#scope-and-item-fetch-policy)
 and [supported operational entry points](documentation/guides/configuration-and-deployment.md#supported-operational-entry-points)
 for data collection, analytics training, and maintenance commands.
