@@ -119,6 +119,12 @@ Generated from declarations; see the catalogue scope in the index.
 
 - function: [`main() -> None`](../../../scripts/reconcile_govinfo_bulk.py#L14)
 
+## scripts/repair_bill_lists.py
+
+[Source](../../../scripts/repair_bill_lists.py)
+
+- function: [`main() -> None`](../../../scripts/repair_bill_lists.py#L22)
+
 ## scripts/repair_graph_sources.py
 
 [Source](../../../scripts/repair_graph_sources.py)

@@ -37,6 +37,81 @@ No declarations in this module.
 - field: [`_IndexRun._flush.acked: dict[str, list[str]]`](../../../cdm/store/batch_indexing.py#L152)
 - function: [`_IndexRun._outcome(self, job_id: str) -> IndexOutcome \| Exception`](../../../cdm/store/batch_indexing.py#L162)
 
+## cdm/store/bill_merge.py
+
+[Source](../../../cdm/store/bill_merge.py)
+
+- class: [`BillField(StrEnum)`](../../../cdm/store/bill_merge.py#L20)
+- field: [`_EMPTY: tuple[JsonValue, ...]`](../../../cdm/store/bill_merge.py#L37)
+- class: [`AppliedSnapshot(BaseModel)`](../../../cdm/store/bill_merge.py#L40)
+- field: [`AppliedSnapshot.source: SourceName`](../../../cdm/store/bill_merge.py#L45)
+- field: [`AppliedSnapshot.version: AwareDatetime`](../../../cdm/store/bill_merge.py#L46)
+- field: [`AppliedSnapshot.complete_fields: frozenset[FieldName]`](../../../cdm/store/bill_merge.py#L47)
+- class: [`CosponsorLinks()`](../../../cdm/store/bill_merge.py#L50)
+- function: [`CosponsorLinks.active(entries: object) -> list[str]`](../../../cdm/store/bill_merge.py#L54)
+- class: [`ListMerger()`](../../../cdm/store/bill_merge.py#L67)
+- function: [`ListMerger.__init__(self, rule: ListRule \| None) -> None`](../../../cdm/store/bill_merge.py#L74)
+- function: [`ListMerger.removable(self) -> bool`](../../../cdm/store/bill_merge.py#L78)
+- function: [`ListMerger.compact(self, value: JsonValue) -> list[JsonValue]`](../../../cdm/store/bill_merge.py#L81)
+- function: [`ListMerger.merge(self, existing: JsonValue, incoming: JsonValue, *, authoritative: bool) -> list[JsonValue]`](../../../cdm/store/bill_merge.py#L85)
+- field: [`ListMerger.merge.merged: list[JsonValue]`](../../../cdm/store/bill_merge.py#L91)
+- function: [`ListMerger._rows(self, value: JsonValue) -> dict[EntryKey, list[JsonValue]]`](../../../cdm/store/bill_merge.py#L98)
+- field: [`ListMerger._rows.marked: dict[EntryKey, list[JsonValue]]`](../../../cdm/store/bill_merge.py#L100)
+- field: [`ListMerger._rows.plain: dict[EntryKey, list[JsonValue]]`](../../../cdm/store/bill_merge.py#L101)
+- field: [`ListMerger._rows.order: dict[EntryKey, None]`](../../../cdm/store/bill_merge.py#L102)
+- function: [`ListMerger._fold(self, plain: list[JsonValue], marked: list[JsonValue]) -> list[JsonValue]`](../../../cdm/store/bill_merge.py#L119)
+- function: [`ListMerger._pair(self, before: list[JsonValue], after: list[JsonValue], size: int) -> Iterator[JsonValue]`](../../../cdm/store/bill_merge.py#L131)
+- function: [`ListMerger._entries(self, value: JsonValue) -> Iterator[JsonValue]`](../../../cdm/store/bill_merge.py#L142)
+- function: [`ListMerger._canonical(self, entry: JsonObject) -> JsonObject`](../../../cdm/store/bill_merge.py#L152)
+- field: [`ListMerger._canonical.result: JsonObject`](../../../cdm/store/bill_merge.py#L156)
+- function: [`ListMerger._key(self, entry: JsonValue) -> EntryKey`](../../../cdm/store/bill_merge.py#L166)
+- function: [`ListMerger._key_text(self, value: JsonValue, kind: KeyKind) -> str`](../../../cdm/store/bill_merge.py#L176)
+- function: [`ListMerger._combine(self, before: JsonValue, after: JsonValue) -> JsonValue`](../../../cdm/store/bill_merge.py#L186)
+- function: [`ListMerger._accumulate(before: JsonValue, after: JsonValue, identity: str) -> JsonValue`](../../../cdm/store/bill_merge.py#L202)
+- field: [`ListMerger._accumulate.entries: dict[str, JsonValue]`](../../../cdm/store/bill_merge.py#L205)
+- function: [`ListMerger._prefer(cls, before: JsonValue, after: JsonValue) -> JsonValue`](../../../cdm/store/bill_merge.py#L212)
+- function: [`ListMerger._plain(cls, value: JsonValue) -> str`](../../../cdm/store/bill_merge.py#L223)
+- class: [`BillMerger()`](../../../cdm/store/bill_merge.py#L228)
+- function: [`BillMerger.__init__(self, policy: BillListPolicy) -> None`](../../../cdm/store/bill_merge.py#L231)
+- function: [`BillMerger.required_fields(self, incoming: Iterable[str]) -> list[str]`](../../../cdm/store/bill_merge.py#L237)
+- function: [`BillMerger.merge(self, stored: JsonObject \| None, incoming: JsonObject) -> JsonObject`](../../../cdm/store/bill_merge.py#L241)
+- function: [`BillMerger.compact(self, document: JsonObject) -> JsonObject`](../../../cdm/store/bill_merge.py#L268)
+- function: [`BillMerger._value(self, name: str, stored: JsonValue, value: JsonValue, *, complete: bool) -> JsonValue`](../../../cdm/store/bill_merge.py#L277)
+- function: [`BillMerger._protected(name: str, stored: JsonObject, incoming: JsonObject) -> bool`](../../../cdm/store/bill_merge.py#L301)
+- function: [`BillMerger._snapshot(document: JsonObject) -> AppliedSnapshot \| None`](../../../cdm/store/bill_merge.py#L313)
+- function: [`BillMerger._link_members(document: JsonObject) -> JsonObject`](../../../cdm/store/bill_merge.py#L318)
+
+## cdm/store/bill_repair.py
+
+[Source](../../../cdm/store/bill_repair.py)
+
+- class: [`RepairReport(BaseModel)`](../../../cdm/store/bill_repair.py#L22)
+- field: [`RepairReport.applied: bool`](../../../cdm/store/bill_repair.py#L25)
+- field: [`RepairReport.scanned: int`](../../../cdm/store/bill_repair.py#L26)
+- field: [`RepairReport.affected: int`](../../../cdm/store/bill_repair.py#L28)
+- field: [`RepairReport.with_repeats: int`](../../../cdm/store/bill_repair.py#L29)
+- field: [`RepairReport.written: int`](../../../cdm/store/bill_repair.py#L30)
+- field: [`RepairReport.changed_meanwhile: list[str]`](../../../cdm/store/bill_repair.py#L31)
+- field: [`RepairReport.repeats_by_field: Counter[str]`](../../../cdm/store/bill_repair.py#L32)
+- field: [`RepairReport.surplus_entries: Counter[str]`](../../../cdm/store/bill_repair.py#L33)
+- field: [`RepairReport.affected_by_congress: Counter[str]`](../../../cdm/store/bill_repair.py#L34)
+- class: [`RestoreReport(BaseModel)`](../../../cdm/store/bill_repair.py#L37)
+- field: [`RestoreReport.restored: int`](../../../cdm/store/bill_repair.py#L38)
+- field: [`RestoreReport.changed_meanwhile: list[str]`](../../../cdm/store/bill_repair.py#L39)
+- class: [`RepairedBill(BaseModel)`](../../../cdm/store/bill_repair.py#L42)
+- field: [`RepairedBill.id: str`](../../../cdm/store/bill_repair.py#L45)
+- field: [`RepairedBill.index: str`](../../../cdm/store/bill_repair.py#L46)
+- field: [`RepairedBill.before: JsonObject`](../../../cdm/store/bill_repair.py#L47)
+- field: [`RepairedBill.after: JsonObject`](../../../cdm/store/bill_repair.py#L48)
+- class: [`BillListRepair()`](../../../cdm/store/bill_repair.py#L51)
+- function: [`BillListRepair.__init__(self, client: Elasticsearch, merger: BillMerger, writer: BillWriter, policy: BillListPolicy) -> None`](../../../cdm/store/bill_repair.py#L57)
+- function: [`BillListRepair.preview(self, index: str) -> RepairReport`](../../../cdm/store/bill_repair.py#L71)
+- function: [`BillListRepair.apply(self, index: str, backup: Path) -> RepairReport`](../../../cdm/store/bill_repair.py#L78)
+- function: [`BillListRepair.restore(self, backup: Path) -> RestoreReport`](../../../cdm/store/bill_repair.py#L97)
+- field: [`BillListRepair.restore.actions: list[JsonObject]`](../../../cdm/store/bill_repair.py#L103)
+- function: [`BillListRepair._affected(self, index: str, report: RepairReport) -> Iterator[tuple[StoredBill, RepairedBill]]`](../../../cdm/store/bill_repair.py#L122)
+- function: [`BillListRepair._count(report: RepairReport, identity: str, before: JsonObject, after: JsonObject) -> None`](../../../cdm/store/bill_repair.py#L154)
+
 ## cdm/store/bill_scope.py
 
 [Source](../../../cdm/store/bill_scope.py)
@@ -45,6 +120,34 @@ No declarations in this module.
 - function: [`BillReadScope.identity_query(text: str) -> JsonObject \| None`](../../../cdm/store/bill_scope.py#L17)
 - function: [`BillReadScope.query() -> JsonObject`](../../../cdm/store/bill_scope.py#L25)
 - function: [`BillReadScope.contains(source: JsonObject, identity: str) -> bool`](../../../cdm/store/bill_scope.py#L42)
+
+## cdm/store/bill_writer.py
+
+[Source](../../../cdm/store/bill_writer.py)
+
+- class: [`StoredBill(BaseModel)`](../../../cdm/store/bill_writer.py#L17)
+- field: [`StoredBill.id: str`](../../../cdm/store/bill_writer.py#L22)
+- field: [`StoredBill.index: str`](../../../cdm/store/bill_writer.py#L23)
+- field: [`StoredBill.found: bool`](../../../cdm/store/bill_writer.py#L24)
+- field: [`StoredBill.seq_no: int \| None`](../../../cdm/store/bill_writer.py#L25)
+- field: [`StoredBill.primary_term: int \| None`](../../../cdm/store/bill_writer.py#L26)
+- field: [`StoredBill.source: JsonObject`](../../../cdm/store/bill_writer.py#L27)
+- class: [`MultiGetResponse(BaseModel)`](../../../cdm/store/bill_writer.py#L30)
+- field: [`MultiGetResponse.docs: list[StoredBill]`](../../../cdm/store/bill_writer.py#L31)
+- class: [`BulkItemError(BaseModel)`](../../../cdm/store/bill_writer.py#L34)
+- field: [`BulkItemError.id: str \| None`](../../../cdm/store/bill_writer.py#L37)
+- field: [`BulkItemError.status: int`](../../../cdm/store/bill_writer.py#L38)
+- class: [`BillWriter()`](../../../cdm/store/bill_writer.py#L41)
+- function: [`BillWriter.__init__(self, client: Elasticsearch, merger: BillMerger) -> None`](../../../cdm/store/bill_writer.py#L53)
+- function: [`BillWriter.write(self, index: str, documents: Sequence[JsonObject]) -> None`](../../../cdm/store/bill_writer.py#L57)
+- field: [`BillWriter.write.pending: dict[str, list[JsonObject]]`](../../../cdm/store/bill_writer.py#L59)
+- field: [`BillWriter.write.conflicts: set[str]`](../../../cdm/store/bill_writer.py#L63)
+- function: [`BillWriter.submit(self, actions: list[JsonObject]) -> set[str]`](../../../cdm/store/bill_writer.py#L88)
+- field: [`BillWriter.submit.conflicts: set[str]`](../../../cdm/store/bill_writer.py#L94)
+- function: [`BillWriter.assign(cls, bill: StoredBill, index: str, fields: JsonObject) -> JsonObject`](../../../cdm/store/bill_writer.py#L107)
+- function: [`BillWriter.read(self, index: str, identities: Iterable[str], fields: set[str]) -> dict[str, StoredBill]`](../../../cdm/store/bill_writer.py#L122)
+- function: [`BillWriter._action(self, index: str, identity: str, stored: StoredBill \| None, documents: list[JsonObject]) -> JsonObject \| None`](../../../cdm/store/bill_writer.py#L134)
+- field: [`BillWriter._action.changed: JsonObject`](../../../cdm/store/bill_writer.py#L152)
 
 ## cdm/store/client.py
 
@@ -202,11 +305,10 @@ No declarations in this module.
 
 [Source](../../../cdm/store/indexer.py)
 
-- function: [`_bioguide_ids(value: object) -> list[str]`](../../../cdm/store/indexer.py#L25)
-- function: [`_collect_lemma_targets(container: object, path: tuple[str, ...], targets: list[tuple[dict, str, str]]) -> None`](../../../cdm/store/indexer.py#L36)
-- function: [`_apply_lemmas(doc: dict, target: str) -> None`](../../../cdm/store/indexer.py#L56)
-- field: [`_apply_lemmas.targets: list[tuple[dict, str, str]]`](../../../cdm/store/indexer.py#L58)
-- function: [`to_document(record: dict, resource: str, *, raw_record: dict \| None=None, preserve_raw: bool=False, ingest_metadata: Mapping[str, object] \| None=None) -> dict`](../../../cdm/store/indexer.py#L69)
+- function: [`_collect_lemma_targets(container: object, path: tuple[str, ...], targets: list[tuple[dict, str, str]]) -> None`](../../../cdm/store/indexer.py#L26)
+- function: [`_apply_lemmas(doc: dict, target: str) -> None`](../../../cdm/store/indexer.py#L46)
+- field: [`_apply_lemmas.targets: list[tuple[dict, str, str]]`](../../../cdm/store/indexer.py#L48)
+- function: [`to_document(record: dict, resource: str, *, raw_record: dict \| None=None, preserve_raw: bool=False, ingest_metadata: Mapping[str, object] \| None=None) -> dict`](../../../cdm/store/indexer.py#L59)
 
 ## cdm/store/mapping_validation.py
 
@@ -249,13 +351,13 @@ No declarations in this module.
 
 [Source](../../../cdm/store/opensearch.py)
 
-- field: [`_RESOURCE_TARGETS: dict[str, tuple[str, dict[str, str]]]`](../../../cdm/store/opensearch.py#L19)
-- function: [`resource_target(resource: str) -> tuple[str, dict[str, str]]`](../../../cdm/store/opensearch.py#L38)
-- function: [`index_name(resource: str) -> str`](../../../cdm/store/opensearch.py#L47)
-- function: [`write_alias(resource: str) -> str`](../../../cdm/store/opensearch.py#L53)
-- function: [`read_alias(resource: str) -> str`](../../../cdm/store/opensearch.py#L57)
-- function: [`bill_text_parent_action(doc: dict, index: str) -> JsonObject \| None`](../../../cdm/store/opensearch.py#L96)
-- function: [`bulk_upsert(client: Elasticsearch, resource: str, docs: Iterable[dict], *, target_index: str \| None=None, replace: bool=False) -> dict[str, int \| bool]`](../../../cdm/store/opensearch.py#L135)
+- field: [`_RESOURCE_TARGETS: dict[str, tuple[str, dict[str, str]]]`](../../../cdm/store/opensearch.py#L22)
+- function: [`resource_target(resource: str) -> tuple[str, dict[str, str]]`](../../../cdm/store/opensearch.py#L41)
+- function: [`index_name(resource: str) -> str`](../../../cdm/store/opensearch.py#L50)
+- function: [`write_alias(resource: str) -> str`](../../../cdm/store/opensearch.py#L56)
+- function: [`read_alias(resource: str) -> str`](../../../cdm/store/opensearch.py#L60)
+- function: [`bill_text_parent_action(doc: dict, index: str) -> JsonObject \| None`](../../../cdm/store/opensearch.py#L99)
+- function: [`bulk_upsert(client: Elasticsearch, resource: str, docs: Iterable[dict], *, target_index: str \| None=None, replace: bool=False) -> dict[str, int \| bool]`](../../../cdm/store/opensearch.py#L138)
 
 ## cdm/store/perspective_repository.py
 

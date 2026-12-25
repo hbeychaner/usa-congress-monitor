@@ -7,6 +7,9 @@ from collections.abc import Iterable
 from elasticsearch import Elasticsearch
 from elasticsearch.helpers import bulk
 
+from cdm.config.bill_lists import BillListPolicy
+from cdm.store.bill_merge import BillMerger
+from cdm.store.bill_writer import BillWriter
 from cdm.utils.json_types import JsonObject
 
 INDEX_PREFIX = "congress"
@@ -147,34 +150,14 @@ def bulk_upsert(
         raise ValueError(f"Explicit index target does not exist: {target_index!r}")
     documents = list(docs)
     index = write_alias(resource) if target_index is None else target_index
-    merge_script = (
-        "for (entry in params.doc.entrySet()) {"
-        " def key = entry.getKey();"
-        " def value = entry.getValue();"
-        " if (ctx._source['source_type'] == 'law'"
-        "     && (key == 'source_type' || key == '_resource')) { continue; }"
-        " if (ctx._source['hydrated_at'] != null"
-        "     && (key == 'hydration_status' || key == 'hydration_assessment')"
-        "     && params.doc['hydrated_at'] == null) { continue; }"
-        " if (value != null) {"
-        "  if (value instanceof List) {"
-        "   if (!value.isEmpty()) {"
-        "    if (ctx._source[key] == null) { ctx._source[key] = value; }"
-        "    else {"
-        "     if (!(ctx._source[key] instanceof List)) { ctx._source[key] = [ctx._source[key]]; }"
-        "     for (item in value) {"
-        "      if (!ctx._source[key].contains(item)) { ctx._source[key].add(item); }"
-        "     }"
-        "    }"
-        "   }"
-        "  } else if (value instanceof Map && ctx._source[key] instanceof Map) {"
-        "   ctx._source[key].putAll(value);"
-        "  } else if (!(value instanceof String && value.isEmpty())) {"
-        "   ctx._source[key] = value;"
-        "  }"
-        " }"
-        "}"
-    )
+    identified = [doc for doc in documents if doc.get("id")]
+    if resource == "bill" and not replace:
+        BillWriter(client, BillMerger(BillListPolicy())).write(index, identified)
+        return {
+            "updated": len(identified),
+            "errors": False,
+            "skipped_missing_ids": len(documents) - len(identified),
+        }
     actions = []
     for doc in documents:
         if not doc.get("id"):
@@ -190,22 +173,6 @@ def bulk_upsert(
                     "_index": index,
                     "_id": doc["id"],
                     "_source": doc,
-                }
-            )
-        elif resource == "bill":
-            actions.append(
-                {
-                    "_op_type": "update",
-                    "_index": index,
-                    "_id": doc["id"],
-                    "script": {
-                        "lang": "painless",
-                        "source": merge_script,
-                        "params": {"doc": doc},
-                    },
-                    "upsert": doc,
-                    "scripted_upsert": True,
-                    "retry_on_conflict": UPDATE_RETRY_ON_CONFLICT,
                 }
             )
         else:

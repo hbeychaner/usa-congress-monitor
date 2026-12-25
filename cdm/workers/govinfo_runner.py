@@ -91,7 +91,7 @@ class GovInfoPackageRunner:
         self._rate_limiter = rate_limiter
         self._collections = {
             GovInfoCollection.BILLSTATUS: GovInfoCollectionSpec(
-                GovInfoBillStatusParser(), "bill", "govinfo-billstatus-v3"
+                GovInfoBillStatusParser(), "bill", "govinfo-billstatus-v4"
             ),
             GovInfoCollection.BILLSUM: GovInfoCollectionSpec(
                 GovInfoBillSummaryParser(), "bill", "govinfo-billsum-v2"

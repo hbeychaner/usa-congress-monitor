@@ -360,11 +360,12 @@ class GovInfoBillStatusParser:
     @classmethod
     def _actions(cls, root: ET.Element) -> list[dict[str, str]]:
         actions = []
-        containers = list(cls._elements(root, "actions"))
+        # Direct children only: amendments carry their own nested actions.
         elements = (
-            (item for container in containers for item in container)
-            if containers
-            else ()
+            item
+            for container in root
+            if cls._local_name(container.tag) == "actions"
+            for item in container
         )
         for element in elements:
             date = cls._first_text(element, "actionDate")
@@ -421,6 +422,7 @@ class GovInfoBillStatusParser:
                     ("district", "district"),
                     ("sponsorshipDate", "sponsorship_date"),
                     ("isOriginalCosponsor", "is_original_cosponsor"),
+                    ("sponsorshipWithdrawnDate", "sponsorship_withdrawn_date"),
                 )
             }
             if any(values.values()):
@@ -483,7 +485,19 @@ class GovInfoBillStatusParser:
         return committees
 
     @classmethod
-    def _related_bills(cls, root: ET.Element) -> list[dict[str, str]]:
+    def _relationship_details(cls, element: ET.Element) -> list[dict[str, str]]:
+        return [
+            {
+                "type": cls._direct_text(item, "type"),
+                "identified_by": cls._direct_text(item, "identifiedBy"),
+            }
+            for container in element
+            if cls._local_name(container.tag) == "relationshipDetails"
+            for item in container
+        ]
+
+    @classmethod
+    def _related_bills(cls, root: ET.Element) -> list[dict[str, Any]]:
         container = next(
             (
                 element
@@ -492,7 +506,7 @@ class GovInfoBillStatusParser:
             ),
             None,
         )
-        related: list[dict[str, str]] = []
+        related: list[dict[str, Any]] = []
         if container is None:
             return related
         for element in container:
@@ -508,13 +522,16 @@ class GovInfoBillStatusParser:
                 values["id"] = (
                     f"bill:{values['congress']}:{values['type'].lower()}:{values['number']}"
                 )
-                relationship = cls._first_text(element, "type")
-                identified_by = cls._first_text(element, "identifiedBy")
-                result = {key: value for key, value in values.items() if value}
-                if relationship:
-                    result["relationship"] = relationship
-                if identified_by:
-                    result["identified_by"] = identified_by
+                result: dict[str, Any] = {
+                    key: value for key, value in values.items() if value
+                }
+                details = cls._relationship_details(element)
+                if details:
+                    result["relationship_details"] = details
+                    result.update(
+                        relationship=details[0]["type"],
+                        identified_by=details[0]["identified_by"],
+                    )
                 related.append(result)
         return related
 
@@ -611,12 +628,18 @@ class GovInfoBillStatusParser:
     @classmethod
     def _laws(cls, root: ET.Element) -> list[dict[str, str]]:
         laws = []
-        for element in cls._elements(root, "law"):
+        elements = (
+            item
+            for container in root
+            if cls._local_name(container.tag) == "laws"
+            for item in container
+        )
+        for element in elements:
             values = {
                 "number": cls._first_text(element, "number"),
-                "type": cls._first_text(element, "type"),
+                "law_type": cls._first_text(element, "type"),
             }
-            if values["number"] and values["type"]:
+            if values["number"] and values["law_type"]:
                 laws.append(values)
         return laws
 

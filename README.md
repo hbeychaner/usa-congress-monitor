@@ -83,7 +83,8 @@ When you are ready to load legislative records:
    bulk GovInfo ZIP packages (`scripts/queue_govinfo_bulk.py`) and Voteview CSVs
    (`scripts/ingest_votes.py`) for full Congress backfills, using the
    Congress.gov API for bounded date windows or non-bulk resources.
-   Recurring ZIP refreshes index only the bills that changed since the last one.
+   Recurring ZIP refreshes index only the bills that changed since the last one,
+   and bills supplied by both sources keep one combined entry per fact.
 2. Review the [worker profiles and capacity requirements](documentation/guides/configuration-and-deployment.md#managed-stack-compose)
    before running the optional `acquisition` or `analytics` workers, which
    `make local` does not start.

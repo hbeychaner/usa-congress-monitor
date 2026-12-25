@@ -572,6 +572,31 @@ and actual `/api/v1` checks; an absent route is not permission to repeat a write
 Compare DTO nullable/default semantics without converting unknown data to empty
 success. Remove only verified owned shadows and retain journals/before-images.
 
+### Repairing repeated bill list entries
+
+Bills indexed before the [bill merge](reference/indexing.md#bill-merge) can hold
+the same entry twice, once per source. The repair combines them using only what
+is already stored. It covers every Congress and downloads nothing.
+
+```bash
+# Read-only counts.
+uv run python scripts/repair_bill_lists.py
+# Saves replaced values to a new file, then writes.
+uv run python scripts/repair_bill_lists.py --apply --backup data/bill-lists-before.jsonl.gz
+# Undo.
+uv run python scripts/repair_bill_lists.py --restore data/bill-lists-before.jsonl.gz
+```
+
+- `with_repeats` counts bills with surplus entries. `affected` also includes
+  bills that only gain common attribute names.
+- Bills listed under `changed_meanwhile` were updated during the run and left
+  alone. Run the repair again to include them. Restore also skips bills updated
+  since the repair.
+- The backup holds only the replaced fields. Take an index backup first when a
+  full rollback is needed.
+- The repair does not remove outdated entries. Those go when a current
+  BILLSTATUS file is processed.
+
 ## Controlled pipeline acceptance
 
 The [contracts workflow](../.github/workflows/contracts.yml) selects synthetic

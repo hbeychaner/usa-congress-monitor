@@ -167,6 +167,23 @@ No declarations in this module.
 - field: [`AppConfig.analytics_retention: AnalyticsRetentionConfig`](../../../cdm/config/app_config.py#L264)
 - function: [`get_config() -> AppConfig`](../../../cdm/config/app_config.py#L270)
 
+## cdm/config/bill_lists.py
+
+[Source](../../../cdm/config/bill_lists.py)
+
+- class: [`KeyKind(StrEnum)`](../../../cdm/config/bill_lists.py#L10)
+- class: [`KeyPart(BaseModel)`](../../../cdm/config/bill_lists.py#L16)
+- field: [`KeyPart.name: str`](../../../cdm/config/bill_lists.py#L19)
+- field: [`KeyPart.kind: KeyKind`](../../../cdm/config/bill_lists.py#L20)
+- class: [`ListRule(BaseModel)`](../../../cdm/config/bill_lists.py#L23)
+- field: [`ListRule.key: tuple[KeyPart, ...]`](../../../cdm/config/bill_lists.py#L28)
+- field: [`ListRule.aliases: dict[str, str]`](../../../cdm/config/bill_lists.py#L29)
+- field: [`ListRule.removable: bool`](../../../cdm/config/bill_lists.py#L31)
+- field: [`ListRule.repeat_marker: str \| None`](../../../cdm/config/bill_lists.py#L33)
+- field: [`ListRule.accumulated: dict[str, str]`](../../../cdm/config/bill_lists.py#L35)
+- class: [`BillListPolicy(BaseModel)`](../../../cdm/config/bill_lists.py#L38)
+- field: [`BillListPolicy.rules: dict[FieldName, ListRule]`](../../../cdm/config/bill_lists.py#L43)
+
 ## cdm/config/create_only.py
 
 [Source](../../../cdm/config/create_only.py)

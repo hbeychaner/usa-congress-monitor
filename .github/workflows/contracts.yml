@@ -99,6 +99,7 @@ jobs:
           tests/unit/test_retirement_preview.py
           tests/unit/test_index_runner.py
           tests/unit/test_opensearch_bulk.py
+          tests/unit/test_bill_merge.py
           tests/unit/test_archive.py
           tests/unit/test_reconciliation.py
           tests/unit/test_source_contract.py

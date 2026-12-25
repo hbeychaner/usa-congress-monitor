@@ -32,9 +32,13 @@ from cdm.backend.services.topic_sponsors import AssignedBillReader, TopicSponsor
 from cdm.backend.services.vote_breakdown_service import VoteBreakdownService
 from cdm.backend.services.vote_service import VoteService
 from cdm.config import AppConfig
+from cdm.config.bill_lists import BillListPolicy
 from cdm.graph.store import GraphStore
 from cdm.jobs.analytics import AnalyticsJobs
 from cdm.jobs.store import JobStore
+from cdm.store.bill_merge import BillMerger
+from cdm.store.bill_repair import BillListRepair
+from cdm.store.bill_writer import BillWriter
 from cdm.store.client import ElasticClientFactory
 from cdm.store.embedding_store import EmbeddingStore
 from cdm.store.perspective_repository import PerspectiveRepository
@@ -75,6 +79,15 @@ class Container:
     @cached_property
     def elastic_client(self) -> Elasticsearch:
         return ElasticClientFactory(self.config.elastic).create()
+
+    @cached_property
+    def bill_list_repair(self) -> BillListRepair:
+        policy = BillListPolicy()
+        merger = BillMerger(policy)
+        return BillListRepair(
+            self.elastic_client, merger,
+            BillWriter(self.elastic_client, merger), policy,
+        )
 
     @cached_property
     def ollama_client(self) -> OllamaClient:

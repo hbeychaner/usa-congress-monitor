@@ -15,21 +15,21 @@ remain authoritative in source. Follow the narrative chapters for intent.
 | Area | Files | Declarations |
 |---|---:|---:|
 | [backend](backend.md) | 40 | 409 |
-| [composition](composition.md) | 2 | 30 |
-| [config](config.md) | 10 | 303 |
-| [contracts](contracts.md) | 7 | 585 |
+| [composition](composition.md) | 2 | 31 |
+| [config](config.md) | 11 | 315 |
+| [contracts](contracts.md) | 7 | 586 |
 | [data_collection](data_collection.md) | 23 | 63 |
 | [deployment](deployment.md) | 3 | 56 |
 | [frontend](frontend.md) | 51 | 2122 |
 | [graph](graph.md) | 11 | 432 |
-| [ingest](ingest.md) | 20 | 767 |
+| [ingest](ingest.md) | 20 | 769 |
 | [jobs](jobs.md) | 4 | 164 |
 | [perspectives](perspectives.md) | 13 | 190 |
-| [scripts](scripts.md) | 20 | 68 |
-| [store](store.md) | 14 | 256 |
+| [scripts](scripts.md) | 21 | 69 |
+| [store](store.md) | 17 | 343 |
 | [tools](tools.md) | 2 | 104 |
 | [topics](topics.md) | 4 | 100 |
 | [utils](utils.md) | 15 | 216 |
 | [workers](workers.md) | 16 | 227 |
 
-Total: 255 source files; 6092 declarations.
+Total: 260 source files; 6196 declarations.
