@@ -8,7 +8,8 @@
   isolated dependency group. The release driver now recognizes the repository's
   asyncio loop-scope configuration before starting production image checks.
   Include analytics cleanup in the release probe's explicit broker-routing
-  matrix so every job kind is consumed and verified.
+  matrix and in the integration test's expected route so every job kind is
+  consumed and verified.
 
 - Upgrade frontend and Python dependencies with patched releases for the
   cross-spawn, Vite, pypdf, and Transformers advisories; keep the frontend

@@ -412,6 +412,10 @@ store.engine.dispose()
                 TaskName.RUN_GOVINFO_BATCH,
                 release.queues.celery_bulk_queue,
             ),
+            JobKind.ANALYTICS_CLEANUP: (
+                TaskName.RUN_ANALYTICS_CLEANUP,
+                release.queues.celery_maintenance_queue,
+            ),
             **{
                 kind: (TaskName.RUN_ANALYTICS, release.queues.celery_analytics_queue)
                 for kind in (
