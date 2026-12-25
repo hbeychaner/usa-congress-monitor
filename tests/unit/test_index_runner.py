@@ -149,6 +149,7 @@ class TestStreamFailures:
     ) -> None:
         client = Mock(spec=Elasticsearch, indices=Mock())
         client.indices.exists.return_value = destination_exists
+        client.mget.return_value = Mock(body={"docs": []})
         redis = Mock(spec=Redis)
         indexer = StreamIndexer(redis, client, batch_docs=2, default_group="indexers")
         entries = [
@@ -169,7 +170,7 @@ class TestStreamFailures:
                 side_effect=[entries, []],
             ),
             patch(
-                "cdm.store.opensearch.bulk",
+                "cdm.store.bill_writer.bulk",
                 return_value=(1, [{"update": {"status": 400}}]),
             ) as bulk,
         ):

@@ -277,6 +277,10 @@ class CosponsorshipEpisode(BaseModel):
     def normalize_blank_date(cls, value: object) -> object:
         return None if value == "" else value
 
+    @classmethod
+    def is_active(cls, record: Mapping[str, object]) -> bool:
+        return cls.model_validate(record).withdrawn_date is None
+
 
 class CountEnvelope(BaseModel):
     count: int = Field(ge=0, strict=True)
@@ -447,7 +451,7 @@ class BillDetailFetcher:
         distinct = self.distinct(records, kind)
         active = (
             sum(
-                CosponsorshipEpisode.model_validate(record).withdrawn_date is None
+                CosponsorshipEpisode.is_active(record)
                 for record in distinct
             )
             if kind is BillDetailKind.COSPONSORS

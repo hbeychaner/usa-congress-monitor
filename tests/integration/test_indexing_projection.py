@@ -9,7 +9,9 @@ import pytest
 from elasticsearch import Elasticsearch
 
 from cdm.backend.services.bill_service import BillService
+from cdm.config import get_config
 from cdm.config.source_policy import SourceName
+from cdm.container import Container
 from cdm.contracts.hydration import (
     BillDetailKind,
     DetailEvidence,
@@ -306,6 +308,65 @@ class TestCanonicalProjection:
         assert not result["errors"]
         refreshed = client.get(index=index, id="bill:118:hr:1")["_source"]
         assert refreshed["full_text"] == first["full_text"]
+
+    def test_bill_lists_match_the_newest_complete_source(
+        self, projection: ProjectionFixture, tmp_path: Path
+    ) -> None:
+        client, index, bill_id = projection.client, projection.index, "bill:118:hr:7"
+        package = GovInfoPackage(
+            package_id="BILLSTATUS-118hr7",
+            collection="BILLSTATUS",
+            congress=118,
+            measure_type="hr",
+            url="https://example.invalid/status.xml",
+        )
+
+        def official(day: str, *members: str) -> JsonObject:
+            people = "".join(
+                f"<item><bioguideId>{member}</bioguideId><district>8</district>"
+                "<sponsorshipDate>2026-01-01</sponsorshipDate></item>"
+                for member in members
+            )
+            xml = f"<billStatus><bill><updateDate>2026-01-{day}T00:00:00Z</updateDate><title>T</title><cosponsors>{people}</cosponsors></bill></billStatus>"
+            return to_document(GovInfoBillStatusParser().parse(xml, package), "bill")
+
+        def write(document: JsonObject) -> JsonObject:
+            bulk_upsert(client, "bill", [document], target_index=index)
+            return client.get(index=index, id=bill_id).body
+
+        api = {
+            "bioguide_id": "A000001",
+            "district": 8,
+            "sponsorship_date": "2026-01-01T00:00:00",
+        }
+        repeated = {
+            "id": bill_id,
+            "source_type": "bill",
+            "cosponsors": [api, {**api, "district": "8"}],
+        }
+        client.index(index=index, id=bill_id, document=repeated, refresh=True)
+
+        container = Container(get_config())
+        container.elastic_client = client
+        repair = container.bill_list_repair
+        backup = tmp_path / "before.jsonl.gz"
+        assert repair.preview(index).with_repeats == 1
+        assert repair.apply(index, backup).written == 1
+        assert client.get(index=index, id=bill_id)["_source"]["cosponsors"] == [api]
+        assert repair.restore(backup).restored == 1
+        assert (
+            client.get(index=index, id=bill_id)["_source"]["cosponsors"]
+            == repeated["cosponsors"]
+        )
+
+        first = write(official("02", "A000001", "B000002"))
+        assert first["_source"]["cosponsor_bioguide_ids"] == ["A000001", "B000002"]
+        again = write(official("02", "A000001", "B000002"))
+        assert again["_version"] == first["_version"]
+        removed = write(official("03", "A000001"))
+        assert removed["_source"]["cosponsor_bioguide_ids"] == ["A000001"]
+        stale = write(official("02", "A000001", "B000002"))
+        assert stale["_source"] == removed["_source"]
 
     @pytest.mark.parametrize("route", list(ProjectionRoute))
     def test_deleted_explicit_target_is_not_recreated(

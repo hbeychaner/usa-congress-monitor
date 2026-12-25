@@ -4,6 +4,22 @@
 
 ### Fixed
 
+- Stop bill updates from storing the same list entry twice. Entries are now
+  matched by identity across the Congress.gov API and GovInfo files, combined
+  with the details of both, and removed when a complete, current BILLSTATUS file
+  no longer lists them. Laws, text versions, amendments, summaries and reports
+  are never removed. Older files cannot undo newer ones, incomplete fetches
+  remove nothing, and simultaneous updates are retried (#20).
+
+- Correct the BILLSTATUS parser: read laws, cosponsor withdrawal dates and
+  related-bill relationships, and stop adding amendment actions to the bill's own
+  actions. Withdrawn cosponsors no longer count as active in
+  `cosponsor_bioguide_ids`. The new parser version makes the next ZIP refresh
+  reprocess every bill once (#20).
+
+- Add `scripts/repair_bill_lists.py` to preview, apply and restore the cleanup of
+  bills that already hold repeated entries (#20).
+
 - Refresh GovInfo bulk ZIPs every day instead of only once. Scheduled package
   jobs now carry a `refresh_date`, share a per-package workspace that makes
   conditional requests effective, and queue only the bills whose XML or parser

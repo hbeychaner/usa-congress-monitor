@@ -481,7 +481,7 @@ def test_billstatus_parser_normalizes_namespaced_xml_and_provenance():
     ]
     assert record["policy_area"] == {"name": "Science"}
     assert record["text_versions"][0]["formats"][0]["type"] == "XML"
-    assert record["laws"] == [{"number": "118-1", "type": "Public Law"}]
+    assert record["laws"] == [{"number": "118-1", "law_type": "Public Law"}]
     assert record["titles"] == [
         {"type": "Display Title", "title": "Short name"},
         {

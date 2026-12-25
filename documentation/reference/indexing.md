@@ -235,17 +235,44 @@ count is not automatically equal to input count.
 | Mode/resource | Actual write |
 |---|---|
 | `replace=True`, any resource | Full `_op_type="index"` replacement at the document's own ID. No resource-specific merge or parent-text action. |
-| Default `bill` | Scripted upsert with special nonempty merging. |
+| Default `bill` | Read, [merge](#bill-merge), then a write guarded by the version that was read. |
 | Default `bill_text` | Scripted update of canonical parent bill; no standalone child write. |
 | Default other resources | Partial `doc` update with `doc_as_upsert=True`. |
 
-Bill merge ignores nulls, empty strings, and empty incoming lists. Nonempty
-lists are unioned using full-value equality; an existing scalar becomes a
-list if a list arrives. Incoming/existing maps merge shallowly using
-`putAll`; other nonempty scalars overwrite. This is not a recursive merge,
-a deletion protocol, or a semantic deduplication by member/action identity.
-Removing a cosponsor upstream does not remove its old list entry this way.
-All update actions request eight retries on version conflicts.
+Non-bill update actions request eight retries on version conflicts.
+
+### Bill merge
+
+[`BillWriter`](../../cdm/store/bill_writer.py) reads the stored fields,
+[`BillMerger`](../../cdm/store/bill_merge.py) combines them with the incoming
+record, and the write succeeds only if the bill has not changed since the read.
+Changed bills are read and merged again, up to eight times, then fail the job.
+A merge that changes nothing writes nothing.
+
+[`BillListPolicy`](../../cdm/config/bill_lists.py) says how entries of each list
+are identified, for example a cosponsor by member and sponsorship date. Matching
+entries become one entry that keeps the details of both sources. Source-specific
+attribute names are stored under the common name (`title_type` becomes `type`).
+
+| Lists | Entry missing from a complete BILLSTATUS file |
+|---|---|
+| Sponsors, cosponsors, titles, actions, committees, related bills | Removed |
+| Summaries, text versions, amendments, laws, reports, notes, provenance | Kept |
+
+- "Complete" means the file contains that section and is not older than the
+  version already applied. The applied version is stored in `applied_snapshot`.
+- An older BILLSTATUS file only fills fields that are still empty.
+- Nulls, empty strings, empty lists and count-only API placeholders never
+  replace a stored list.
+- The official files list some actions twice under different codes. Those repeats
+  are kept.
+- Withdrawn cosponsors stay in `cosponsors` with their withdrawal date but are
+  left out of `cosponsor_bioguide_ids`.
+- Law identity and API completeness evidence are never overwritten by a bill
+  record from another source.
+
+Bills stored before this merge can be cleaned with the
+[list repair](../OPERATIONS_RUNBOOK.md#repairing-repeated-bill-list-entries).
 
 ### Published text selection
 

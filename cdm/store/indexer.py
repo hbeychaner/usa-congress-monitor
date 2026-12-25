@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from cdm.config.source_policy import SourcePolicy
 from cdm.contracts.hydration import HydrationAssessment
 from cdm.data_collection.id_utils import UrlIdParser
+from cdm.store.bill_merge import AppliedSnapshot, BillField, CosponsorLinks
 from cdm.store.index_manager import lemma_field_paths
 from cdm.store.opensearch import resource_target
 from cdm.utils.lemmatize import lemmatize_texts
@@ -20,17 +21,6 @@ from cdm.utils.lemmatize import lemmatize_texts
 # (multi-version disambiguation); the index key is the canonical 4-part id so
 # hydrated docs upsert over their skeleton list records.
 _BILL_ID_DATE_SUFFIX = re.compile(SourcePolicy().bill_id_pattern)
-
-
-def _bioguide_ids(value: object) -> list[str]:
-    if not isinstance(value, list):
-        return []
-    return [
-        str(member.get("bioguide_id") or member.get("bioguideId"))
-        for member in value
-        if isinstance(member, dict)
-        and (member.get("bioguide_id") or member.get("bioguideId"))
-    ]
 
 
 def _collect_lemma_targets(
@@ -82,7 +72,7 @@ def to_document(
     """
     _, metadata = resource_target(resource)
     doc = {**record, **metadata}
-    doc.pop("source_snapshot", None)
+    snapshot = doc.pop("source_snapshot", None)
     doc.pop("source_snapshot_unavailable_reason", None)
     doc.pop("source_checked_at", None)
     if ingest_metadata:
@@ -98,8 +88,8 @@ def to_document(
         doc["reference_id"] = str(reference_id)
 
     if resource == "amendment":
-        doc["sponsor_bioguide_ids"] = _bioguide_ids(doc.get("sponsors"))
-        doc["cosponsor_bioguide_ids"] = _bioguide_ids(doc.get("cosponsors"))
+        doc["sponsor_bioguide_ids"] = CosponsorLinks.active(doc.get("sponsors"))
+        doc["cosponsor_bioguide_ids"] = CosponsorLinks.active(doc.get("cosponsors"))
 
     if resource == "bill":
         assessment = HydrationAssessment.from_record(doc)
@@ -108,8 +98,12 @@ def to_document(
         match = _BILL_ID_DATE_SUFFIX.match(str(doc.get("id") or ""))
         if match:
             doc["id"] = match.group(1)
-        doc["sponsor_bioguide_ids"] = _bioguide_ids(doc.get("sponsors"))
-        doc["cosponsor_bioguide_ids"] = _bioguide_ids(doc.get("cosponsors"))
+        doc["sponsor_bioguide_ids"] = CosponsorLinks.active(doc.get("sponsors"))
+        doc["cosponsor_bioguide_ids"] = CosponsorLinks.active(doc.get("cosponsors"))
+        if snapshot is not None:
+            doc[BillField.APPLIED_SNAPSHOT] = AppliedSnapshot.model_validate(
+                snapshot
+            ).model_dump(mode="json")
         source_metadata = doc.get("source_metadata")
         if isinstance(source_metadata, dict):
             doc["source_metadata"] = [source_metadata]
