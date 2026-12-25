@@ -118,6 +118,7 @@ jobs:
           tests/unit/test_bill_response_models.py
           tests/unit/test_indexer.py
           tests/unit/test_govinfo.py
+          tests/unit/test_govinfo_refresh.py
           tests/unit/test_worker_retry.py
           tests/unit/test_job_store_batching.py
           tests/unit/test_job_store.py

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import logging
+import xml.etree.ElementTree as ET
+from dataclasses import replace
 from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
@@ -19,9 +22,12 @@ from cdm.ingest.govinfo import (
     GovInfoBillStatusParser,
     GovInfoBillSummaryParser,
     GovInfoDownloader,
+    GovInfoHttpSession,
     GovInfoManifestStore,
     GovInfoPackage,
+    GovInfoParseError,
 )
+from cdm.ingest.govinfo_refresh import EntryVersion, GovInfoRefreshWorkspace
 from cdm.ingest.reconciliation import replay_govinfo_archives
 from cdm.ingest.redis_stream import RedisRecordStream
 from cdm.ingest.source_contract import SnapshotEvidence, SourceCheck, SourceMetadata
@@ -31,11 +37,13 @@ from cdm.jobs.payloads import (
     IndexPayload,
     ReconcilePayload,
 )
-from cdm.jobs.store import JobKind, JobStore
+from cdm.jobs.store import JobKind, JobRow, JobStore
 from cdm.utils.json_types import JsonObject
 from cdm.utils.rate_limiter import TokenBucket
 from cdm.workers.dispatch import JobDispatcher, JobSubmitter
 from cdm.workers.results import JobResult, SkippedClaim
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class GovInfoCollection(StrEnum):
@@ -62,6 +70,8 @@ class GovInfoCollectionSpec:
 class GovInfoPackageRunner:
     """Download, normalize, archive, and queue one GovInfo package."""
 
+    MAX_REPORTED_REJECTIONS = 5
+
     def __init__(
         self,
         store: JobStore,
@@ -69,7 +79,7 @@ class GovInfoPackageRunner:
         submitter: JobSubmitter,
         dispatcher: JobDispatcher,
         redis_config: RedisConfig,
-        session: requests.Session,
+        session: GovInfoHttpSession | requests.Session,
         rate_limiter: TokenBucket,
     ) -> None:
         self._store = store
@@ -111,6 +121,8 @@ class GovInfoPackageRunner:
             raise ValueError(
                 f"Unsupported GovInfo collection: {package.collection}"
             ) from None
+        if payload.refresh_date is not None:
+            return self._refresh(job, payload, package, spec)
         outdir = Path(payload.outdir) / job_id
         manifest = GovInfoManifestStore(outdir / "govinfo.sqlite3")
         downloader = GovInfoDownloader(
@@ -120,15 +132,8 @@ class GovInfoPackageRunner:
             rate_limiter=self._rate_limiter,
         )
         artifact = downloader.download(package)
-        metadata = manifest.get(package)
-        if metadata is None:
-            raise RuntimeError(
-                f"Missing durable source-fetch evidence: {package.package_id}"
-            )
-        check = SourceCheck.model_validate(metadata)
-        checked_at = (
-            check.fetched_at.isoformat() if check.fetched_at is not None else None
-        )
+        check = self._source_check(manifest, package)
+        checked_at = self._checked_at(check)
         artifact_hash = GovInfoDownloader._sha256(artifact)
         if artifact.suffix.lower() == ".zip":
             records = self._parse_zip_records(
@@ -163,10 +168,130 @@ class GovInfoPackageRunner:
             parser_version=spec.parser_version,
             fetched_at=checked_at,
         )
-        snapshot_root = outdir.with_name(
+        index_job_id = self._queue_index(
+            job_id, int(job["attempts"]), payload, spec, records,
+            artifact_hash, checked_at,
+        )
+        return self._complete(job_id, spec, [index_job_id])
+
+    def _refresh(
+        self,
+        job: JobRow,
+        payload: GovInfoPackagePayload,
+        package: GovInfoPackage,
+        spec: GovInfoCollectionSpec,
+    ) -> JobResult:
+        """Revalidate a ZIP and queue only the bills that changed inside it."""
+        job_id = job["id"]
+        with GovInfoRefreshWorkspace.exclusive(
+            Path(payload.outdir), package.package_id
+        ) as workspace:
+            manifest = GovInfoManifestStore(workspace.manifest_path)
+            try:
+                artifact = GovInfoDownloader(
+                    workspace.root,
+                    manifest_store=manifest,
+                    session=self._session,
+                    rate_limiter=self._rate_limiter,
+                ).download(package, force=True)
+                check = self._source_check(manifest, package)
+            finally:
+                manifest.engine.dispose()
+            checked_at = self._checked_at(check)
+            artifact_hash = GovInfoDownloader._sha256(artifact)
+            records: list[tuple[str, JsonObject]] = []
+            parsed: list[EntryVersion] = []
+            rejected: list[str] = []
+            for entry in workspace.changed_entries(artifact, spec.parser_version):
+                entry_package = self._entry_package(package, Path(entry.version.name))
+                try:
+                    record = self._parse_one_record(
+                        spec,
+                        entry.content,
+                        entry_package,
+                        artifact_hash=artifact_hash,
+                        check=check,
+                        checked_at=checked_at,
+                    )
+                except (ValueError, ET.ParseError) as exc:
+                    _LOGGER.warning("Rejected %s: %s", entry.version.name, exc)
+                    rejected.append(entry.version.name)
+                    continue
+                records.append((entry_package.package_id, record))
+                parsed.append(entry.version)
+            index_jobs: list[str] = []
+            if records:
+                index_jobs.append(
+                    self._queue_index(
+                        job_id, int(job["attempts"]), payload, spec, records,
+                        artifact_hash, checked_at,
+                    )
+                )
+                # Marked only after the index job is durable, so a crash repeats work.
+                workspace.mark_processed(parsed)
+        if rejected:
+            self._dispatch_index(index_jobs)
+            raise GovInfoParseError(
+                f"{package.package_id}: {len(rejected)} changed files could not be "
+                f"parsed and will be retried by the next refresh: "
+                f"{', '.join(rejected[:self.MAX_REPORTED_REJECTIONS])}"
+            )
+        return self._complete(job_id, spec, index_jobs)
+
+    @staticmethod
+    def _source_check(
+        manifest: GovInfoManifestStore, package: GovInfoPackage
+    ) -> SourceCheck:
+        metadata = manifest.get(package)
+        if metadata is None:
+            raise RuntimeError(
+                f"Missing durable source-fetch evidence: {package.package_id}"
+            )
+        return SourceCheck.model_validate(metadata)
+
+    @staticmethod
+    def _checked_at(check: SourceCheck) -> str | None:
+        return check.fetched_at.isoformat() if check.fetched_at is not None else None
+
+    @staticmethod
+    def _entry_package(package: GovInfoPackage, entry: Path) -> GovInfoPackage:
+        """Describe one ZIP member by its canonical per-file identity and URL."""
+        return replace(
+            package,
+            package_id=entry.stem,
+            url=f"{package.url.rsplit('/', 1)[0]}/{entry.name}",
+        )
+
+    def _complete(
+        self, job_id: str, spec: GovInfoCollectionSpec, index_jobs: list[str]
+    ) -> JobResult:
+        self._store.mark_succeeded(job_id)
+        self._dispatch_index(index_jobs)
+        return JobResult(job_id=job_id, index_jobs=index_jobs, resource=spec.resource)
+
+    def _dispatch_index(self, index_jobs: list[str]) -> None:
+        for index_job_id in index_jobs:
+            try:
+                self._dispatcher.dispatch(JobKind.INDEX, index_job_id)
+            except (OperationalError, ConnectionError):
+                # The durable index row remains queued for periodic recovery.
+                pass
+
+    def _queue_index(
+        self,
+        job_id: str,
+        attempt: int,
+        payload: GovInfoPackagePayload,
+        spec: GovInfoCollectionSpec,
+        records: list[tuple[str, JsonObject]],
+        artifact_hash: str,
+        checked_at: str | None,
+    ) -> str:
+        """Archive and publish records, then create their durable index job."""
+        snapshot_root = Path(payload.outdir) / (
             f"{job_id}:{artifact_hash}:{spec.parser_version}:{checked_at}"
         )
-        archive = JsonlRecordArchive(snapshot_root, int(job["attempts"]))
+        archive = JsonlRecordArchive(snapshot_root, attempt)
         stream_name = RedisRecordStream.stream_name(job_id, spec.resource)
         stream = RedisRecordStream(
             self._redis, stream_name, maxlen=self._redis_config.redis_stream_maxlen
@@ -193,20 +318,12 @@ class GovInfoPackageRunner:
             target_index=payload.target_index,
             replace=payload.replace,
             # A re-parse must not collide with the previous run's succeeded index job.
-            source_attempt=int(job["attempts"]),
+            source_attempt=attempt,
         )
         index_job = self._submitter.submit(
             JobKind.INDEX, index_payload.to_json(), dispatch=False
         )
-        self._store.mark_succeeded(job_id)
-        try:
-            self._dispatcher.dispatch(JobKind.INDEX, index_job["id"])
-        except (OperationalError, ConnectionError):
-            # The durable index row remains queued for periodic recovery.
-            pass
-        return JobResult(
-            job_id=job_id, index_jobs=[index_job["id"]], resource=spec.resource
-        )
+        return index_job["id"]
 
     def _parse_one_record(
         self,
@@ -256,20 +373,7 @@ class GovInfoPackageRunner:
             )
         parsed: list[tuple[str, JsonObject]] = []
         for xml_path in xml_files:
-            entry_url = (
-                f"{package.url.rsplit('/', 1)[0]}/{xml_path.name}"
-                if "/" in package.url
-                else package.url
-            )
-            entry_package = GovInfoPackage(
-                package_id=xml_path.stem,
-                collection=package.collection,
-                congress=package.congress,
-                measure_type=package.measure_type,
-                url=entry_url,
-                session=package.session,
-                version_code=package.version_code,
-            )
+            entry_package = self._entry_package(package, xml_path)
             record = self._parse_one_record(
                 spec,
                 xml_path.read_bytes(),

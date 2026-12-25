@@ -369,7 +369,7 @@ class RetentionService:
 
 
 class GovInfoRefreshScheduler:
-    """Queues GovInfo packages for the current Congress that have no job yet."""
+    """Queues one revalidation job per day for each current-Congress GovInfo ZIP."""
 
     OUTDIR = "data/full_history/govinfo"
 
@@ -398,6 +398,7 @@ class GovInfoRefreshScheduler:
                 outdir=self.OUTDIR,
                 target_index=None,
                 replace=False,
+                refresh_date=now.date(),
             ).to_json()
             if self._submitter.exists(JobKind.GOVINFO_BULK.value, payload):
                 continue

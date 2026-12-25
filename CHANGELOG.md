@@ -4,6 +4,15 @@
 
 ### Fixed
 
+- Refresh GovInfo bulk ZIPs every day instead of only once. Scheduled package
+  jobs now carry a `refresh_date`, share a per-package workspace that makes
+  conditional requests effective, and queue only the bills whose XML or parser
+  version changed. Unchanged ZIPs create no index job, and a failure before the
+  index job is durable is retried without losing the change. Manually queued
+  packages are unaffected. Archives of any size can now be written in one batch
+  (House ZIPs exceeded SQLite's variable limit), and a missing BILLS ZIP is no
+  longer retried against a single-bill content URL (#19).
+
 - Restore the manual release-smoke workflow by including pytest-asyncio in its
   isolated dependency group. The release driver now recognizes the repository's
   asyncio loop-scope configuration before starting production image checks.

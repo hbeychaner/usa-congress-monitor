@@ -1229,13 +1229,12 @@ class GovInfoDownloader:
         )
         destination = self._artifact_path(package)
 
-        if (
-            not force
-            and previous.get("status") == "complete"
-            and previous.get("sha256")
+        verified = bool(
+            previous.get("sha256")
             and destination.exists()
             and self._sha256(destination) == previous["sha256"]
-        ):
+        )
+        if not force and previous.get("status") == "complete" and verified:
             self._record_manifest(package, previous)
             return destination
 
@@ -1246,10 +1245,12 @@ class GovInfoDownloader:
         destination.parent.mkdir(parents=True, exist_ok=True)
         temporary = destination.with_suffix(destination.suffix + ".part")
         headers: dict[str, str] = {}
-        if previous.get("etag"):
-            headers["If-None-Match"] = previous["etag"]
-        if previous.get("last_modified"):
-            headers["If-Modified-Since"] = previous["last_modified"]
+        # A 304 is only usable while the artifact it refers to is still intact.
+        if verified:
+            if previous.get("etag"):
+                headers["If-None-Match"] = previous["etag"]
+            if previous.get("last_modified"):
+                headers["If-Modified-Since"] = previous["last_modified"]
 
         try:
             response = self.session.get(
@@ -1258,7 +1259,12 @@ class GovInfoDownloader:
                 stream=True,
                 timeout=self.timeout,
             )
-            if response.status_code == 404 and package.collection.upper() == "BILLS":
+            # Only a single text version has a content page; a ZIP does not.
+            if (
+                response.status_code == 404
+                and package.collection.upper() == "BILLS"
+                and destination.suffix != ".zip"
+            ):
                 response = self.session.get(
                     self._content_url(package),
                     headers=headers,
