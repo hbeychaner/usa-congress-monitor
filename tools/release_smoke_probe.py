@@ -217,6 +217,7 @@ print(json.dumps({
                     JobKind.TOPIC_TRAINING: self.queues.celery_analytics_queue,
                     JobKind.MEMBER_GRAPH: self.queues.celery_analytics_queue,
                     JobKind.PERSPECTIVES: self.queues.celery_analytics_queue,
+                    JobKind.ANALYTICS_CLEANUP: self.queues.celery_maintenance_queue,
                 }[kind]
                 queue = connection.SimpleQueue(self.app.amqp.queues[expected_queue])
                 try:
