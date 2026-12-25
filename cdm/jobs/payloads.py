@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
@@ -85,6 +86,8 @@ class GovInfoPackagePayload(JobPayload):
     outdir: str
     target_index: str | None = None
     replace: bool = False
+    # Set by the daily refresh so an unchanged ZIP URL still gets one job per day.
+    refresh_date: date | None = None
 
 
 class GovInfoBatchPayload(JobPayload):

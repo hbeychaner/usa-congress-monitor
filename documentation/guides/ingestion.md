@@ -282,8 +282,9 @@ identities. Coverage-gap bill jobs explicitly enable item hydration.
 These are configured scheduler capabilities, not proof that acquisition is
 running or that every available detail/text endpoint succeeds. The controlled
 `operations` profile still excludes Beat and acquisition workers. The GovInfo
-package scheduler remains discovery-only for previously unseen package jobs;
-it does not perform recurring Congress API refresh.
+package scheduler revalidates every bulk ZIP of the current Congress once per
+UTC day ([recurring ZIP refresh](#recurring-zip-refresh)); it does not perform
+recurring Congress API refresh.
 
 The Compose `scheduler` profile sets `CELERY_BILL_REFRESH_ONLY=true`: Beat
 publishes only the 02:00 UTC bill-refresh task to the existing maintenance
@@ -634,16 +635,50 @@ network failure.
 otherwise performs a rate-limited conditional HTTP request.
 It uses ETag/last-modified headers where present, writes `.part` then replaces
 the destination, and records byte count/hash/provenance in `manifest.json`
-and optional SQLite manifest storage. A BILLS bulk URL 404 triggers a content
-URL fallback. Errors remove the partial file and persist failure state.
+and optional SQLite manifest storage. Conditional headers are sent only while
+the local file still matches its recorded hash. A 404 for a single BILLS text
+version triggers a content URL fallback; a missing ZIP is an error. Errors remove the partial file and persist failure state.
 `extract_zip()` safely validates extraction paths when a `.zip` package is
 processed by `GovInfoPackageRunner`.
 
 The downloader cache is not proof that upstream never changed: a local
 matching `complete` record can short-circuit network revalidation.
+`download(package, force=True)` always asks the server, and is what the
+recurring refresh uses.
 The package runner later records `parsed` state in SQLite; JSON and SQLite
 manifests are separate writes. Parser-version fields document interpretation,
 not a global automatic cache-invalidation system.
+
+### Recurring ZIP refresh
+
+`GovInfoRefreshScheduler` puts the UTC date in each package payload
+(`refresh_date`), so every ZIP is queued once per day and a second run on the
+same day queues nothing. Jobs without `refresh_date`, including those from
+`scripts/queue_govinfo_bulk.py`, keep their identity and always process the
+whole package in their own job directory.
+
+Dated jobs share one
+[`GovInfoRefreshWorkspace`](../../cdm/ingest/govinfo_refresh.py) per package at
+`<outdir>/refresh/<package_id>/`. It holds the last ZIP, its manifest, and
+`entries.sqlite3`, which records the SHA-256 and parser version last queued for
+each XML file. A refresh then:
+
+1. revalidates the ZIP with a conditional request (HTTP 304 downloads nothing);
+2. parses only files whose content or parser version changed;
+3. creates one index job for those bills, or none when nothing changed;
+4. records the files as processed only after that index job is durable, so an
+   earlier failure is retried without losing the change.
+
+A file that cannot be parsed does not block the others: they are queued, the
+job fails naming the rejected files, and only those are tried again.
+
+The first refresh of a package has no record of earlier work, so it processes
+the whole ZIP. Deleting a package's workspace directory while no refresh is
+running forces the same full pass. The workspace is not part of job retention
+and takes about one ZIP of disk space per package.
+
+Files removed from a ZIP upstream are not deleted from the search index. The
+default Compose `scheduler` profile does not enable this schedule.
 
 ### XML adapters and worker stages
 

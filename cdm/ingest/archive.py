@@ -144,15 +144,13 @@ class SQLiteRecordArchive:
             for record in records
         ]
         with self._lock, self.engine.begin() as connection:
+            # Bind per row: one multi-row VALUES exceeds SQLite's variable limit.
             connection.execute(
-                sqlite_insert(_ARCHIVED_RECORDS)
-                .prefix_with("OR IGNORE")
-                .values(
-                    [
-                        dict(zip(("resource", "record_id", "payload"), row))
-                        for row in rows
-                    ]
-                )
+                sqlite_insert(_ARCHIVED_RECORDS).prefix_with("OR IGNORE"),
+                [
+                    dict(zip(("resource", "record_id", "payload"), row))
+                    for row in rows
+                ],
             )
 
     def ids(self, resource: str) -> set[str]:

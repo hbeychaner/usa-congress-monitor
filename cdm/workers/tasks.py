@@ -211,7 +211,7 @@ def schedule_vote_refresh() -> JsonObject:
 
 @celery_app.task(name="cdm.workers.tasks.schedule_govinfo_refresh")
 def schedule_govinfo_refresh() -> JsonObject:
-    """Queue GovInfo packages for the current Congress that have no job yet."""
+    """Queue today's check of every current-Congress GovInfo ZIP."""
     congress, queued = _container().govinfo_refresh_scheduler.run(datetime.now(UTC))
     return {"congress": congress, "queued": len(queued)}
 
