@@ -16,7 +16,7 @@ flowchart TB
     library[("Optional retained record library")]
     stream[("Redis Streams<br/>Bounded retention / pending consumers")]
     project["to_document and mapping validation<br/>Canonical IDs / resource routing / lemmas"]
-    write["Bounded bulk writes<br/>Bill null-safe merge<br/>Default bill_text updates parent"]
+    write["Bounded bulk writes<br/>Bill identity merge<br/>Default bill_text updates parent"]
     ack["Acknowledge buffered stream entries<br/>ONLY when the entire bulk reports no errors"]
     es[("Elasticsearch projections")]
     serve["FastAPI services then React pages"]
