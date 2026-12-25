@@ -184,7 +184,8 @@ class ReleaseFixture:
             "--env=JOB_DB_PATH=/tmp/acceptance/jobs.sqlite3",
             (
                 "--env=PYTHONWARNINGS=error::UserWarning,"
-                "ignore:.*superuser privileges.*:UserWarning"
+                "ignore:You're running the worker with superuser privileges:"
+                "UserWarning"
             ),
             "--env=C_FORCE_ROOT=1",
         ]

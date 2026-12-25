@@ -11,7 +11,8 @@
   matrix and in the integration test's expected route so every job kind is
   consumed and verified. Allow the root-run container worker explicitly in the
   strict release-smoke environment and ignore only Celery's specific
-  superuser-privileges warning so unrelated user warnings remain errors.
+  superuser-privileges warning prefix so unrelated user warnings remain
+  errors.
 
 - Upgrade frontend and Python dependencies with patched releases for the
   cross-spawn, Vite, pypdf, and Transformers advisories; keep the frontend
