@@ -121,7 +121,8 @@ The manual `API contracts` workflow also runs release smoke: it builds the
 production backend, worker, and frontend images, then checks isolated startup
 and broker delivery for every job kind, including analytics cleanup, plus
 prefork worker registration. The container worker explicitly permits its
-root-run release environment.
+root-run release environment while ignoring only Celery's specific
+superuser-privileges warning.
 
 See the [refresh policy](documentation/guides/ingestion.md#scope-and-item-fetch-policy)
 and [supported operational entry points](documentation/guides/configuration-and-deployment.md#supported-operational-entry-points)

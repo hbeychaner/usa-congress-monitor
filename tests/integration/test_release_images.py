@@ -182,7 +182,10 @@ class ReleaseFixture:
             "--env=ES_LOCAL_URL=http://127.0.0.1:9",
             "--env=ES_LOCAL_API_KEY=synthetic-not-a-credential",
             "--env=JOB_DB_PATH=/tmp/acceptance/jobs.sqlite3",
-            "--env=PYTHONWARNINGS=error::UserWarning",
+            (
+                "--env=PYTHONWARNINGS=error::UserWarning,"
+                "ignore:.*superuser privileges.*:UserWarning"
+            ),
             "--env=C_FORCE_ROOT=1",
         ]
 
