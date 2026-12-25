@@ -183,6 +183,7 @@ class ReleaseFixture:
             "--env=ES_LOCAL_API_KEY=synthetic-not-a-credential",
             "--env=JOB_DB_PATH=/tmp/acceptance/jobs.sqlite3",
             "--env=PYTHONWARNINGS=error::UserWarning",
+            "--env=C_FORCE_ROOT=1",
         ]
 
     def require_running(self, name: str) -> DockerContainer:

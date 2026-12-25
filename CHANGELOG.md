@@ -9,7 +9,9 @@
   asyncio loop-scope configuration before starting production image checks.
   Include analytics cleanup in the release probe's explicit broker-routing
   matrix and in the integration test's expected route so every job kind is
-  consumed and verified.
+  consumed and verified. Allow the root-run container worker explicitly in the
+  strict release-smoke environment so Celery's security warning is not promoted
+  to an error.
 
 - Upgrade frontend and Python dependencies with patched releases for the
   cross-spawn, Vite, pypdf, and Transformers advisories; keep the frontend
