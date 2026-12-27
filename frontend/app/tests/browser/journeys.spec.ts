@@ -170,6 +170,8 @@ test('member URLs retain historical parties and keyboard changes apply at page o
   await expect(page.getByRole('option', { name: 'Independent', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(party).toHaveText('Independent');
+  // The closed list returns focus to its trigger a moment after the value changes.
+  await expect(party).toBeFocused();
   expect(api.count('/api/v1/members')).toBe(beforeDraft);
   await page.getByRole('button', { name: 'Apply filters', exact: true }).press('Enter');
   await expect(page.getByText('Page 1 of 3', { exact: true })).toBeVisible();
@@ -211,6 +213,8 @@ test('search stays idle, restores a custom limit, groups results and distinguish
   await expect(page.getByRole('option', { name: '100', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('combobox')).toHaveText('100');
+  // The closed list returns focus to its trigger a moment after the value changes.
+  await expect(page.getByRole('combobox')).toBeFocused();
   await page.getByRole('button', { name: 'state', exact: true }).press('Space');
   await query.press('Enter');
   await expect(page.getByRole('link', { name: 'climate state', exact: true })).toBeVisible();
