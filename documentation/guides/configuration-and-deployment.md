@@ -322,6 +322,10 @@ their own deployment networking.
 | OpenAPI schema | `http://localhost:8000/openapi.json` |
 | Interactive API docs | `http://localhost:8000/docs` |
 | Elasticsearch | `http://localhost:9200` (authentication required) |
+| Redis | `redis://localhost:6390` (`REDIS_PORT`) |
+
+Redis avoids its usual port 6379, which other local projects often use. After changing
+`REDIS_PORT` in `.env`, run `make restart`; the data volume is kept.
 
 `make local-stop` preserves infrastructure volumes. **`make local-down`
 removes volumes and is destructive.** Do not use it as a routine restart.

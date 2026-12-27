@@ -15,7 +15,7 @@ x-python: &python
     - host.docker.internal:host-gateway
   environment: &python_environment
     RABBITMQ_URL: ${CONTAINER_RABBITMQ_URL:-amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:-guest}@host.docker.internal:${RABBITMQ_PORT:-5672}/${RABBITMQ_DEFAULT_VHOST:-/}}
-    REDIS_URL: redis://host.docker.internal:6379/0
+    REDIS_URL: redis://host.docker.internal:${REDIS_PORT:-6390}/0
     ES_LOCAL_URL: http://host.docker.internal:${ES_LOCAL_PORT:-9200}
     JOB_DB_PATH: /var/lib/congress/jobs.sqlite3
     OLLAMA_URL: ${CONTAINER_OLLAMA_URL:-http://host.docker.internal:11434}

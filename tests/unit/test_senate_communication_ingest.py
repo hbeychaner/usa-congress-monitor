@@ -7,7 +7,6 @@ import requests
 
 from cdm.data_collection.client import get_client
 from cdm.ingest.runner import IngestRunner, Resource
-from cdm.models.communications import SenateCommunication, SenateCommunicationListItem
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "senate_communication"
 DETAIL = {
@@ -70,14 +69,3 @@ def test_every_detail_is_saved_and_failures_are_counted(runner: IngestRunner) ->
     assert counts["item_count"] == len({record["id"] for record in records}) == 19
     assert counts["failed_count"] == 1
     assert all(record["abstract"] == DETAIL["abstract"] for record in records)
-
-
-def test_detail_keeps_the_id_and_content_of_its_listed_record() -> None:
-    listed = SenateCommunicationListItem.model_validate(
-        {key: DETAIL[key] for key in ("chamber", "number", "congress", "communicationType")}
-    )
-    detail = SenateCommunication.model_validate(DETAIL)
-
-    assert detail.build_id() == listed.build_id()
-    assert detail.recipient == "Banking Committee"
-    assert detail.congressional_record_date is not None

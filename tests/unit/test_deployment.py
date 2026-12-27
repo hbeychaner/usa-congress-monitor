@@ -12,7 +12,7 @@ import yaml
 from celery import Celery
 from pydantic import BaseModel, ConfigDict, Field
 
-from cdm.config.app_config import QueueConfig
+from cdm.config.app_config import QueueConfig, RedisConfig
 from cdm.jobs.store import JobKind
 from cdm.workers.dispatch import JobDispatcher, TaskName
 
@@ -383,6 +383,20 @@ class TestComposeOperations:
             "override STACK_PROFILES := operations,analytics,scheduler"
             in (self.root / "Makefile").read_text()
         )
+
+    def test_local_services_agree_on_the_redis_port(self) -> None:
+        published = yaml.safe_load(
+            (self.root / "elastic-start-local/docker-compose.yml").read_text()
+        )["services"]["redis"]["ports"]
+        backend = yaml.safe_load(
+            (self.root / "docker-compose.fullstack.yml").read_text()
+        )["services"]["backend"]
+        default = RedisConfig.model_fields["redis_url"].default
+
+        assert published == ["127.0.0.1:${REDIS_PORT:-6390}:6379"]
+        assert ":${REDIS_PORT:-6390}/" in backend["environment"]["REDIS_URL"]
+        assert ":6390/" in default
+        assert "\nREDIS_PORT=6390\n" in (self.root / ".env.example").read_text()
 
     def test_scoped_scheduler_and_cold_frontend_remain_bounded(self) -> None:
         compose = yaml.safe_load(

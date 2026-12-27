@@ -138,7 +138,7 @@ class VoteviewConfig(_Section):
 
 
 class RedisConfig(_Section):
-    redis_url: str = "redis://localhost:6379/0"
+    redis_url: str = "redis://localhost:6390/0"
     redis_stream_maxlen: int = 1_000_000
     redis_consumer_group: str = "congress-indexers"
 
