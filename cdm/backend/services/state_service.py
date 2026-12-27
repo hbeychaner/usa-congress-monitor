@@ -120,8 +120,8 @@ class StateService:
                 member = TimelineMember(
                     bioguide_id=str(record["bioguide_id"]).upper(),
                     name=str(
-                        record.get("name")
-                        or record.get("full_name")
+                        record.get("full_name")
+                        or record.get("name")
                         or record.get("direct_order_name")
                         or record["bioguide_id"]
                     ),

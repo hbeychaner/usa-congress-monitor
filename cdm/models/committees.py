@@ -6,24 +6,30 @@ from datetime import datetime
 
 from pydantic import Field, HttpUrl
 
-from cdm.models.shared import EntityBase
+from cdm.models.identity import (
+    CommitteeIdentity,
+    CommitteeMeetingIdentity,
+    CommitteeReportIdentity,
+    JacketIdentity,
+    RecordPrefix,
+)
 from cdm.models.taxonomy import RecordTypeBase
 
 
-class CommitteeListItem(EntityBase, RecordTypeBase):
+class CommitteeListItem(CommitteeIdentity, RecordTypeBase):
     """List-level committee entry with system code and metadata."""
 
     recordType: str = "congress-committees"
     url: HttpUrl | None = None
-    system_code: str | None = Field(default=None, alias="systemCode")
     name: str | None = None
     chamber: str | None = None
     committee_type_code: str | None = Field(default=None, alias="committeeTypeCode")
     update_date: datetime | None = Field(default=None, alias="updateDate")
-    subcommittees: list[dict] | None = None
+    # The detailed record holds the full entries; do not replace them.
+    subcommittees: list[dict] | None = Field(default=None, exclude=True)
 
 
-class CommitteeReportListItem(EntityBase, RecordTypeBase):
+class CommitteeReportListItem(CommitteeReportIdentity, RecordTypeBase):
     """List-level committee report entry with citation metadata."""
 
     recordType: str = "congress-committee-reports"
@@ -31,43 +37,32 @@ class CommitteeReportListItem(EntityBase, RecordTypeBase):
     cmte_rpt_id: int | None = Field(default=None, alias="cmte_rpt_id")
     url: HttpUrl | None = None
     update_date: datetime | None = Field(default=None, alias="updateDate")
-    congress: int | None = None
     chamber: str | None = None
-    type: str | None = None
-    number: int | None = None
-    part: int | None = None
 
 
-class CommitteePrintListItem(EntityBase, RecordTypeBase):
+class CommitteePrintListItem(JacketIdentity, RecordTypeBase):
     """List-level committee print entry."""
 
+    id_prefix = RecordPrefix.COMMITTEE_PRINT
     recordType: str = "congress-committee-prints"
-    jacket_number: int | None = Field(default=None, alias="jacketNumber")
     url: HttpUrl | None = None
     update_date: datetime | None = Field(default=None, alias="updateDate")
-    congress: int | None = None
-    chamber: str | None = None
 
 
-class CommitteeMeetingListItem(EntityBase, RecordTypeBase):
+class CommitteeMeetingListItem(CommitteeMeetingIdentity, RecordTypeBase):
     """List-level committee meeting entry."""
 
     recordType: str = "congress-committee-meetings"
-    event_id: int | None = Field(default=None, alias="eventId")
     url: HttpUrl | None = None
     update_date: datetime | None = Field(default=None, alias="updateDate")
-    congress: int | None = None
-    chamber: str | None = None
 
 
-class HearingListItem(EntityBase, RecordTypeBase):
+class HearingListItem(JacketIdentity, RecordTypeBase):
     """List-level hearing entry with jacket number and metadata."""
 
+    id_prefix = RecordPrefix.HEARING
     recordType: str = "congress-hearings"
-    jacket_number: int | None = Field(default=None, alias="jacketNumber")
     update_date: datetime | None = Field(default=None, alias="updateDate")
-    chamber: str | None = None
-    congress: int | None = None
     number: int | None = None
     part: int | None = None
     url: HttpUrl | None = None

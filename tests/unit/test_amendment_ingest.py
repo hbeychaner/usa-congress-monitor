@@ -23,12 +23,12 @@ def test_ingest_amendment_produces_expected_items(tmp_path, monkeypatch):
 
     client = real_get_client(api_key="test")
 
-    # Sequential responses: provide two identical list pages then item responses
+    # Sequential responses: the only list page, then the item responses
     if isinstance(raw_list, list):
         list_resp = {"data": raw_list}
     else:
         list_resp = raw_list
-    responses = [list_resp, list_resp] + list(raw_items)
+    responses = [list_resp] + list(raw_items)
 
     class ResponseStub:
         def __init__(self, obj):

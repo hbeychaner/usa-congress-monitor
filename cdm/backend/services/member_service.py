@@ -17,6 +17,7 @@ from cdm.contracts.api import (
     MemberSummary,
     MemberTerm,
 )
+from cdm.data_collection.id_utils import person_id
 from cdm.store.bill_scope import BillReadScope
 from cdm.store.client import IncompleteSearchError, SearchCompletion
 from cdm.store.opensearch import read_alias
@@ -97,7 +98,7 @@ def _member_summary(source: dict[str, Any], fallback_id: str = "") -> MemberSumm
         image_url = depiction.get("image_url")
     return MemberSummary(
         bioguide_id=bioguide_id,
-        display_name=str(source.get("name") or source.get("full_name") or bioguide_id),
+        display_name=str(source.get("full_name") or source.get("name") or bioguide_id),
         party=str(source.get("party_name") or source.get("party") or "Unknown"),
         state=str(source.get("state") or source.get("state_code") or "Unknown"),
         chamber=term.get("chamber"),
@@ -246,7 +247,14 @@ class MemberService:
                 "house": "House of Representatives",
                 "senate": "Senate",
             }.get(chamber.strip().lower(), chamber.strip())
-            filters.append({"match": {"terms.item.chamber": chamber_name}})
+            filters.append(
+                {
+                    "nested": {
+                        "path": "terms",
+                        "query": {"term": {"terms.chamber": chamber_name}},
+                    }
+                }
+            )
         query_body: dict[str, Any] = {"bool": {"filter": filters}}
         if query and query.strip():
             text_should: list[dict[str, Any]] = [
@@ -320,8 +328,8 @@ class MemberService:
 
         source = max((hit.get("_source", {}) for hit in hits), key=self._richness)
         display_name = (
-            source.get("name")
-            or source.get("full_name")
+            source.get("full_name")
+            or source.get("name")
             or source.get("direct_order_name")
         )
         if not display_name:
@@ -425,7 +433,7 @@ class MemberService:
             return {}
         response = self._client.mget(
             index=read_alias("member"),
-            ids=[f"member:{bioguide_id}" for bioguide_id in bioguide_ids],
+            ids=[person_id(bioguide_id) for bioguide_id in bioguide_ids],
         )
         summaries: dict[str, MemberSummary] = {}
         for doc in response["docs"]:

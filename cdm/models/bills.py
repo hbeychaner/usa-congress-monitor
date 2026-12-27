@@ -10,6 +10,7 @@ from typing import Any
 import requests
 from bs4 import BeautifulSoup
 from pydantic import (
+    AliasChoices,
     BaseModel,
     ConfigDict,
     Field,
@@ -30,6 +31,15 @@ from cdm.contracts.hydration import (
 )
 from cdm.data_collection.client import CDGClient
 from cdm.data_collection.id_utils import UrlIdParser
+from cdm.models.identity import (
+    AmendmentIdentity,
+    CommitteeIdentity,
+    CommitteeMeetingIdentity,
+    CommitteeReportIdentity,
+    JacketIdentity,
+    RecordPrefix,
+    TreatyIdentity,
+)
 from cdm.models.people import Chamber, Member, Sponsor, SponsorRef
 from cdm.models.shared import (
     Activity,
@@ -42,7 +52,11 @@ from cdm.models.shared import (
     SourceSystem,
     Title,
 )
-from cdm.models.validators import convert_law_type, normalize_chamber
+from cdm.models.validators import (
+    convert_law_type,
+    normalize_chamber,
+    normalize_committee_chamber,
+)
 from cdm.utils.json_types import JsonObject
 
 logger = logging.getLogger(__name__)
@@ -58,34 +72,21 @@ def _normalize_committee_codes(items: list) -> list:
     return items
 
 
-def _url_or_hash_id(entity: BaseModel, fallback_token: str) -> str:
-    try:
-        url = getattr(entity, "url", None)
-        if url:
-            try:
-                return UrlIdParser.parse(str(url))
-            except (TypeError, ValueError):
-                logger.exception("Failed to parse URL to id in build_id")
-        return f"record:{abs(hash(str(entity.model_dump()))) % (10**12)}"
-    except (AttributeError, TypeError, ValueError):
-        return f"record:{abs(hash(fallback_token)) % (10**12)}"
-
-
-class Hearing(BaseModel):
+class Hearing(JacketIdentity):
     """Hearing metadata with title, chamber, committee, and timing details."""
+
+    id_prefix = RecordPrefix.HEARING
 
     title: str | None = None
     url: HttpUrl | None = None
-    chamber: Chamber | None = None
+    chamber: CommitteeChamber | None = None
     committee_name: str | None = None
     hearing_date: datetime | None = None
     type: str | None = None
     citation: str | None = None
-    jacket_number: int | None = Field(default=None, alias="jacketNumber")
     library_of_congress_identifier: str | None = Field(
         default=None, alias="libraryOfCongressIdentifier"
     )
-    congress: int | None = None
     dates: list[dict] | None = None
     formats: list[dict] | None = None
     associated_meeting: dict | None = Field(default=None, alias="associatedMeeting")
@@ -145,7 +146,7 @@ class Hearing(BaseModel):
 
     @field_validator("chamber", mode="before")
     def _normalize_chamber(cls, v):
-        return normalize_chamber(v)
+        return normalize_committee_chamber(v)
 
 
 class BehalfType(StrEnum):
@@ -250,7 +251,7 @@ class LawMetadata(BaseModel):
         return convert_law_type(value)
 
 
-class Committee(BaseModel):
+class Committee(CommitteeIdentity):
     """Committee entity with activities and subcommittee hierarchy."""
 
     name: str
@@ -391,15 +392,13 @@ class AmendmentMetadata(BaseModel):
     url: HttpUrl
 
 
-class Treaty(BaseModel):
+class Treaty(TreatyIdentity):
     """Treaty reference used in amendment or bill metadata."""
 
     congress: int | None = None
     treaty_number: str | None = Field(default=None, alias="treatyNumber")
     url: HttpUrl | None = None
-    congress_received: int | None = Field(default=None, alias="congressReceived")
     congress_considered: int | None = Field(default=None, alias="congressConsidered")
-    number: int | None = None
     countries_parties: list[JsonObject] = Field(
         default_factory=list, alias="countriesParties"
     )
@@ -412,7 +411,6 @@ class Treaty(BaseModel):
     parts: JsonObject = Field(default_factory=dict)
     related_docs: list[JsonObject] = Field(default_factory=list)
     resolution_text: str | None = None
-    suffix: str | None = None
     topic: str | None = None
     titles: list[JsonObject] = Field(default_factory=list)
     transmitted_date: str | None = Field(default=None, alias="transmittedDate")
@@ -477,7 +475,7 @@ class BillMetadata(EntityBase):
         )
 
 
-class Amendment(BaseModel):
+class Amendment(AmendmentIdentity):
     """Amendment record with sponsors, actions, and text versions."""
 
     actions: list[Action] | CountUrl | None = None
@@ -539,15 +537,6 @@ class Amendment(BaseModel):
                             f"Parsing error for full text in text version {self.type}: {e}"
                         ) from e
         return ""
-
-    def build_id(self) -> str:
-        """Return a canonical id for this amendment instance."""
-        congress = getattr(self, "congress", None)
-        a_type = getattr(self, "type", None)
-        number = getattr(self, "number", None)
-        if congress and number:
-            return f"amendment:{congress}:{str(a_type).lower() if a_type else 'amendment'}:{number}"
-        return _url_or_hash_id(self, str(number or congress or "amendment"))
 
 
 class Bill(EntityBase):
@@ -718,12 +707,7 @@ class Bill(EntityBase):
 
     def build_id(self) -> str:
         """Return a canonical id for this bill instance."""
-        congress = getattr(self, "congress", None)
-        bill_type = getattr(self, "type", None)
-        number = getattr(self, "number", None)
-        if congress and bill_type and number:
-            return f"bill:{congress}:{str(bill_type).lower()}:{number}"
-        return _url_or_hash_id(self, str(number or congress or "bill"))
+        return f"bill:{self.congress}:{self.type.lower()}:{self.number}"
 
 
 class Law(Bill):
@@ -732,23 +716,35 @@ class Law(Bill):
     is_law: bool = True
 
 
-class CommitteeReport(EntityBase):
+class CommitteeReport(CommitteeReportIdentity):
     """Committee report metadata with citation and issuance details."""
 
     citation: str
     url: HttpUrl | None = None
     chamber: Chamber
     committee_name: str | None = None
-    report_date: datetime | None = None
-    type: str | None = None
+    report_date: datetime | None = Field(
+        default=None, validation_alias=AliasChoices("report_date", "issueDate")
+    )
+    title: str | None = None
+    report_type: str | None = Field(default=None, alias="reportType")
+    session_number: int | None = Field(default=None, alias="sessionNumber")
+    is_conference_report: bool | None = Field(
+        default=None, alias="isConferenceReport"
+    )
+    update_date: datetime | None = Field(default=None, alias="updateDate")
+    committees: list[CommitteeMetadata] | None = None
+    associated_bills: list[JsonObject] | None = Field(
+        default=None, alias="associatedBill"
+    )
+    text: CountUrl | None = None
 
 
-class CommitteePrint(BaseModel):
+class CommitteePrint(JacketIdentity):
     """Committee print metadata with title and issuance details."""
 
-    jacket_number: int | None = Field(default=None, alias="jacketNumber")
+    id_prefix = RecordPrefix.COMMITTEE_PRINT
     citation: str | None = None
-    congress: int | None = None
     # Some committees number their prints "4-05" or "C".
     number: int | str | None = Field(default=None, union_mode="left_to_right")
     title: str | None = None
@@ -767,11 +763,9 @@ class CommitteePrint(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 
 
-class CommitteeMeeting(BaseModel):
+class CommitteeMeeting(CommitteeMeetingIdentity):
     """Committee meeting metadata with date, chamber, and committee context."""
 
-    event_id: int | None = Field(default=None, alias="eventId")
-    congress: int | None = None
     title: str | None = None
     name: str | None = None
     url: HttpUrl | None = None

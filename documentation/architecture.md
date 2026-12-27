@@ -106,7 +106,7 @@ moves through the pipeline:
 1. **Upstream validation (`cdm/models/`):** Validates raw JSON or XML from
    Congress.gov, GovInfo, or Voteview.
 2. **Canonical IDs:** Unifies records across sources (for example,
-   `bill:119:hr:1` or `member:A000360`).
+   `bill:119:hr:1` or `person:A000360`).
 3. **Elasticsearch documents (`cdm/store/`):** Flattens key fields for fast
    filtering and stores full text and lemmatized text directly on the bill
    document.

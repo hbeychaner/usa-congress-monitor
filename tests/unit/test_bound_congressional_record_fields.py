@@ -33,13 +33,11 @@ def test_sections_dailyDigest_and_url_and_build_id():
     assert isinstance(m.sections, list)
     assert len(m.sections) == len(sample["sections"])
     sec = m.sections[0]
-    # `name` from the raw sample is not mapped into the `Section.title`;
-    # current behavior leaves `title` as None while preserving page bounds.
-    assert sec.title is None
+    assert sec.title == "Daily Digest"
     assert sec.start_page == expected["startPage"]
     assert sec.end_page == expected["endPage"]
     # current behavior may leave `daily_digest` unset; accept either preserved dict or None
     assert m.daily_digest is None or m.daily_digest == expected_daily
 
-    # build_id should synthesize a unique id including section bounds
-    assert m.build_id() == "bound-congressional-record:1947:3:17:3:29"
+    # A day has one page at the source, whatever sections an entry holds
+    assert m.build_id() == "bound-congressional-record:1947:3:17"

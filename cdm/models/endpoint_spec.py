@@ -131,8 +131,6 @@ class EndpointSpec(BaseModel):
     # optional typed strategy to drive id/reference population and custom hooks
     class IdStrategy(BaseModel):
         reference_from: ReferenceSource | None = None
-        unique_from: list[str] | None = None
-        section_bounds: str | None = None
 
     id_strategy: IdStrategy | None = None
     # dotted path to id builder or name; resolution can be performed at runtime

@@ -62,6 +62,20 @@
 
 ### Fixed
 
+- Store every record once. List entries and detailed records of amendments, reports,
+  hearings, treaties, meetings, prints, committees and members had different ids, and some
+  ids changed on every refresh, so most were stored twice or more. Each resource now has
+  one id form built from its Congress, type, number and similar fixed values (#66).
+
+- Store each part of a multi-part committee report, and the title, date, committees and
+  bills of every report. Only the first part was read (#66).
+
+- Combine all sections of a day in the bound Congressional Record; only the first was
+  kept (#66).
+
+- Find members by chamber again. The filter on the members page matched nobody, and
+  member summaries missed most members (#66).
+
 - Keep communications of different types apart. Each type is numbered from 1, but the id
   left the type out, so an executive communication and a petition with the same number
   replaced each other. Ids now read `senate_communications:118:Senate:ec:552`. A

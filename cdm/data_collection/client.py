@@ -299,17 +299,29 @@ class CDGClient:
 
         Raises ValueError if response does not contain an item.
         """
+        return self.fetch_details(
+            spec, runtime_params, validation_failure_sink=validation_failure_sink
+        )[0]
+
+    def fetch_details(
+        self,
+        spec: EndpointSpec,
+        runtime_params: dict[str, Json],
+        *,
+        validation_failure_sink: Callable[[dict[str, Json], ValidationError], None]
+        | None = None,
+    ) -> list[BaseModel]:
+        """Fetch every record of an item endpoint, such as the parts of a report."""
         resp = self.request_for_spec(spec, runtime_params)
         records = self._extract_records_from_response(spec, resp)
         if not records:
             raise ValueError("no item found in response")
         model_cls = self._resolve_response_model(spec)
-        insts = self.coerce_records(
+        return self.coerce_records(
             model_cls,
             records,
             validation_failure_sink=validation_failure_sink,
         )
-        return insts[0]
 
     def resolve_runtime_params_from_record(
         self, spec: EndpointSpec, record: BaseModel | Mapping[str, Json]
@@ -537,7 +549,7 @@ class CDGClient:
             # Apply spec-driven id/reference strategy if available
             try:
                 if spec is not None:
-                    inst = self._id_strategy.apply(inst, r, spec)
+                    inst = self._id_strategy.apply(inst, spec)
             except (AttributeError, KeyError, TypeError, ValueError):
                 # Be conservative: do not fail coercion when strategy fails
                 logger.debug("id_strategy application failed for %s", model_cls)

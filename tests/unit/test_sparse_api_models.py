@@ -74,10 +74,15 @@ def test_relationship_identified_by_government_publishing_office() -> None:
 
 @pytest.mark.parametrize("model", [CommitteeMeeting, CommitteePrint])
 def test_joint_committee_records_are_accepted(model: type[BaseModel]) -> None:
-    record = model.model_validate({"chamber": "NoChamber"})
+    record = model.model_validate(
+        {"congress": 118, "chamber": "NoChamber", "eventId": 1, "jacketNumber": 1}
+    )
     assert record.model_dump(mode="json")["chamber"] == "NoChamber"
 
 
 @pytest.mark.parametrize(("raw", "expected"), [("4", 4), (4, 4), ("4-05", "4-05"), ("C", "C")])
 def test_committee_print_numbers_may_be_text(raw: int | str, expected: int | str) -> None:
-    assert CommitteePrint.model_validate({"number": raw}).number == expected
+    record = CommitteePrint.model_validate(
+        {"congress": 118, "chamber": "House", "jacketNumber": 1, "number": raw}
+    )
+    assert record.number == expected

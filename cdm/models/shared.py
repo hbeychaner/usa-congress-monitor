@@ -7,7 +7,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field, HttpUrl
 
-from cdm.data_collection.id_utils import UrlIdParser
+from cdm.data_collection.id_utils import UrlIdParser, person_id
 
 
 class Chamber(StrEnum):
@@ -99,7 +99,7 @@ class EntityBase(BaseModel):
             self, "bioguideId", None
         )
         if bioguide:
-            return f"member:{bioguide}"
+            return person_id(str(bioguide))
 
         congress = getattr(self, "congress", None)
         number = getattr(self, "number", None)

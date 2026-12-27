@@ -7,6 +7,7 @@ from elasticsearch import Elasticsearch
 from cdm.backend.services.state_service import StateService
 from cdm.config.query_reads import QueryReadConfig, SearchKind
 from cdm.contracts.api import SearchResponse, SearchResultItem
+from cdm.data_collection.id_utils import IdPrefix
 from cdm.store.bill_scope import BillReadScope
 from cdm.store.client import SearchCompletion
 from cdm.store.opensearch import read_alias
@@ -85,8 +86,8 @@ class SearchService:
                     id=str(bioguide_id),
                     result_type="member",
                     title=str(
-                        source.get("name")
-                        or source.get("full_name")
+                        source.get("full_name")
+                        or source.get("name")
                         or source.get("direct_order_name")
                         or bioguide_id
                     ),
@@ -150,7 +151,7 @@ class SearchService:
 
     @staticmethod
     def _normalize_member_id(raw_id: str) -> str:
-        if raw_id.startswith("person:"):
+        if raw_id.startswith(f"{IdPrefix.PERSON}:"):
             return raw_id.split(":", 1)[1]
         return raw_id
 

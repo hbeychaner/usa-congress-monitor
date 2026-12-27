@@ -55,7 +55,8 @@ class MemberListItem(EntityBase, RecordTypeBase):
     district: int | None = None
     name: str | None = None
     depiction: MemberDepiction | None = None
-    terms: MemberTerms | None = None
+    # The detailed record holds the same terms per Congress; do not replace them.
+    terms: MemberTerms | None = Field(default=None, exclude=True)
     update_date: datetime | None = Field(default=None, alias="updateDate")
     url: HttpUrl | None = None
 

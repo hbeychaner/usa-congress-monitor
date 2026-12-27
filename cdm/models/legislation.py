@@ -8,6 +8,7 @@ from threading import Lock
 
 from pydantic import BaseModel, Field, HttpUrl, model_validator
 
+from cdm.models.identity import AmendmentIdentity, TreatyIdentity
 from cdm.models.shared import EntityBase
 from cdm.models.taxonomy import RecordTypeBase
 
@@ -174,18 +175,15 @@ class AmendmentLatestAction(BaseModel):
     text: str | None = None
 
 
-class AmendmentListItem(EntityBase, RecordTypeBase):
+class AmendmentListItem(AmendmentIdentity, RecordTypeBase):
     """List-level amendment entry with latest action and type."""
 
     recordType: str = "congress-amendments"
-    congress: int | None = None
     description: str | None = None
     latest_action: AmendmentLatestAction | None = Field(
         default=None, alias="latestAction"
     )
-    number: str | None = None
     purpose: str | None = None
-    type: str | None = None
     update_date: datetime | None = Field(default=None, alias="updateDate")
     url: HttpUrl | None = None
 
@@ -234,15 +232,12 @@ class LawListItem(_BillOrLawListItem):
     laws: list[LawEntry] | None = None
 
 
-class TreatyListItem(EntityBase, RecordTypeBase):
+class TreatyListItem(TreatyIdentity, RecordTypeBase):
     """List-level treaty entry with congress and numbering info."""
 
     recordType: str = "congress-treaties"
-    congress_received: int | None = Field(default=None, alias="congressReceived")
     congress_considered: int | None = Field(default=None, alias="congressConsidered")
-    number: int | None = None
     parts: dict[str, object] | None = None
-    suffix: str | None = None
     topic: str | None = None
     transmitted_date: datetime | None = Field(default=None, alias="transmittedDate")
     update_date: datetime | None = Field(default=None, alias="updateDate")

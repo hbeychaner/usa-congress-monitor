@@ -7,7 +7,7 @@ from cdm.models.shared import EntityBase
 
 def test_build_id_member_bioguide():
     m = MemberListItem(bioguideId="A123")
-    assert m.build_id() == "member:A123"
+    assert m.build_id() == "person:A123"
 
 
 def test_member_list_item_recovers_bioguide_from_url():

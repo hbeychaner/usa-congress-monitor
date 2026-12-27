@@ -9,7 +9,7 @@ def test_amendment_list_item_parse():
         "congress": 117,
         "description": "An amendment to ...",
         "latestAction": {"actionDate": "2021-03-03T00:00:00Z", "text": "Submitted"},
-        "number": "A1",
+        "number": "1",
         "purpose": "Clarify language",
         "type": "HAMDT",
         "updateDate": "2021-03-03T00:00:00Z",
@@ -18,7 +18,7 @@ def test_amendment_list_item_parse():
 
     inst = AmendmentListItem.model_validate(sample)
     assert inst.congress == 117
-    assert inst.number == "A1"
+    assert inst.number == 1
     assert inst.type == "HAMDT"
     assert inst.url.host == "api.congress.gov"
 

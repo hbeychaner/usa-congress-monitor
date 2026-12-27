@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from datetime import datetime
+from typing import Self
 
 from pydantic import AliasChoices, BaseModel, Field, HttpUrl, model_validator
 
 from cdm.data_collection.id_utils import UrlIdParser
+from cdm.models.identity import BoundRecordIdentity
 from cdm.models.shared import CountUrl, EntityBase, Format
 from cdm.models.taxonomy import RecordTypeBase
 
@@ -43,7 +46,9 @@ class Section(BaseModel):
 
     start_page: int | None = Field(default=None, alias="startPage")
     end_page: int | None = Field(default=None, alias="endPage")
-    title: str | None = Field(default=None, alias="title")
+    title: str | None = Field(
+        default=None, validation_alias=AliasChoices("title", "name")
+    )
     ordinal: int | None = Field(default=None, alias="ordinal")
 
     model_config = {"populate_by_name": True}
@@ -130,11 +135,10 @@ class DailyCongressionalRecordIssue(EntityBase, RecordTypeBase):
         return super().build_id()
 
 
-class BoundCongressionalRecordListItem(EntityBase, RecordTypeBase):
+class BoundCongressionalRecordListItem(BoundRecordIdentity, RecordTypeBase):
     """List-level bound congressional record entry."""
 
     recordType: str = "congress-bound-congressional-records"
-    date: datetime | None = None
     volume_number: int | str | None = Field(default=None, alias="volumeNumber")
     congress: int | str | None = None
     session_number: int | str | None = Field(default=None, alias="sessionNumber")
@@ -217,48 +221,17 @@ class BoundCongressionalRecordListItem(EntityBase, RecordTypeBase):
                 logger.exception("Failed to parse reference id from URL")
         return values
 
-    def build_id(self) -> str:
-        """Build a deterministic id from the `date` when `id` is missing."""
-        if getattr(self, "id", None):
-            return str(self.id)
-
-        parts = _extract_date_parts(getattr(self, "date", None))
-        if parts:
-            year, month, day = parts
-            try:
-                base = f"bound-congressional-record:{year}:{int(month)}:{int(day)}"
-                sp = ep = None
-                secs = getattr(self, "sections", None) or []
-                if isinstance(secs, list) and secs:
-                    first = secs[0]
-                    if isinstance(first, dict):
-                        sp = first.get("start_page") or first.get("startPage")
-                        ep = first.get("end_page") or first.get("endPage")
-                    else:
-                        sp = getattr(first, "start_page", None) or getattr(
-                            first, "startPage", None
-                        )
-                        ep = getattr(first, "end_page", None) or getattr(
-                            first, "endPage", None
-                        )
-                if (sp is None or ep is None) and isinstance(
-                    getattr(self, "daily_digest", None), dict
-                ):
-                    dd = self.daily_digest or {}
-                    sp = dd.get("start_page") or dd.get("startPage")
-                    ep = dd.get("end_page") or dd.get("endPage")
-                if sp is not None and ep is not None:
-                    try:
-                        return f"{base}:{int(sp)}:{int(ep)}"
-                    except (TypeError, ValueError):
-                        return base
-                return base
-            except (AttributeError, TypeError, ValueError):
-                logger.exception(
-                    "Unexpected error while building bound congressional record id"
-                )
-
-        return super().build_id()
+    @classmethod
+    def from_details(cls, details: Sequence[Self], listed: EntityBase) -> Self:
+        """Combine the day's entries, which each hold one section."""
+        day = details[0]
+        sections = [section for entry in details for section in entry.sections or []]
+        daily_digest = next(
+            (entry.daily_digest for entry in details if entry.daily_digest), None
+        )
+        return day.model_copy(
+            update={"sections": sections or None, "daily_digest": daily_digest}
+        )
 
 
 class CongressionalRecordIssue(EntityBase, RecordTypeBase):

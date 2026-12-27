@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from cdm.data_collection.id_utils import CanonicalIdBuilder, UrlIdParser
 
 
@@ -23,14 +25,9 @@ def test_canonical_id_person_bioguide():
 
 def test_canonical_id_amendment_like():
     rec = {"congress": 110, "number": "1", "purpose": "test", "type": "HAMDT"}
-    # amendment fallback path should produce amendment:... id
-    cid = CanonicalIdBuilder().build(rec)
-    # allow either amendment: or bill: (some records normalize to bill composite)
-    assert cid.startswith(("amendment:110:", "bill:110:"))
+    assert CanonicalIdBuilder().build(rec) == "amendment:110:hamdt:1"
 
 
-def test_canonical_id_fallback_record():
-    # empty/unknown records should return a record: fallback id
-    rec = {"foo": "bar"}
-    cid = CanonicalIdBuilder().build(rec)
-    assert cid.startswith("record:")
+def test_a_record_without_identity_is_refused():
+    with pytest.raises(ValueError, match="no identifying field"):
+        CanonicalIdBuilder().build({"foo": "bar"})
