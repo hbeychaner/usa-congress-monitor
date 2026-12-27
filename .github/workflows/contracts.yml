@@ -128,6 +128,7 @@ jobs:
           tests/unit/test_schedules.py
           tests/unit/test_communication_ids.py
           tests/unit/test_record_ids.py
+          tests/unit/test_complete_lists.py
           tests/unit/test_member_lookup.py
           tests/unit/test_govinfo_refresh.py
           tests/unit/test_worker_retry.py

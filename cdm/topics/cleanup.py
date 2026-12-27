@@ -45,6 +45,8 @@ class CleanupPolicy:
             "topics.json",
         }
     )
+    # Finder leaves these in every folder it shows.
+    ignored_files: ClassVar[frozenset[str]] = frozenset({".DS_Store"})
     topic_kinds: ClassVar[tuple[TopicKind, ...]] = tuple(
         kind for kind in TopicKind if kind != TopicKind.POINTER
     )
@@ -198,7 +200,8 @@ class AnalyticsCleanup:
         if directory.parent != root or directory.is_symlink() or not directory.is_dir():
             raise ValueError(f"Unsafe model artifact directory: {directory}")
         files = list(directory.iterdir())
-        if {path.name for path in files} != CleanupPolicy.artifact_files or any(
+        names = {path.name for path in files} - CleanupPolicy.ignored_files
+        if names != CleanupPolicy.artifact_files or any(
             path.is_symlink() or not path.is_file() for path in files
         ):
             raise ValueError(
@@ -302,6 +305,8 @@ class AnalyticsCleanup:
         )
         root = self._settings.analytics_model_root.absolute()
         for directory in sorted(root.iterdir()):
+            if directory.name in CleanupPolicy.ignored_files:
+                continue
             version = CleanupPolicy.version(directory.name)
             if version not in retained and version < cutoff:
                 self._files(directory)

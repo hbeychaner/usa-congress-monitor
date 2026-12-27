@@ -249,6 +249,17 @@ def test_plan_and_cleanup_keep_exactly_current_previous_and_shared_cache(
         assert harness.versions[0] in str(call.kwargs["query"])
 
 
+def test_finder_files_do_not_stop_the_cleanup(harness: CleanupHarness) -> None:
+    oldest = harness.root / harness.versions[0]
+    for folder in (harness.root, oldest):
+        (folder / ".DS_Store").write_bytes(b"")
+
+    harness.service.apply(harness.service.plan())
+
+    assert not oldest.exists()
+    assert (harness.root / ".DS_Store").exists()
+
+
 @pytest.mark.parametrize("unsafe", ["extra-file", "symlink"])
 def test_unknown_artifacts_block_cleanup_before_any_deletion(
     harness: CleanupHarness, unsafe: str

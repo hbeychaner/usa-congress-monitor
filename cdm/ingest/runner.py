@@ -25,17 +25,20 @@ from sqlalchemy.exc import SQLAlchemyError
 import cdm.data_collection.specs  # noqa: F401
 from cdm.config import get_config
 from cdm.contracts.hydration import FullTextDownloadError, HydrationAssessment
-from cdm.data_collection.client import get_client
+from cdm.data_collection.client import CDGClient, get_client
 from cdm.data_collection.endpoint_registry import get_spec
 from cdm.data_collection.id_utils import CanonicalIdBuilder, UrlIdParser
 from cdm.data_collection.specs.bill_specs import BILL_ITEM_SPEC
-from cdm.data_collection.specs.congress_list_specs import CONGRESS_LISTABLE
+from cdm.data_collection.specs.congress_list_specs import FIRST_LISTED_CONGRESS
 from cdm.data_collection.utils import PaginationResolver
 from cdm.ingest.archive import SQLiteListCache
+from cdm.ingest.listing import ListCoverage, ListPass, ListScope, PassPlanner
 from cdm.ingest.stale_bills import ItemFilter
 from cdm.jobs.store import CoverageStage
 from cdm.models.bills import Bill
+from cdm.models.endpoint_spec import EndpointSpec
 from cdm.models.identity import IdentifiedRecord
+from cdm.utils.congress_calendar import CongressCalendar
 from cdm.utils.logger import get_logger
 from cdm.utils.rate_limiter import TokenBucket
 
@@ -86,6 +89,7 @@ class IngestCounts(TypedDict):
     list_count: int
     item_count: int
     failed_count: NotRequired[int]
+    missing_count: NotRequired[int]
     records: NotRequired[list[dict]]
 
 
@@ -194,6 +198,12 @@ class Resource(Enum):
 
 # Per-thread client cache so each worker gets its own requests.Session
 _thread_local = threading.local()
+
+
+# Several entries of these lists can describe one record, so totals prove nothing.
+_UNCOUNTED_LISTS = frozenset({Resource.BILL, Resource.LAW, Resource.SUMMARIES})
+# The source lists a day once per section.
+_LISTS_WITH_REPEATED_ROWS = frozenset({Resource.BOUND_CONGRESSIONAL_RECORD})
 
 
 @dataclass
@@ -481,50 +491,124 @@ class IngestRunner:
             raise last_error
         raise RuntimeError("No usable list page limit configured")
 
-    def run(self) -> IngestCounts:
-        outdir = self.outdir
-        outdir.mkdir(parents=True, exist_ok=True)
-        client = self._client()
-
-        list_spec = get_spec(self.resource.list_spec_name())
-        if self.resource is Resource.BILL and self.congress is not None:
-            list_spec = get_spec("bill_list_by_congress")
-        elif self.congress is not None and self.resource.value in CONGRESS_LISTABLE:
-            list_spec = get_spec(f"{list_spec.name}_by_congress")
-        item_spec = None
-        if self.resource != Resource.SUMMARIES:
-            item_spec = get_spec(self.resource.item_spec_name())
-        # Prefer bill item endpoints for law resources to avoid known server-side
-        # errors on the `/law/{congress}/{lawType}/{lawNumber}` item handler.
-        if self.resource == Resource.LAW and not self.force_item_fetch:
-            logger.info(
-                "Resource=law: preferring bill item spec to avoid /law item 5xx"
-            )
-            item_spec = BILL_ITEM_SPEC
-        logger.info("Fetching %s list spec: %s", self.resource.value, list_spec.name)
-
-        offset = 0
-        if self.list_page_size < 1:
-            raise ValueError("list_page_size must be positive")
-        configured_list_limit = self.list_page_size
-        all_models: list = []
-        list_model_cls = client._resolve_response_model(list_spec)
-        base_path_params = {}
-        if getattr(list_spec, "_param_map", {}) and "congress" in list_spec._param_map:
+    def _list_scopes(
+        self, client: CDGClient, list_spec: EndpointSpec
+    ) -> list[tuple[EndpointSpec, ListScope]]:
+        """The lists that together hold the resource, one per Congress if possible."""
+        base_url = client.base_url
+        if "congress" in list_spec._param_map:
             if self.congress is None:
                 raise ValueError(
                     "List endpoint requires 'congress' path param; pass --congress"
                 )
-            base_path_params["congress"] = self.congress
-        list_url = list_spec.render_path(client.base_url, base_path_params)
+            url = list_spec.render_path(base_url, {"congress": self.congress})
+            return [(list_spec, ListScope(url, self.congress))]
+        first = FIRST_LISTED_CONGRESS.get(self.resource.value)
+        whole = ListScope(list_spec.render_path(base_url, {}), self.congress)
+        # A sample or a date window is short enough to be read as one list.
+        if first is None or self.max_pages is not None or self.from_date:
+            return [(list_spec, whole)]
+        by_congress = get_spec(f"{list_spec.name}_by_congress")
+        current = CongressCalendar.current(datetime.now(UTC).date())
+        return [
+            (
+                by_congress,
+                ListScope(
+                    by_congress.render_path(base_url, {"congress": congress}), congress
+                ),
+            )
+            for congress in range(current, first - 1, -1)
+        ]
+
+    def _read_lists(self, client: CDGClient, list_spec: EndpointSpec) -> ListCoverage:
+        """Read every list of the resource until its records are complete."""
+        coverage = ListCoverage()
+        scopes = self._list_scopes(client, list_spec)
+        for spec, scope in scopes:
+            self._read_scope(client, spec, scope, coverage)
+        if len(scopes) > 1:
+            whole = ListScope(list_spec.render_path(client.base_url, {}))
+            total = self._stated_total(client, whole)
+            coverage.missing = max(0, total - len(coverage.keys))
+            if coverage.missing:
+                logger.info(
+                    "%s has %d records outside its lists by Congress; reading them all",
+                    self.resource.value,
+                    coverage.missing,
+                )
+                coverage.missing = 0
+                self._read_scope(client, list_spec, whole, coverage, everything=True)
+        if coverage.missing:
+            logger.warning(
+                "%s: %d listed records could not be found",
+                self.resource.value,
+                coverage.missing,
+            )
+        return coverage
+
+    def _read_scope(
+        self,
+        client: CDGClient,
+        list_spec: EndpointSpec,
+        scope: ListScope,
+        coverage: ListCoverage,
+        *,
+        everything: bool = False,
+    ) -> None:
+        """Repeat one list with other page sizes while records are missing."""
+        coverage.start_scope(everything=everything)
+        total = idle = 0
+        for index, page_size in enumerate(PassPlanner(self.list_page_size).page_sizes()):
+            before = len(coverage.scope_keys)
+            total = self._read_list_pass(
+                client,
+                list_spec,
+                ListPass(scope, page_size, is_repeat=index > 0),
+                coverage,
+            )
+            if self.max_pages is not None or self.resource in _UNCOUNTED_LISTS:
+                return
+            found = len(coverage.scope_keys)
+            idle = idle + 1 if found == before else 0
+            if self.resource in _LISTS_WITH_REPEATED_ROWS:
+                # The total counts rows, so only a pass without news ends the reading.
+                if index and idle:
+                    return
+            elif total == 0 or PassPlanner.is_complete(found, total):
+                return
+            elif idle >= PassPlanner.MAX_IDLE_PASSES:
+                break
+        if self.resource not in _LISTS_WITH_REPEATED_ROWS:
+            coverage.missing += max(0, total - len(coverage.scope_keys))
+
+    def _stated_total(self, client: CDGClient, scope: ListScope) -> int:
+        """Number of records the source states for a list."""
+        response, page_size = self._request_list_page(client, scope.url, {"offset": 0}, 1)
+        return PaginationResolver().resolve(
+            response.json(), records_len=1, offset=0, page_size=page_size
+        ).total
+
+    def _read_list_pass(
+        self,
+        client: CDGClient,
+        list_spec: EndpointSpec,
+        plan: ListPass,
+        coverage: ListCoverage,
+    ) -> int:
+        """Read one list from start to end and return the total the source states."""
+        offset = 0
+        total = 0
+        outdir = self.outdir
+        list_url = plan.scope.url
+        list_model_cls = client._resolve_response_model(list_spec)
         page_count = 0
-        checkpoint_path = outdir / "list_checkpoint.json"
-        cache_path = outdir / "list_records.sqlite3"
-        legacy_cache_path = outdir / "list_records.jsonl"
+        checkpoint_path = outdir / f"list_checkpoint{plan.file_label}.json"
+        cache_path = outdir / f"list_records{plan.file_label}.sqlite3"
+        legacy_cache_path = outdir / f"list_records{plan.file_label}.jsonl"
         checkpoint_params = {
             "resource": self.resource.value,
             "spec": list_spec.name,
-            "congress": self.congress,
+            "congress": plan.scope.congress,
             "from_date": self.from_date,
             "to_date": self.to_date,
             "from_date_param": self.from_date_param,
@@ -537,12 +621,14 @@ class IngestRunner:
             legacy_cache_path.unlink(missing_ok=True)
         if checkpoint is not None:
             next_offset = int(checkpoint["next_offset"])
+            total = int(checkpoint.get("total") or 0)
+            cached_models: list = []
             if cache_path.exists():
-                all_models = SQLiteListCache(cache_path).load(
+                cached_models = SQLiteListCache(cache_path).load(
                     list_model_cls, next_offset
                 )
             elif legacy_cache_path.exists():
-                all_models = self._load_cached_list_models(
+                cached_models = self._load_cached_list_models(
                     legacy_cache_path, list_model_cls, next_offset
                 )
                 cache = SQLiteListCache(cache_path)
@@ -551,27 +637,24 @@ class IngestRunner:
                         next_offset if next_offset != -1 else 0,
                         model.model_dump(mode="json", exclude_none=True),
                     )
-                    for model in all_models
+                    for model in cached_models
                 ])
             offset = int(checkpoint["next_offset"])
             if offset == -1:
                 logger.info(
                     "Resuming %s list from completed cache (%d records)",
                     self.resource.value,
-                    len(all_models),
+                    len(cached_models),
                 )
             else:
                 logger.info(
                     "Resuming %s list at offset %d (%d cached records)",
                     self.resource.value,
                     offset,
-                    len(all_models),
+                    len(cached_models),
                 )
-        seen_list_keys = {
-            key
-            for model in all_models
-            if (key := self._model_identity(model)) is not None
-        }
+            for model in cached_models:
+                coverage.add(model, self._model_identity(model))
         skipped_list_pages = 0
         resource_dir = outdir
         while True:
@@ -586,7 +669,7 @@ class IngestRunner:
                 params.update(self.extra_params)
             try:
                 resp_obj, page_limit = self._request_list_page(
-                    client, list_url, params, configured_list_limit
+                    client, list_url, params, plan.page_size
                 )
             except requests.HTTPError as exc:
                 response = getattr(exc, "response", None)
@@ -597,7 +680,7 @@ class IngestRunner:
                 self._append_list_page_failure(
                     resource_dir,
                     list_url=list_url,
-                    params={**params, "limit": configured_list_limit},
+                    params={**params, "limit": plan.page_size},
                     status_code=status_code,
                     error=str(exc),
                 )
@@ -657,16 +740,11 @@ class IngestRunner:
                     spec=list_spec,
                     validation_failure_sink=quarantine_list_record,
                 )
-            unique_page_models = []
-            for model in page_models:
-                model_key = self._model_identity(model)
-                if model_key is not None and model_key in seen_list_keys:
-                    continue
-                if model_key is not None:
-                    seen_list_keys.add(model_key)
-                unique_page_models.append(model)
-            page_models = unique_page_models
-            all_models.extend(page_models)
+            page_models = [
+                model
+                for model in page_models
+                if coverage.add(model, self._model_identity(model))
+            ]
             cache = SQLiteListCache(cache_path)
             cache.write_many([
                 (offset, model.model_dump(mode="json", exclude_none=True))
@@ -686,17 +764,19 @@ class IngestRunner:
             )
             page_count += 1
             next_offset = meta.next_offset
+            total = meta.total
             self._save_list_checkpoint(
                 checkpoint_path,
                 checkpoint_params,
                 next_offset if next_offset != offset else -1,
+                total,
             )
             if self.progress_sink is not None:
                 self.progress_sink(
                     self.resource.value,
                     CoverageStage.DISCOVERY,
                     {
-                        "discovered_count": len(all_models),
+                        "discovered_count": len(coverage.models),
                         "checkpoint_offset": next_offset,
                     },
                 )
@@ -705,6 +785,34 @@ class IngestRunner:
             if next_offset == -1 or next_offset == offset:
                 break
             offset = next_offset
+        return total
+
+    def run(self) -> IngestCounts:
+        outdir = self.outdir
+        outdir.mkdir(parents=True, exist_ok=True)
+        client = self._client()
+
+        list_spec = get_spec(self.resource.list_spec_name())
+        if self.resource is Resource.BILL and self.congress is not None:
+            list_spec = get_spec("bill_list_by_congress")
+        elif self.congress is not None and self.resource.value in FIRST_LISTED_CONGRESS:
+            list_spec = get_spec(f"{list_spec.name}_by_congress")
+        item_spec = None
+        if self.resource != Resource.SUMMARIES:
+            item_spec = get_spec(self.resource.item_spec_name())
+        # Prefer bill item endpoints for law resources to avoid known server-side
+        # errors on the `/law/{congress}/{lawType}/{lawNumber}` item handler.
+        if self.resource == Resource.LAW and not self.force_item_fetch:
+            logger.info(
+                "Resource=law: preferring bill item spec to avoid /law item 5xx"
+            )
+            item_spec = BILL_ITEM_SPEC
+        logger.info("Fetching %s list spec: %s", self.resource.value, list_spec.name)
+
+        if self.list_page_size < 1:
+            raise ValueError("list_page_size must be positive")
+        coverage = self._read_lists(client, list_spec)
+        all_models = coverage.models
 
         # List-only resources: LAW (item endpoint returns 5xx) and SUMMARIES
         # (no individual item endpoint exists in the API).
@@ -731,7 +839,12 @@ class IngestRunner:
                         "target_count": len(all_models),
                     },
                 )
-            return IngestCounts(list_count=len(all_models), item_count=0, records=[])
+            return IngestCounts(
+                list_count=len(all_models),
+                item_count=0,
+                missing_count=coverage.missing,
+                records=[],
+            )
 
         if not self.fetch_items:
             if self.progress_sink is not None:
@@ -744,7 +857,11 @@ class IngestRunner:
                         "target_count": len(all_models),
                     },
                 )
-            return IngestCounts(list_count=len(all_models), item_count=0)
+            return IngestCounts(
+                list_count=len(all_models),
+                item_count=0,
+                missing_count=coverage.missing,
+            )
 
         if item_spec is None:
             raise ValueError(f"No item spec available for {self.resource.value}")
@@ -902,6 +1019,7 @@ class IngestRunner:
             list_count=len(all_models),
             item_count=successes[0],
             failed_count=failures[0],
+            missing_count=coverage.missing,
             records=records,
         )
 
@@ -1044,11 +1162,18 @@ class IngestRunner:
         return json.dumps(data, sort_keys=True, separators=(",", ":"))
 
     @staticmethod
-    def _save_list_checkpoint(path: Path, parameters: dict, next_offset: int) -> None:
+    def _save_list_checkpoint(
+        path: Path, parameters: dict, next_offset: int, total: int = 0
+    ) -> None:
         temporary = path.with_suffix(".tmp")
         temporary.write_text(
             json.dumps(
-                {"parameters": parameters, "next_offset": next_offset}, indent=2
+                {
+                    "parameters": parameters,
+                    "next_offset": next_offset,
+                    "total": total,
+                },
+                indent=2,
             ),
             encoding="utf-8",
         )

@@ -72,7 +72,7 @@ services:
       target: analysis
     profiles: [analytics]
     cpus: ${ANALYTICS_CPUS:-2}
-    mem_limit: ${ANALYTICS_MEMORY:-2816m}
+    mem_limit: ${ANALYTICS_MEMORY:-5g}
     mem_reservation: 832m
     environment:
       <<: *python_environment

@@ -401,6 +401,30 @@ limits. A list page that still raises HTTP 5xx is retried at progressively
 smaller page limits, from the configured size through eligible values
 100/50/25/10/1. This fallback does not apply to every error category.
 
+## Reading complete lists
+
+Congress.gov does not keep a stable order between the pages of a long list. A single
+pass therefore repeats some records and never shows others: in one pass, 52,190 of
+176,551 Senate communications were left out.
+
+[`listing.py`](../../cdm/ingest/listing.py) and the runner handle this in four steps:
+
+1. Resources that also have a list per Congress (`FIRST_LISTED_CONGRESS`) are read one
+   Congress at a time, because short lists lose fewer records. Samples (`max_pages`) and
+   date windows are read as one list.
+2. The distinct records are compared with the total that the source states. If some are
+   missing, the list is read again with a smaller page size, which moves the page
+   borders. This ends when all are found, after two passes without news, or after six
+   passes. In tests, the second pass found all but one of 154 skipped nominations.
+3. If the lists by Congress hold fewer records than the whole list states, the whole
+   list is read as well.
+4. What is still missing is logged and saved as `missing_count` in `meta.json`. The job
+   fails above `INGEST_MAX_FAILED_SHARE`.
+
+Bills, laws and summaries are not counted, because several entries can describe one
+record. The bound Congressional Record lists a day once per section, so it is read until
+a pass brings nothing new.
+
 ## Discovery, checkpoints, and list caches
 
 `IngestRunner.run()` creates the resource directory, resolves specs and
@@ -409,6 +433,9 @@ runtime bounds, and reads:
 * `list_checkpoint.json`: exact request-context parameters plus next offset.
 * `list_records.sqlite3`: compressed validated list records by page offset.
 * `list_records.jsonl`, accepted as a resume input when the SQLite cache is absent.
+
+Each Congress and each repeated pass has its own files, such as
+`list_checkpoint-118-by230.json`.
 
 A checkpoint is usable only when its parameters match and its offset is an
 integer at least `-1`; `-1` marks completed discovery. A mismatch removes the

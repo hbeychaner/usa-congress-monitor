@@ -24,9 +24,11 @@ once analytics are built.
   fetch new records from Congress.gov (browsing already indexed data does not
   require a key).
 
-> **Resource requirements:** Give Docker at least **8 GiB of memory** and keep
+> **Resource requirements:** Give Docker at least **12 GiB of memory** and keep
 > at least **8 GiB of free disk space** on your host. Startup automatically
-> checks available memory and disk space before launching containers.
+> checks available memory and disk space before launching containers. The weekly
+> topic training needs most of that memory; see
+> [how to run with 8 GiB](documentation/guides/configuration-and-deployment.md#running-with-less-memory).
 
 ### 2. Set up a fresh checkout
 

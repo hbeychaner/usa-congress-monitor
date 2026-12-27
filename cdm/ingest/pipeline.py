@@ -89,6 +89,8 @@ class ResourceResult:
     list_count: int = 0
     item_count: int = 0
     failed_count: int = 0
+    # Records the source counts but no list returned.
+    missing_count: int = 0
     published_count: int = 0
     error: str | None = None
     outdir: Path | None = None
@@ -206,6 +208,7 @@ class Pipeline:
             result.list_count = int(counts["list_count"])
             result.item_count = int(counts["item_count"])
             result.failed_count = int(counts.get("failed_count", 0))
+            result.missing_count = int(counts.get("missing_count", 0))
             result.published_count = (
                 result.item_count if fetch_items else result.list_count
             )
@@ -221,6 +224,7 @@ class Pipeline:
                 "list_count": result.list_count,
                 "item_count": result.item_count,
                 "failed_count": result.failed_count,
+                "missing_count": result.missing_count,
                 "run_at": datetime.now(UTC).isoformat(),
             }
             (outdir / "meta.json").write_text(
@@ -252,6 +256,7 @@ class Pipeline:
                     "list_count": r.list_count,
                     "item_count": r.item_count,
                     "failed_count": r.failed_count,
+                    "missing_count": r.missing_count,
                     "error": r.error,
                 }
                 for r in results

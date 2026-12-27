@@ -6,15 +6,20 @@ from cdm.data_collection.endpoint_registry import (
     register_spec,
 )
 
-# Resources whose Congress.gov list endpoint also exists as /<root>/{congress}.
-CONGRESS_LISTABLE = (
-    "amendment",
-    "committee_report",
-    "hearing",
-    "house_communication",
-    "house_vote",
-    "senate_communication",
-)
+# First Congress in the Congress.gov list of each resource that also exists as
+# /<root>/{congress}.
+FIRST_LISTED_CONGRESS: dict[str, int] = {
+    "amendment": 97,
+    "committee_meeting": 112,
+    "committee_print": 94,
+    "committee_report": 103,
+    "hearing": 104,
+    "house_communication": 114,
+    "house_vote": 117,
+    "nomination": 97,
+    "senate_communication": 96,
+    "treaty": 81,
+}
 
 
 def _by_congress(base: EndpointSpec) -> EndpointSpec:
@@ -33,5 +38,5 @@ def _by_congress(base: EndpointSpec) -> EndpointSpec:
     return EndpointSpec(**fields)
 
 
-for _resource in CONGRESS_LISTABLE:
+for _resource in FIRST_LISTED_CONGRESS:
     register_spec(_by_congress(get_spec(f"{_resource}_list")))
