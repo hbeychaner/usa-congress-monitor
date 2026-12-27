@@ -33,7 +33,6 @@ class CommitteeReportListItem(CommitteeReportIdentity, RecordTypeBase):
     """List-level committee report entry with citation metadata."""
 
     recordType: str = "congress-committee-reports"
-    citation: str | None = None
     cmte_rpt_id: int | None = Field(default=None, alias="cmte_rpt_id")
     url: HttpUrl | None = None
     update_date: datetime | None = Field(default=None, alias="updateDate")

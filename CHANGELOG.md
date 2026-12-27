@@ -80,7 +80,7 @@
   ids changed on every refresh, so most were stored twice or more. Each resource now has
   one id form built from its Congress, type, number and similar fixed values (#66).
 
-- Store each part of a multi-part committee report, and the title, date, committees and
+- Store each part and errata edition of a committee report, and the title, date, committees and
   bills of every report. Only the first part was read (#66).
 
 - Combine all sections of a day in the bound Congressional Record; only the first was

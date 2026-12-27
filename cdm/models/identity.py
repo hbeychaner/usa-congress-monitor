@@ -74,17 +74,22 @@ class AmendmentIdentity(IdentifiedRecord):
 
 
 class CommitteeReportIdentity(IdentifiedRecord):
-    """Congress, type, number and part; the parts of a report share one URL."""
+    """Congress, type, number, part and edition; all of them share one URL."""
 
     id_prefix = RecordPrefix.COMMITTEE_REPORT
+    # Only the citation tells an errata edition from the report it corrects.
+    errata_edition: ClassVar[str] = "errata"
 
     congress: int | None = None
     type: str | None = None
     number: int | None = None
     part: int | None = None
+    citation: str | None = None
 
     def id_parts(self) -> tuple[str | int | None, ...]:
-        return self.congress, self.type, self.number, self.part or 1
+        parts = (self.congress, self.type, self.number, self.part or 1)
+        is_errata = (self.citation or "").lower().endswith(self.errata_edition)
+        return (*parts, self.errata_edition) if is_errata else parts
 
 
 class TreatyIdentity(IdentifiedRecord):

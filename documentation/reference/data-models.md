@@ -241,7 +241,7 @@ record get the same ID:
 | Committee | `committee:{system_code}` |
 | Committee meeting | `committee-meeting:{congress}:{chamber}:{event_id}` |
 | Committee print | `committee-print:{congress}:{chamber}:{jacket_number}` |
-| Committee report | `committee-report:{congress}:{type}:{number}:{part}` (part 1 when none is given) |
+| Committee report | `committee-report:{congress}:{type}:{number}:{part}` (part 1 when none is given), plus `:errata` for an errata edition |
 | Hearing | `hearing:{congress}:{chamber}:{jacket_number}` |
 | Member | `person:{bioguide_id}` |
 | Nomination | `nomination:{congress}:{number}:part{part_number}` |
