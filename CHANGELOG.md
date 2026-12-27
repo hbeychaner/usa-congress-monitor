@@ -58,6 +58,9 @@
 
 ### Fixed
 
+- Make two browser tests wait until a dropdown has returned focus. They could fail on a
+  slow machine without a fault in the app (#22).
+
 - Fill gaps in dated Congress.gov sources after outages longer than 30 days. They were
   skipped, which left the missing period empty for good (#22).
 
