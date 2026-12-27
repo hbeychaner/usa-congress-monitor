@@ -100,9 +100,13 @@ class Hearing(JacketIdentity):
     def _populate_url_from_formats(cls, values: dict):
         if not values.get("url"):
             fmts = values.get("formats")
-            if isinstance(fmts, list) and fmts and isinstance(fmts[0], dict):
-                if fmts[0].get("url"):
-                    values["url"] = fmts[0]["url"]
+            if (
+                isinstance(fmts, list)
+                and fmts
+                and isinstance(fmts[0], dict)
+                and fmts[0].get("url")
+            ):
+                values["url"] = fmts[0]["url"]
         return values
 
     @model_validator(mode="before")
@@ -124,9 +128,13 @@ class Hearing(JacketIdentity):
                 comms = env.get("committees")
                 if isinstance(comm, dict) and comm.get("name"):
                     values["committee_name"] = comm["name"]
-                elif isinstance(comms, list) and comms and isinstance(comms[0], dict):
-                    if comms[0].get("name"):
-                        values["committee_name"] = comms[0]["name"]
+                elif (
+                    isinstance(comms, list)
+                    and comms
+                    and isinstance(comms[0], dict)
+                    and comms[0].get("name")
+                ):
+                    values["committee_name"] = comms[0]["name"]
 
             if isinstance(env.get("committees"), list):
                 values["committees"] = _normalize_committee_codes(

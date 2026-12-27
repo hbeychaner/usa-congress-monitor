@@ -73,6 +73,9 @@
 - Combine all sections of a day in the bound Congressional Record; only the first was
   kept (#66).
 
+- Lint `cdm/models` and include its new files in commits. The ignore rule for trained models
+  also covered this package (#66).
+
 - Find members by chamber again. The filter on the members page matched nobody, and
   member summaries missed most members (#66).
 

@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from collections import OrderedDict as _OrderedDict
 from collections.abc import Mapping
 from enum import Enum, StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
 
 class HttpMethod(StrEnum):

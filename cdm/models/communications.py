@@ -99,9 +99,13 @@ class _ChamberCommunication(_NumberedCommunication):
 
         if not values.get("recipient"):
             comms = values.get("committees")
-            if isinstance(comms, list) and comms and isinstance(comms[0], dict):
-                if comms[0].get("name"):
-                    values["recipient"] = comms[0].get("name")
+            if (
+                isinstance(comms, list)
+                and comms
+                and isinstance(comms[0], dict)
+                and comms[0].get("name")
+            ):
+                values["recipient"] = comms[0].get("name")
 
         if isinstance(values.get("committees"), list):
             for c in values["committees"]:

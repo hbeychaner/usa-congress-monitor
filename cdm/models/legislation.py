@@ -6,7 +6,7 @@ import logging
 from datetime import datetime
 from threading import Lock
 
-from pydantic import BaseModel, Field, HttpUrl, model_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
 from cdm.models.identity import AmendmentIdentity, TreatyIdentity
 from cdm.models.shared import EntityBase
@@ -88,7 +88,7 @@ class HouseRollCallVoteListItem(EntityBase, RecordTypeBase):
     url: HttpUrl | None = Field(default=None, alias="legislationUrl")
     api_url: HttpUrl | None = Field(default=None, alias="url")
 
-    model_config = {"populate_by_name": True}
+    model_config = ConfigDict(populate_by_name=True)
 
     @model_validator(mode="before")
     def _normalize_vote_fields(cls, values: dict):
