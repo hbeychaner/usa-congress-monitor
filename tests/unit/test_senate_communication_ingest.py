@@ -23,10 +23,10 @@ DETAIL = {
 
 
 class ResponseStub:
-    headers = {"content-type": "application/json"}
     status_code = 200
 
     def __init__(self, body: Any) -> None:
+        self.headers = {"content-type": "application/json"}
         self._body = body
 
     def json(self) -> Any:
