@@ -94,8 +94,9 @@ services:
     environment:
       <<: *python_environment
       INDEX_BATCH_DOCS: "32"
+      CELERY_INGEST_DISPATCH_QUEUE: ${CELERY_MAINTENANCE_QUEUE:-congress-maintenance}
     mem_limit: ${OPERATIONS_MEMORY:-1g}
-    command: celery -A cdm.workers.celery_app:celery_app worker --hostname=operations@%h --pool=prefork --concurrency=1 --max-tasks-per-child=200 --loglevel=INFO --queues=${CELERY_INDEX_QUEUE:-congress-index},${CELERY_MAINTENANCE_QUEUE:-congress-maintenance}
+    command: celery -A cdm.workers.celery_app:celery_app worker --hostname=operations@%h --pool=prefork --concurrency=1 --max-tasks-per-child=200 --loglevel=INFO --queues=${CELERY_INDEX_QUEUE:-congress-index},${CELERY_MAINTENANCE_QUEUE:-congress-maintenance},${CELERY_BULK_QUEUE:-congress-bulk}
 
   frontend:
     build:

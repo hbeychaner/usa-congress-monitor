@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
@@ -15,6 +15,7 @@ class IngestMode(StrEnum):
     COVERAGE_GAP = "coverage_gap"
     STATIC_REFRESH = "static_refresh"
     STATIC_REFRESH_CONGRESS = "static_refresh_congress"
+    BILL_REPAIR = "bill_repair"
 
 
 class JobPayload(BaseModel):
@@ -46,11 +47,17 @@ class IngestPayload(JobPayload):
     preserve_raw: bool = False
     # Hydrate only bills that are new, newer upstream, or still skeletons.
     refresh_stale: bool = False
+    # Hydrate only these canonical bill ids, whatever their indexed state.
+    bill_ids: list[str] | None = None
+    # Save a bill's details even when congress.gov does not serve its text.
+    bill_text_optional: bool = False
     # Also keep each fetched record in the durable record library.
     retain_records: bool = False
     mode: IngestMode | None = None
     schedule_date: str | None = None
     schedule_week: str | None = None
+    # Distinguishes repeated manual requests, which would otherwise share one job.
+    requested_at: datetime | None = None
 
 
 class IndexPayload(JobPayload):
@@ -65,6 +72,8 @@ class IndexPayload(JobPayload):
     replace: bool = False
     source_attempt: int | None = None
     part: int | None = None
+    # Read the records from the archive; they were never published to the stream.
+    archive_only: bool = False
 
     def shares_batch_with(self, other: IndexPayload) -> bool:
         return (

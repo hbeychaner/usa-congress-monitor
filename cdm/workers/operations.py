@@ -115,6 +115,7 @@ class OperationsContainer(Container):
             self.job_store, self.redis_client, self.job_submitter,
             self.job_dispatcher, self.config.redis, self.govinfo_session,
             self.govinfo_rate_limiter,
+            self.config.govinfo.govinfo_index_batch_records,
         )
 
     @cached_property

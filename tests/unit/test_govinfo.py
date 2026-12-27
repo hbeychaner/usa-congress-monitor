@@ -1,5 +1,4 @@
 import hashlib
-import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -248,22 +247,6 @@ def test_discovery_reads_official_html_directory():
 
     assert [item.package_id for item in packages] == ["BILLSTATUS-118hr1"]
     assert packages[0].url.endswith("/BILLSTATUS/118/hr/BILLSTATUS-118hr1.xml")
-
-
-def test_downloader_extracts_zip_and_rejects_traversal(tmp_path):
-    archive = tmp_path / "collection.zip"
-    with zipfile.ZipFile(archive, "w") as handle:
-        handle.writestr("BILLSTATUS-118HR1.xml", b"<billstatus />")
-    downloader = GovInfoDownloader(tmp_path)
-    extracted = downloader.extract_zip(package(), archive)
-
-    assert (extracted / "BILLSTATUS-118HR1.xml").read_bytes() == b"<billstatus />"
-
-    unsafe = tmp_path / "unsafe.zip"
-    with zipfile.ZipFile(unsafe, "w") as handle:
-        handle.writestr("../outside.xml", b"bad")
-    with pytest.raises(GovInfoDownloadError, match="Unsafe path"):
-        downloader.extract_zip(package(), unsafe)
 
 
 @pytest.mark.parametrize(

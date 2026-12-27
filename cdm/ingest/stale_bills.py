@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import datetime
 from typing import Protocol
 
@@ -90,6 +90,19 @@ class IndexedBillStateReader:
                 query={"query": query, "_source": list(self.SOURCE_FIELDS)},
             )
         }
+
+
+class SelectedBillFilter:
+    """Keeps only the bills that an operator named."""
+
+    def __init__(self, bill_ids: Iterable[str]) -> None:
+        self._bill_ids = frozenset(bill_ids)
+
+    def needs_refresh(self, meta: BaseModel) -> bool:
+        return (
+            isinstance(meta, BillMetadata)
+            and StaleBillFilter.bill_key(meta) in self._bill_ids
+        )
 
 
 class StaleBillFilter:

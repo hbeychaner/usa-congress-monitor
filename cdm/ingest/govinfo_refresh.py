@@ -33,13 +33,28 @@ class EntryVersion(BaseModel):
     parser_version: str
 
 
-class ChangedEntry(BaseModel):
-    """One ZIP member whose content or parser differs from the processed version."""
+class ZipXmlFile(BaseModel):
+    """One XML member of a GovInfo ZIP."""
 
     model_config = ConfigDict(frozen=True)
 
-    version: EntryVersion
+    name: str
     content: bytes
+
+
+class GovInfoZip:
+    """Reads the XML members of a ZIP one at a time, without unpacking it."""
+
+    XML_SUFFIX = ".xml"
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+
+    def files(self) -> Iterator[ZipXmlFile]:
+        with zipfile.ZipFile(self._path) as handle:
+            for name in sorted(handle.namelist()):
+                if name.endswith(self.XML_SUFFIX):
+                    yield ZipXmlFile(name=name, content=handle.read(name))
 
 
 class GovInfoRefreshWorkspace:
@@ -50,7 +65,6 @@ class GovInfoRefreshWorkspace:
     """
 
     DIRECTORY = "refresh"
-    XML_SUFFIX = ".xml"
 
     def __init__(self, archive_root: Path, package_id: str) -> None:
         self.root = archive_root / self.DIRECTORY / package_id
@@ -75,21 +89,21 @@ class GovInfoRefreshWorkspace:
 
     def changed_entries(
         self, archive: Path, parser_version: str
-    ) -> Iterator[ChangedEntry]:
+    ) -> Iterator[ZipXmlFile]:
         """Yield new or changed XML files, reading one member at a time."""
         processed = self._processed()
-        with zipfile.ZipFile(archive) as handle:
-            for name in sorted(handle.namelist()):
-                if not name.endswith(self.XML_SUFFIX):
-                    continue
-                content = handle.read(name)
-                version = EntryVersion(
-                    name=name,
-                    sha256=hashlib.sha256(content).hexdigest(),
-                    parser_version=parser_version,
-                )
-                if processed.get(name) != version:
-                    yield ChangedEntry(version=version, content=content)
+        for file in GovInfoZip(archive).files():
+            version = self.version(file, parser_version)
+            if processed.get(file.name) != version:
+                yield file
+
+    @staticmethod
+    def version(file: ZipXmlFile, parser_version: str) -> EntryVersion:
+        return EntryVersion(
+            name=file.name,
+            sha256=hashlib.sha256(file.content).hexdigest(),
+            parser_version=parser_version,
+        )
 
     def mark_processed(self, versions: Iterable[EntryVersion]) -> None:
         """Record versions whose index job is already durable."""

@@ -8,7 +8,7 @@ from pathlib import Path
 from cdm.config import get_config
 from cdm.ingest.reconciliation import replay_govinfo_archives
 from cdm.jobs.store import JobKind
-from cdm.workers.runtime import WorkerContainer
+from cdm.workers.operations import OperationsContainer
 
 
 def main() -> None:
@@ -44,7 +44,7 @@ def main() -> None:
         parser.error(
             "--max-records is preview-only; staging writes must not silently sample"
         )
-    container = WorkerContainer(get_config())
+    container = OperationsContainer(get_config())
     if not args.write_staging:
         report = replay_govinfo_archives(
             Path(args.archive_root),

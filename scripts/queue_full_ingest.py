@@ -19,7 +19,7 @@ from cdm.ingest.full_ingest import (
     smoke_job,
 )
 from cdm.jobs.store import JobKind
-from cdm.workers.runtime import WorkerContainer
+from cdm.workers.operations import OperationsContainer
 
 
 def _date(value: str) -> date:
@@ -92,7 +92,7 @@ def main() -> None:
     # backfill (potentially thousands of jobs) doesn't flood the broker in one
     # burst; the ingest worker only consumes a handful of jobs concurrently
     # anyway, so pacing dispatch costs nothing and is easy to Ctrl-C mid-run.
-    submitter = WorkerContainer(get_config()).job_submitter
+    submitter = OperationsContainer(get_config()).job_submitter
     for index, job in enumerate(jobs, start=1):
         record = submitter.submit(JobKind.INGEST.value, job.payload)
         print(f"{job.label}\t{record['id']}\t{record['status']}")

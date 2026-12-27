@@ -31,6 +31,7 @@ class BillField(StrEnum):
     COSPONSORS = "cosponsors"
     SPONSOR_IDS = "sponsor_bioguide_ids"
     COSPONSOR_IDS = "cosponsor_bioguide_ids"
+    UPDATE_DATE = "update_date"
 
 
 _LAW = "law"
@@ -77,6 +78,10 @@ class ListMerger:
     @property
     def removable(self) -> bool:
         return self._rule is not None and self._rule.removable
+
+    @property
+    def kept_when_newer(self) -> bool:
+        return self._rule is not None and self._rule.kept_when_newer
 
     def compact(self, value: JsonValue) -> list[JsonValue]:
         """Combine entries that describe the same thing in different shapes."""
@@ -249,8 +254,11 @@ class BillMerger:
             and applied is not None
             and snapshot.version < applied.version
         )
+        behind = snapshot is not None and self._is_behind(stored, incoming)
         merged = dict(stored)
         for name, value in incoming.items():
+            if behind and name == BillField.UPDATE_DATE:
+                continue
             if self._protected(name, stored, incoming):
                 continue
             if outdated and stored.get(name) not in _EMPTY:
@@ -259,6 +267,7 @@ class BillMerger:
                 snapshot is not None
                 and not outdated
                 and name in snapshot.complete_fields
+                and not (behind and self._keeps_newer(name))
             )
             result = self._value(name, stored.get(name), value, complete=complete)
             if result is not None:
@@ -296,6 +305,16 @@ class BillMerger:
                 }
             return {**stored, **value}
         return value
+
+    def _keeps_newer(self, name: str) -> bool:
+        return self._lists.get(FieldName(name), self._unruled).kept_when_newer
+
+    @staticmethod
+    def _is_behind(stored: JsonObject, incoming: JsonObject) -> bool:
+        """Compare days, because one source omits the time of day."""
+        before = str(stored.get(BillField.UPDATE_DATE) or "")[:10]
+        after = str(incoming.get(BillField.UPDATE_DATE) or "")[:10]
+        return bool(after) and after < before
 
     @staticmethod
     def _protected(name: str, stored: JsonObject, incoming: JsonObject) -> bool:

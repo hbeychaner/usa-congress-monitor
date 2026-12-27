@@ -29,6 +29,8 @@ class ListRule(BaseModel):
     aliases: dict[str, str] = Field(default_factory=dict)
     # Absence from a complete BILLSTATUS snapshot deletes the entry.
     removable: bool = False
+    # A snapshot older than the stored bill cannot delete entries it lacks.
+    kept_when_newer: bool = False
     # Present on one source's entries only; lets a source repeat an entry.
     repeat_marker: str | None = None
     # Nested lists whose entries accumulate, with the attribute that identifies them.
@@ -71,7 +73,7 @@ class BillListPolicy(BaseModel):
             key=(KeyPart(name="system_code"),), removable=True
         ),
         FieldName("related_bills"): ListRule(
-            key=(KeyPart(name="id"),), removable=True
+            key=(KeyPart(name="id"),), removable=True, kept_when_newer=True
         ),
         FieldName("summaries"): ListRule(
             key=(

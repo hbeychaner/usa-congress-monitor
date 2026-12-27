@@ -108,6 +108,42 @@ class TestFullTextNetworkBoundary:
         assert isinstance(bill.text_versions, list) and len(bill.text_versions) == 1
         client.session.get.assert_not_called()
 
+    @pytest.mark.parametrize("optional", [False, True])
+    def test_repair_keeps_details_when_the_text_download_fails(
+        self, optional: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        versions: JsonObject = {
+            "textVersions": [{
+                "type": "Introduced",
+                "formats": [{
+                    "type": "Formatted Text",
+                    "url": "https://www.congress.gov/119/bills/hr1/BILLS-119hr1ih.htm",
+                }],
+            }],
+            "pagination": {"count": 1},
+        }
+        client = HydrationFixture.client({BillDetailKind.TEXT_VERSIONS: versions})
+        client.session = Mock()
+        client.session.get.side_effect = requests.ConnectionError("520")
+        client.fetch_one.return_value = HydrationFixture.bill()
+        client.resolve_runtime_params_from_record.return_value = {}
+        runner = IngestRunner(
+            outdir=tmp_path, resource=Resource.BILL, bill_text_optional=optional
+        )
+        monkeypatch.setattr(runner, "_client", lambda: client)
+        metadata = BillMetadata.model_validate({
+            "congress": 119, "type": "HR", "number": "1", "title": "Title",
+            "url": "https://api.congress.gov/v3/bill/119/hr/1",
+        })
+        if not optional:
+            with pytest.raises(FullTextDownloadError):
+                runner._fetch_single_item(metadata, BILL_ITEM_SPEC, tmp_path)
+            return
+        record = runner._fetch_single_item(metadata, BILL_ITEM_SPEC, tmp_path)
+        assert record["hydration_status"] == HydrationStatus.COMPLETE
+        assert len(record["text_versions"]) == 1
+        assert not record.get("full_text")
+
     @pytest.mark.parametrize("model", [Bill, Amendment])
     @pytest.mark.parametrize(
         "network_error",

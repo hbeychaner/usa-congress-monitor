@@ -297,7 +297,7 @@ can therefore affect serialized job identity.
 
 | Payload | Contract |
 |---|---|
-| `IngestPayload` | Output root, resources/date window/congress, item-fetch controls, pagination/concurrency, indexing/raw flags, stale refresh, durable record retention, and schedule mode/date/week. |
+| `IngestPayload` | Output root, resources/date window/congress, item-fetch controls, pagination/concurrency, indexing/raw flags, stale refresh, named-bill repair, durable record retention, and schedule mode/date/week. |
 | `IndexPayload` | Stream/resource/batch size/raw flag/group/expected count/archive root; optional target index, replacement, source attempt, and part. Batch compatibility compares resource, target, replace, and preserve-raw only. |
 | `GovInfoPackagePayload` | Collection/congress/measure type/package ID/URL/session/version, output root, optional target and replacement flag. |
 | `GovInfoBatchPayload` | List of independently durable package-job IDs. |

@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 
 from cdm.config.app_config import LedgerConfig
 from cdm.data_collection.specs.congress_list_specs import CONGRESS_LISTABLE
 from cdm.ingest.resource_config import congress_scoped, date_windowed, static_resources
+from cdm.ingest.runner import Resource
 from cdm.jobs.payloads import IngestMode, IngestPayload
 from cdm.jobs.store import CoverageRow, JobStatus, JobStore
 
 DATA_DAILY_DIR = "data/daily"
 INGEST_CONCURRENCY = 4
 INDEX_BATCH_SIZE = 500
+# The daily GovInfo ZIP refresh supplies these, so the API is not polled for them.
+BULK_RESOURCES = frozenset({Resource.BILL.value})
 
 
 def congress_for_year(year: int) -> int:
@@ -33,7 +37,7 @@ class DailyIngestPlanner:
 
     Date-capable resources are queried with a small overlap so late API
     updates are discovered. Congress-scoped resources are limited to the
-    current Congress. Static resources are excluded because their endpoints
+    current Congress. Bills come from the GovInfo refresh. Static resources are excluded because their endpoints
     provide no server-side incremental filter.
     """
 
@@ -45,14 +49,11 @@ class DailyIngestPlanner:
             resources=sorted({
                 config.resource.value
                 for config in (*date_windowed(), *congress_scoped())
-            }),
+            } - BULK_RESOURCES),
             from_date=(today - self.OVERLAP).isoformat() + "T00:00:00Z",
             to_date=today.isoformat() + "T23:59:59Z",
             congress=congress_for_year(today.year),
             fetch_items=True,
-            # Bills default to list-only; daily windows are small enough to
-            # hydrate full detail (actions, cosponsors, subjects, text).
-            item_resources=["bill"],
             index=True,
             concurrency=INGEST_CONCURRENCY,
             index_batch_size=INDEX_BATCH_SIZE,
@@ -60,15 +61,32 @@ class DailyIngestPlanner:
             mode=IngestMode.DAILY_INCREMENTAL,
         )
 
-    def bill_refresh_payload(self, today: date) -> IngestPayload:
-        return self.payload(today).model_copy(update={
-            "resources": ["bill"],
-            "from_date": None,
-            "to_date": None,
-            "refresh_stale": True,
-            "retain_records": True,
-            "concurrency": 1,
-        })
+
+class BillRepairPlanner:
+    """Manual Congress.gov fetch for bills the GovInfo files lack or hold late."""
+
+    def payload(
+        self, congress: int, bill_ids: Sequence[str], requested_at: datetime
+    ) -> IngestPayload:
+        """Fetch *bill_ids*, or every missing or outdated bill when none are given."""
+        payload = IngestPayload(
+            outdir=DATA_DAILY_DIR,
+            resources=[Resource.BILL.value],
+            congress=congress,
+            fetch_items=True,
+            item_resources=[Resource.BILL.value],
+            index=True,
+            concurrency=1,
+            index_batch_size=INDEX_BATCH_SIZE,
+            retain_records=True,
+            bill_text_optional=True,
+            mode=IngestMode.BILL_REPAIR,
+            requested_at=requested_at,
+        )
+        selection = (
+            {"bill_ids": sorted(set(bill_ids))} if bill_ids else {"refresh_stale": True}
+        )
+        return payload.model_copy(update=selection)
 
 
 class CoverageGapPlanner:
@@ -133,6 +151,8 @@ class CoverageGapPlanner:
         payloads: list[IngestPayload] = []
         for config in date_windowed():
             resource = config.resource.value
+            if resource in BULK_RESOURCES:
+                continue
             intervals = self._intervals(self._store.coverage(resource))
             spans = [
                 chunk
@@ -151,9 +171,7 @@ class CoverageGapPlanner:
                         # Congress.gov backfills (e.g. 1978 bills with a 2026
                         # updateDate).
                         congress=congress_for_year(current.year),
-                        fetch_items=config.fetch_items_default or resource == "bill",
-                        # Gap windows are small enough to hydrate full bill detail.
-                        item_resources=["bill"],
+                        fetch_items=config.fetch_items_default,
                         index=True,
                         concurrency=INGEST_CONCURRENCY,
                         index_batch_size=INDEX_BATCH_SIZE,

@@ -45,6 +45,10 @@ print(json.dumps({"modules": list(sys.modules)}))
 import json
 import sys
 from cdm.workers import tasks
+from scripts import (
+    queue_full_ingest, queue_govinfo_bulk, reconcile_govinfo_bulk,
+    repair_bills, submit_ingest,
+)
 print(json.dumps({"modules": list(sys.modules)}))
 """
         result = subprocess.run(
@@ -55,7 +59,7 @@ print(json.dumps({"modules": list(sys.modules)}))
         imported = set(ReadImports.model_validate_json(result.stdout).modules)
         assert not imported.intersection(
             {
-                "bertopic", "sentence_transformers", "transformers",
+                "bertopic", "sentence_transformers", "transformers", "scipy",
                 "cdm.workers.runtime", "cdm.workers.analytics_tasks",
                 "cdm.topics.training", "cdm.graph.job", "cdm.perspectives.job",
             }

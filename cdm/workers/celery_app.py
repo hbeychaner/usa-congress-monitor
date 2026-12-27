@@ -7,6 +7,13 @@ from celery.schedules import crontab
 
 from cdm.config import get_config
 
+# Retention stays out: it deletes archives that the local ledger does not list.
+BILL_REFRESH_SCHEDULE = (
+    "govinfo-refresh",
+    "recover-failed-ingest-jobs",
+    "release-finished-streams",
+)
+
 celery_app = Celery("congress_tracker", broker=get_config().queue.rabbitmq_url)
 celery_app.conf.update(
     task_default_queue=get_config().queue.celery_task_queue,
@@ -20,7 +27,6 @@ celery_app.conf.update(
                 "schedule_daily_ingest",
                 "schedule_coverage_gaps",
                 "schedule_static_refresh",
-                "schedule_govinfo_refresh",
                 "schedule_topic_training",
                 "schedule_vote_refresh",
                 "schedule_member_graph_build",
@@ -43,7 +49,10 @@ celery_app.conf.update(
         "cdm.workers.tasks.recover_failed_ingest_jobs": {
             "queue": get_config().queue.celery_maintenance_queue
         },
-        "cdm.workers.tasks.schedule_bill_refresh": {
+        "cdm.workers.tasks.schedule_govinfo_refresh": {
+            "queue": get_config().queue.celery_maintenance_queue
+        },
+        "cdm.workers.tasks.release_finished_streams": {
             "queue": get_config().queue.celery_maintenance_queue
         },
     },
@@ -74,7 +83,12 @@ celery_app.conf.update(
         },
         "govinfo-refresh": {
             "task": "cdm.workers.tasks.schedule_govinfo_refresh",
-            "schedule": crontab(hour=5, minute=0),
+            # GovInfo publishes the day's bill status files at about 09:00 UTC.
+            "schedule": crontab(hour=10, minute=0),
+        },
+        "release-finished-streams": {
+            "task": "cdm.workers.tasks.release_finished_streams",
+            "schedule": crontab(minute=25),
         },
         "vote-refresh": {
             "task": "cdm.workers.tasks.schedule_vote_refresh",
@@ -104,11 +118,9 @@ celery_app.conf.update(
 )
 
 if get_config().queue.celery_bill_refresh_only:
+    # Selected from the full schedule, so both stacks refresh bills the same way.
     celery_app.conf.beat_schedule = {
-        "daily-bill-refresh": {
-            "task": "cdm.workers.tasks.schedule_bill_refresh",
-            "schedule": crontab(hour=2, minute=0),
-        }
+        name: celery_app.conf.beat_schedule[name] for name in BILL_REFRESH_SCHEDULE
     }
 else:
     celery_app.autodiscover_tasks(["cdm.workers"])

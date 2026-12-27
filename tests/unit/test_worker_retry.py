@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 import requests
@@ -6,7 +6,7 @@ from pydantic import TypeAdapter
 
 from cdm.contracts.hydration import FullTextDownloadError
 from cdm.workers.failures import FailureClassifier
-from cdm.workers.planners import DailyIngestPlanner
+from cdm.workers.planners import BillRepairPlanner, DailyIngestPlanner
 
 CLASSIFIER = FailureClassifier()
 _is_transient = CLASSIFIER.is_transient
@@ -52,25 +52,36 @@ def test_daily_payload_uses_overlapping_incremental_resources() -> None:
 
     assert payload["mode"] == "daily_incremental"
     assert resources == sorted(resources)
-    assert "bill" in resources
+    assert "bill" not in resources
     assert "amendment" not in resources
     assert payload["from_date"] == "2025-06-13T00:00:00Z"
     assert payload["to_date"] == "2025-06-15T23:59:59Z"
     assert payload["congress"] == 119
-    assert payload["item_resources"] == ["bill"]
+    assert "item_resources" not in payload
 
 
-def test_daily_bill_refresh_finds_updates_outside_incremental_window() -> None:
-    planner = DailyIngestPlanner()
-    payload = planner.bill_refresh_payload(date(2026, 11, 18))
-    assert payload.resources == ["bill"]
-    assert payload.congress == 119
-    assert payload.from_date is None and payload.to_date is None
-    assert payload.fetch_items and payload.item_resources == ["bill"]
-    assert payload.refresh_stale and payload.retain_records and payload.index
-    assert payload.schedule_date == "2026-11-18"
-    assert payload.to_json() != planner.payload(date(2026, 11, 18)).to_json()
-    assert payload.to_json() != planner.bill_refresh_payload(date(2026, 11, 19)).to_json()
+class TestBillRepairPlanner:
+    REQUESTED = datetime(2026, 12, 27, 9, tzinfo=UTC)
+
+    def test_named_bills_are_fetched_whatever_their_indexed_state(self) -> None:
+        payload = BillRepairPlanner().payload(
+            119, ["bill:119:s:2", "bill:119:hr:1"], self.REQUESTED
+        )
+        assert payload.bill_ids == ["bill:119:hr:1", "bill:119:s:2"]
+        assert not payload.refresh_stale
+        assert payload.resources == payload.item_resources == ["bill"]
+        assert payload.bill_text_optional and payload.index and payload.fetch_items
+
+    def test_without_names_only_missing_or_outdated_bills_are_fetched(self) -> None:
+        payload = BillRepairPlanner().payload(119, [], self.REQUESTED)
+        assert payload.refresh_stale and payload.bill_ids is None
+
+    def test_repeating_a_repair_creates_a_new_job(self) -> None:
+        first, second = (
+            BillRepairPlanner().payload(119, [], self.REQUESTED + timedelta(hours=hour))
+            for hour in range(2)
+        )
+        assert first.to_json() != second.to_json()
 
 
 class TestFullTextFailureClassification:

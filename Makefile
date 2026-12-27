@@ -78,6 +78,12 @@ stack-down: require-docker
 	@$(MAKE) local-stop
 	@echo "Full stack stopped."
 
+# Fetches bills the GovInfo files lack: make repair-bills CONGRESS=119 BILLS="hr1 s2"
+.PHONY: repair-bills
+repair-bills: require-docker
+	@test -n "$(CONGRESS)" || (echo 'Usage: make repair-bills CONGRESS=119 [BILLS="hr1 s2"]'; exit 2)
+	@$(COMPOSE) -f docker-compose.fullstack.yml exec -T worker-operations python scripts/repair_bills.py --congress "$(CONGRESS)" $(BILLS)
+
 stack-logs: require-docker
 	@$(COMPOSE) -f docker-compose.fullstack.yml logs -f --tail=200
 

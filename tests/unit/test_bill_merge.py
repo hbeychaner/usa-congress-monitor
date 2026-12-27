@@ -194,6 +194,21 @@ class TestMerge:
         current = merger.merge(None, newer)
         assert merger.merge(current, older) == current
 
+    def test_older_file_keeps_related_bills_from_a_newer_api_copy(
+        self, merger: BillMerger
+    ) -> None:
+        reintroduced: JsonObject = {"id": "bill:120:hr:7", "congress": 120, "type": "HR"}
+        stored = api_bill() | {"update_date": "2026-01-05"}
+        stored["related_bills"] = [reintroduced]
+        merged = merger.merge(stored, bulk_bill(bulk_xml(day="03")))
+        assert reintroduced in cast(list[JsonObject], merged["related_bills"])
+        assert merged["update_date"] == "2026-01-05"
+        # A second reading of the same file must not remove it either.
+        again = merger.merge(merged, bulk_bill(bulk_xml(day="03")))
+        assert again["related_bills"] == merged["related_bills"]
+        newer = merger.merge(merged, bulk_bill(bulk_xml(day="05")))
+        assert reintroduced not in cast(list[JsonObject], newer["related_bills"])
+
     def test_law_identity_survives_a_bill_refresh(self, merger: BillMerger) -> None:
         merged = merger.merge(
             {"id": BILL, "source_type": "law", "_resource": "law"}, api_bill()

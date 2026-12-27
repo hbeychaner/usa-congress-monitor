@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -13,7 +14,7 @@ from cdm.config import get_config
 from cdm.ingest.govinfo import GovInfoDiscovery
 from cdm.jobs.store import JobKind
 from cdm.store.index_manager import IndexManager
-from cdm.workers.runtime import WorkerContainer
+from cdm.workers.operations import OperationsContainer
 
 
 def main() -> None:
@@ -53,8 +54,17 @@ def main() -> None:
         action="store_true",
         help="discover individual XML files for BILLSTATUS/BILLSUM instead of bulk ZIP archives",
     )
+    parser.add_argument(
+        "--refresh",
+        action="store_true",
+        help="process only files not yet read by the current parser, like the daily refresh",
+    )
     args = parser.parse_args()
 
+    if args.refresh and (
+        args.xml_packages or args.replace or args.staging_version is not None
+    ):
+        parser.error("--refresh works only on ZIPs merged into the live index")
     if args.batch_size < 1:
         parser.error("--batch-size must be positive")
 
@@ -72,7 +82,7 @@ def main() -> None:
         print("Dry run: pass --queue to create durable package jobs.")
         return
 
-    container = WorkerContainer(get_config())
+    container = OperationsContainer(get_config())
     target_index = None
     if args.staging_version is not None:
         target_index = IndexManager(container.elastic_client).create_versioned(
@@ -80,6 +90,9 @@ def main() -> None:
         )
     submitter = container.job_submitter
 
+    refresh = (
+        {"refresh_date": datetime.now(UTC).date().isoformat()} if args.refresh else {}
+    )
     package_jobs = []
     for package in packages:
         package_jobs.append(
@@ -96,6 +109,7 @@ def main() -> None:
                     "outdir": args.outdir,
                     "target_index": target_index,
                     "replace": args.replace,
+                    **refresh,
                 },
                 dispatch_existing=False,
                 dispatch=args.no_batch,

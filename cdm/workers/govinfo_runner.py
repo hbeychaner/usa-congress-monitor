@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import logging
 import xml.etree.ElementTree as ET
-from dataclasses import replace
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
@@ -27,7 +28,11 @@ from cdm.ingest.govinfo import (
     GovInfoPackage,
     GovInfoParseError,
 )
-from cdm.ingest.govinfo_refresh import EntryVersion, GovInfoRefreshWorkspace
+from cdm.ingest.govinfo_refresh import (
+    GovInfoRefreshWorkspace,
+    GovInfoZip,
+    ZipXmlFile,
+)
 from cdm.ingest.reconciliation import replay_govinfo_archives
 from cdm.ingest.redis_stream import RedisRecordStream
 from cdm.ingest.source_contract import SnapshotEvidence, SourceCheck, SourceMetadata
@@ -67,6 +72,25 @@ class GovInfoCollectionSpec:
         self.parser_version = parser_version
 
 
+@dataclass(frozen=True)
+class SourceEvidence:
+    """What was fetched, when, and by which version of the parser."""
+
+    artifact_hash: str
+    check: SourceCheck
+
+    @property
+    def checked_at(self) -> str | None:
+        fetched_at = self.check.fetched_at
+        return fetched_at.isoformat() if fetched_at is not None else None
+
+
+@dataclass
+class ZipOutcome:
+    index_jobs: list[str] = field(default_factory=list)
+    rejected: list[str] = field(default_factory=list)
+
+
 class GovInfoPackageRunner:
     """Download, normalize, archive, and queue one GovInfo package."""
 
@@ -81,7 +105,9 @@ class GovInfoPackageRunner:
         redis_config: RedisConfig,
         session: GovInfoHttpSession | requests.Session,
         rate_limiter: TokenBucket,
+        batch_records: int,
     ) -> None:
+        self._batch_records = batch_records
         self._store = store
         self._redis = redis_client
         self._submitter = submitter
@@ -91,7 +117,7 @@ class GovInfoPackageRunner:
         self._rate_limiter = rate_limiter
         self._collections = {
             GovInfoCollection.BILLSTATUS: GovInfoCollectionSpec(
-                GovInfoBillStatusParser(), "bill", "govinfo-billstatus-v4"
+                GovInfoBillStatusParser(), "bill", "govinfo-billstatus-v5"
             ),
             GovInfoCollection.BILLSUM: GovInfoCollectionSpec(
                 GovInfoBillSummaryParser(), "bill", "govinfo-billsum-v2"
@@ -132,47 +158,37 @@ class GovInfoPackageRunner:
             rate_limiter=self._rate_limiter,
         )
         artifact = downloader.download(package)
-        check = self._source_check(manifest, package)
-        checked_at = self._checked_at(check)
-        artifact_hash = GovInfoDownloader._sha256(artifact)
+        evidence = self._evidence(manifest, package, artifact)
         if artifact.suffix.lower() == ".zip":
-            records = self._parse_zip_records(
-                downloader,
-                spec,
-                package,
-                artifact,
-                artifact_hash=artifact_hash,
-                check=check,
-                checked_at=checked_at,
+            outcome = self._index_zip(
+                job, payload, package, spec, evidence, GovInfoZip(artifact).files()
             )
-        else:
-            records = [
-                (
-                    package.package_id,
-                    self._parse_one_record(
-                        spec,
-                        artifact.read_bytes(),
-                        package,
-                        artifact_hash=artifact_hash,
-                        check=check,
-                        checked_at=checked_at,
-                    ),
+            if not outcome.index_jobs and not outcome.rejected:
+                raise ValueError(
+                    f"GovInfo ZIP package contains no XML entries: {package.package_id}"
                 )
-            ]
+        else:
+            record = self._parse_one_record(
+                spec, artifact.read_bytes(), package, evidence
+            )
+            outcome = ZipOutcome(
+                index_jobs=[
+                    self._queue_index(
+                        job, payload, spec, [(package.package_id, record)], evidence
+                    )
+                ]
+            )
+            self._dispatch_index(outcome.index_jobs)
         manifest.upsert(
             package,
             status="parsed",
             path=str(artifact),
             byte_count=artifact.stat().st_size,
-            sha256=artifact_hash,
+            sha256=evidence.artifact_hash,
             parser_version=spec.parser_version,
-            fetched_at=checked_at,
+            fetched_at=evidence.checked_at,
         )
-        index_job_id = self._queue_index(
-            job_id, int(job["attempts"]), payload, spec, records,
-            artifact_hash, checked_at,
-        )
-        return self._complete(job_id, spec, [index_job_id])
+        return self._complete(job_id, package, spec, outcome)
 
     def _refresh(
         self,
@@ -182,7 +198,6 @@ class GovInfoPackageRunner:
         spec: GovInfoCollectionSpec,
     ) -> JobResult:
         """Revalidate a ZIP and queue only the bills that changed inside it."""
-        job_id = job["id"]
         with GovInfoRefreshWorkspace.exclusive(
             Path(payload.outdir), package.package_id
         ) as workspace:
@@ -194,49 +209,77 @@ class GovInfoPackageRunner:
                     session=self._session,
                     rate_limiter=self._rate_limiter,
                 ).download(package, force=True)
-                check = self._source_check(manifest, package)
+                evidence = self._evidence(manifest, package, artifact)
             finally:
                 manifest.engine.dispose()
-            checked_at = self._checked_at(check)
-            artifact_hash = GovInfoDownloader._sha256(artifact)
-            records: list[tuple[str, JsonObject]] = []
-            parsed: list[EntryVersion] = []
-            rejected: list[str] = []
-            for entry in workspace.changed_entries(artifact, spec.parser_version):
-                entry_package = self._entry_package(package, Path(entry.version.name))
-                try:
-                    record = self._parse_one_record(
-                        spec,
-                        entry.content,
-                        entry_package,
-                        artifact_hash=artifact_hash,
-                        check=check,
-                        checked_at=checked_at,
-                    )
-                except (ValueError, ET.ParseError) as exc:
-                    _LOGGER.warning("Rejected %s: %s", entry.version.name, exc)
-                    rejected.append(entry.version.name)
-                    continue
-                records.append((entry_package.package_id, record))
-                parsed.append(entry.version)
-            index_jobs: list[str] = []
-            if records:
-                index_jobs.append(
-                    self._queue_index(
-                        job_id, int(job["attempts"]), payload, spec, records,
-                        artifact_hash, checked_at,
-                    )
+
+            def mark(files: list[ZipXmlFile]) -> None:
+                workspace.mark_processed(
+                    workspace.version(file, spec.parser_version) for file in files
                 )
-                # Marked only after the index job is durable, so a crash repeats work.
-                workspace.mark_processed(parsed)
-        if rejected:
-            self._dispatch_index(index_jobs)
-            raise GovInfoParseError(
-                f"{package.package_id}: {len(rejected)} changed files could not be "
-                f"parsed and will be retried by the next refresh: "
-                f"{', '.join(rejected[:self.MAX_REPORTED_REJECTIONS])}"
+
+            outcome = self._index_zip(
+                job, payload, package, spec, evidence,
+                workspace.changed_entries(artifact, spec.parser_version),
+                on_queued=mark,
             )
-        return self._complete(job_id, spec, index_jobs)
+        return self._complete(job["id"], package, spec, outcome)
+
+    def _index_zip(
+        self,
+        job: JobRow,
+        payload: GovInfoPackagePayload,
+        package: GovInfoPackage,
+        spec: GovInfoCollectionSpec,
+        evidence: SourceEvidence,
+        files: Iterable[ZipXmlFile],
+        on_queued: Callable[[list[ZipXmlFile]], None] | None = None,
+    ) -> ZipOutcome:
+        """Queue bounded index jobs, so memory never depends on the ZIP's size."""
+        outcome = ZipOutcome()
+        records: list[tuple[str, JsonObject]] = []
+        parsed: list[ZipXmlFile] = []
+
+        def flush() -> None:
+            if not records:
+                return
+            index_job = self._queue_index(
+                job, payload, spec, records, evidence,
+                part=len(outcome.index_jobs) + 1,
+            )
+            outcome.index_jobs.append(index_job)
+            # Marked only after the index job is durable, so a crash repeats work.
+            if on_queued is not None:
+                on_queued(parsed)
+            self._dispatch_index([index_job])
+            records.clear()
+            parsed.clear()
+
+        for file in files:
+            entry_package = self._entry_package(package, Path(file.name))
+            try:
+                record = self._parse_one_record(
+                    spec, file.content, entry_package, evidence
+                )
+            except (ValueError, ET.ParseError) as exc:
+                _LOGGER.warning("Rejected %s: %s", file.name, exc)
+                outcome.rejected.append(file.name)
+                continue
+            records.append((entry_package.package_id, record))
+            parsed.append(file)
+            if len(records) >= self._batch_records:
+                flush()
+        flush()
+        return outcome
+
+    @classmethod
+    def _evidence(
+        cls, manifest: GovInfoManifestStore, package: GovInfoPackage, artifact: Path
+    ) -> SourceEvidence:
+        return SourceEvidence(
+            artifact_hash=GovInfoDownloader._sha256(artifact),
+            check=cls._source_check(manifest, package),
+        )
 
     @staticmethod
     def _source_check(
@@ -250,10 +293,6 @@ class GovInfoPackageRunner:
         return SourceCheck.model_validate(metadata)
 
     @staticmethod
-    def _checked_at(check: SourceCheck) -> str | None:
-        return check.fetched_at.isoformat() if check.fetched_at is not None else None
-
-    @staticmethod
     def _entry_package(package: GovInfoPackage, entry: Path) -> GovInfoPackage:
         """Describe one ZIP member by its canonical per-file identity and URL."""
         return replace(
@@ -263,11 +302,22 @@ class GovInfoPackageRunner:
         )
 
     def _complete(
-        self, job_id: str, spec: GovInfoCollectionSpec, index_jobs: list[str]
+        self,
+        job_id: str,
+        package: GovInfoPackage,
+        spec: GovInfoCollectionSpec,
+        outcome: ZipOutcome,
     ) -> JobResult:
+        if outcome.rejected:
+            raise GovInfoParseError(
+                f"{package.package_id}: {len(outcome.rejected)} files could not be "
+                f"parsed; the others were queued: "
+                f"{', '.join(outcome.rejected[:self.MAX_REPORTED_REJECTIONS])}"
+            )
         self._store.mark_succeeded(job_id)
-        self._dispatch_index(index_jobs)
-        return JobResult(job_id=job_id, index_jobs=index_jobs, resource=spec.resource)
+        return JobResult(
+            job_id=job_id, index_jobs=outcome.index_jobs, resource=spec.resource
+        )
 
     def _dispatch_index(self, index_jobs: list[str]) -> None:
         for index_job_id in index_jobs:
@@ -279,32 +329,34 @@ class GovInfoPackageRunner:
 
     def _queue_index(
         self,
-        job_id: str,
-        attempt: int,
+        job: JobRow,
         payload: GovInfoPackagePayload,
         spec: GovInfoCollectionSpec,
         records: list[tuple[str, JsonObject]],
-        artifact_hash: str,
-        checked_at: str | None,
+        evidence: SourceEvidence,
+        *,
+        part: int | None = None,
     ) -> str:
-        """Archive and publish records, then create their durable index job."""
+        """Archive records, publish single packages, and create the index job."""
+        job_id, attempt = job["id"], int(job["attempts"])
         snapshot_root = Path(payload.outdir) / (
-            f"{job_id}:{artifact_hash}:{spec.parser_version}:{checked_at}"
+            f"{job_id}:{evidence.artifact_hash}:{spec.parser_version}"
+            f":{evidence.checked_at}"
         )
-        archive = JsonlRecordArchive(snapshot_root, attempt)
         stream_name = RedisRecordStream.stream_name(job_id, spec.resource)
-        stream = RedisRecordStream(
-            self._redis, stream_name, maxlen=self._redis_config.redis_stream_maxlen
-        )
-        if len(records) == 1:
-            record_id, record = records[0]
-            archive.write(spec.resource, record, record_id=record_id)
-            stream.publish(spec.resource, record)
+        if part is not None:
+            # Each part needs its own archive to verify its own count.
+            snapshot_root /= f"attempt-{attempt}-part-{part}"
+            stream_name = f"{stream_name}.{attempt}.{part}"
+        archive = JsonlRecordArchive(snapshot_root, attempt)
+        if part is not None:
+            archive.write_many(spec.resource, [record for _, record in records])
         else:
-            archive.write_many(
-                spec.resource, [record for _, record in records]
+            stream = RedisRecordStream(
+                self._redis, stream_name, maxlen=self._redis_config.redis_stream_maxlen
             )
-            for _, record in records:
+            for record_id, record in records:
+                archive.write(spec.resource, record, record_id=record_id)
                 stream.publish(spec.resource, record)
         expected_count = len(records)
         index_payload = IndexPayload(
@@ -320,6 +372,10 @@ class GovInfoPackageRunner:
             # A re-parse must not collide with the previous run's succeeded index job.
             source_attempt=attempt,
         )
+        if part is not None:
+            # A full ZIP refresh would otherwise fill Redis with archived records.
+            index_payload.part = part
+            index_payload.archive_only = True
         index_job = self._submitter.submit(
             JobKind.INDEX, index_payload.to_json(), dispatch=False
         )
@@ -330,15 +386,12 @@ class GovInfoPackageRunner:
         spec: GovInfoCollectionSpec,
         xml_bytes: bytes,
         package: GovInfoPackage,
-        *,
-        artifact_hash: str,
-        check: SourceCheck,
-        checked_at: str | None,
+        evidence: SourceEvidence,
     ) -> JsonObject:
         record = spec.parser.parse(xml_bytes, package)
-        record["source_checked_at"] = checked_at
+        record["source_checked_at"] = evidence.checked_at
         provenance = SourceMetadata.model_validate(record["source_metadata"])
-        provenance.sha256 = artifact_hash
+        provenance.sha256 = evidence.artifact_hash
         provenance.parser_version = spec.parser_version
         record["source_metadata"] = provenance.model_dump(
             mode="json", exclude_none=True
@@ -350,40 +403,9 @@ class GovInfoPackageRunner:
             ).model_dump(mode="json")
         if "source_snapshot" in record:
             snapshot = SnapshotEvidence.model_validate(record["source_snapshot"])
-            snapshot.checked_at = check.fetched_at
+            snapshot.checked_at = evidence.check.fetched_at
             record["source_snapshot"] = snapshot.model_dump(mode="json")
         return record
-
-    def _parse_zip_records(
-        self,
-        downloader: GovInfoDownloader,
-        spec: GovInfoCollectionSpec,
-        package: GovInfoPackage,
-        artifact: Path,
-        *,
-        artifact_hash: str,
-        check: SourceCheck,
-        checked_at: str | None,
-    ) -> list[tuple[str, JsonObject]]:
-        extracted_dir = downloader.extract_zip(package, artifact)
-        xml_files = sorted(extracted_dir.rglob("*.xml"))
-        if not xml_files:
-            raise ValueError(
-                f"GovInfo ZIP package contains no XML entries: {package.package_id}"
-            )
-        parsed: list[tuple[str, JsonObject]] = []
-        for xml_path in xml_files:
-            entry_package = self._entry_package(package, xml_path)
-            record = self._parse_one_record(
-                spec,
-                xml_path.read_bytes(),
-                entry_package,
-                artifact_hash=artifact_hash,
-                check=check,
-                checked_at=checked_at,
-            )
-            parsed.append((entry_package.package_id, record))
-        return parsed
 
 
 class GovInfoBatchRunner:

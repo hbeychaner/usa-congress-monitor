@@ -19,7 +19,12 @@ from cdm.ingest.pipeline import Pipeline, PipelineConfig, ResourceResult
 from cdm.ingest.record_library import RecordLibrary
 from cdm.ingest.redis_stream import RedisRecordStream
 from cdm.ingest.runner import IngestCancelledError, Resource
-from cdm.ingest.stale_bills import IndexedBillStateReader, StaleBillFilter
+from cdm.ingest.stale_bills import (
+    IndexedBillStateReader,
+    ItemFilter,
+    SelectedBillFilter,
+    StaleBillFilter,
+)
 from cdm.jobs.payloads import IndexPayload, IngestPayload
 from cdm.jobs.store import CoverageStage, JobKind, JobSlotsBusy, JobStatus, JobStore
 from cdm.utils.json_types import JsonObject
@@ -193,8 +198,21 @@ class IngestJobRunner:
             # Index what this attempt fetched so a retry skips it instead of redoing it.
             session.flush_all()
             raise
+        self._check_selected(payload, results)
         self._store.mark_succeeded(job_id)
         return JobResult(job_id=job_id, index_jobs=index_jobs)
+
+    @staticmethod
+    def _check_selected(payload: IngestPayload, results: list[ResourceResult]) -> None:
+        """Fail visibly when a named bill was not found or could not be fetched."""
+        if not payload.bill_ids:
+            return
+        saved = sum(result.item_count for result in results)
+        if saved < len(payload.bill_ids):
+            raise ValueError(
+                f"Saved {saved} of {len(payload.bill_ids)} requested bills; "
+                "the worker log names each failed fetch"
+            )
 
     def _library_archive(self, payload: IngestPayload) -> LatestRecordArchive | None:
         if not payload.retain_records:
@@ -204,7 +222,9 @@ class IngestJobRunner:
         )
         return self._library.archive(label)
 
-    def _item_filter(self, payload: IngestPayload) -> StaleBillFilter | None:
+    def _item_filter(self, payload: IngestPayload) -> ItemFilter | None:
+        if payload.bill_ids:
+            return SelectedBillFilter(payload.bill_ids)
         if not payload.refresh_stale or payload.congress is None:
             return None
         return StaleBillFilter(self._bill_states.read(payload.congress))
@@ -233,6 +253,7 @@ class IngestJobRunner:
             validation_failure_sink=session.quarantine_validation_failure,
             progress_sink=session.update_progress,
             item_filter=self._item_filter(payload),
+            bill_text_optional=payload.bill_text_optional,
         )
         selected = [Resource(name) for name in payload.resources or ()]
         pipeline = Pipeline(config)
