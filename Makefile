@@ -6,8 +6,8 @@
 COMPOSE := docker compose
 API_URL ?= http://localhost:8000
 .PHONY: stack-capacity ensure-ollama
-# Ingestion and the daily refresh always run: operations worker plus scheduler.
-override STACK_PROFILES := operations,scheduler
+# Every scheduled refresh always runs: operations and analytics workers plus scheduler.
+override STACK_PROFILES := operations,analytics,scheduler
 export COMPOSE_PROFILES = $(STACK_PROFILES)
 
 # Compose owns all managed application processes.
@@ -140,7 +140,7 @@ worker-monitor:
 	@printf '\n'
 
 beat:
-	uv run celery -A cdm.workers.celery_app:celery_app beat --loglevel=INFO
+	uv run celery -A cdm.workers.beat:beat_app beat --loglevel=INFO
 
 ingest-service-install ingest-service-uninstall ingest-service-status:
 	@printf 'Managed services use Compose. Use make up and make stack-status; see documentation/OPERATIONS_RUNBOOK.md.\n' >&2
@@ -154,7 +154,7 @@ frontend-dev:
 
 help:
 	@printf "Available targets:\n"
-	@printf "  local/up/start/services - Start everything: infrastructure, Ollama, API/UI, ingest worker and daily refresh\n"
+	@printf "  local/up/start/services - Start everything: infrastructure, Ollama, API/UI, workers and every scheduled refresh\n"
 	@printf "  down/stop   - Stop the Compose stack and preserve Docker volumes\n"
 	@printf "  infra       - Start only local infrastructure (Elasticsearch, Redis, RabbitMQ)\n"
 	@printf "  local-stop  - Stop containers while preserving Docker volumes\n"

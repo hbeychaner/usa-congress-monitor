@@ -205,4 +205,6 @@ class WorkerContainer(OperationsContainer):
             self.graph_build_job,
             self.perspective_build_job,
             self.enqueue_analytics_cleanup,
+            self.job_dispatcher,
+            self.config.queue.analytics_defer_seconds,
         )

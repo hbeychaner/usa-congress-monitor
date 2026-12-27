@@ -54,7 +54,9 @@ and `ApiConfig.cors_origins_csv` uses `CORS_ORIGINS`.
 | `queue` | `CELERY_RETRY_MAX`, `CELERY_RETRY_BACKOFF_MAX`, task time limits | Retry/backoff and task execution bounds |
 | `queue` | `JOB_HEARTBEAT_SECONDS` | Running-job heartbeat frequency |
 | `redis` | `REDIS_URL`, `REDIS_STREAM_MAXLEN`, `REDIS_CONSUMER_GROUP` | Record handoff and consumer coordination |
-| `ledger` | `JOB_DB_PATH`, `RETENTION_DAYS`, `COVERAGE_LOOKBACK_DAYS`, `RECORD_LIBRARY_ROOT` | Durable ledger, retention and latest-record library |
+| `scheduler` | `DISABLED_SCHEDULES` | Schedules this deployment does not run |
+| `voteview` | `VOTEVIEW_CACHE_DIR` | Downloaded roll-call files |
+| `ledger` | `JOB_DB_PATH`, `RETENTION_DAYS`, `RETENTION_DELETE_ARCHIVES`, `COVERAGE_LOOKBACK_DAYS`, `RECORD_LIBRARY_ROOT` | Durable ledger, retention and latest-record library |
 | `govinfo` | `GOVINFO_RATE_LIMIT_PER_HOUR`, `GOVINFO_INDEX_BATCH_RECORDS`, `GOVINFO_ARCHIVE_ROOT` | Local bulk-download pacing, bills per index job and archive location |
 | `indexing` | `INDEX_BATCH_JOBS`, `INDEX_SHARED_RECORDS_MAX`, `INDEX_BATCH_DOCS`, `INGEST_PARTIAL_INDEX_EVERY` | Bounded indexing batches and incremental dispatch; managed operations overrides the bulk/prefetch bound to 32 documents |
 | `lemmatization` | `SPACY_MODEL`, `LEMMA_MAX_CHARS`, `LEMMA_CHUNK_CHARS`, `LEMMA_BATCH_SIZE`, `LEMMA_EXCLUDED_COMPONENTS` | Defaults: `en_core_web_md`, 200,000-character total allowance, 8,192-character inference chunks, one chunk per microbatch, excluded `parser`/`ner`; each chunk owns a serialized memory zone |
@@ -140,18 +142,18 @@ the same Compose path. Startup refuses conflicting service registrations without
 stopping them. Keep one process owner per role and inspect any conflict before
 retrying; see [restart procedures](../OPERATIONS_RUNBOOK.md#restart).
 
-The Makefile fixes the stack profiles at `operations,scheduler`; they cannot be
-overridden on the `make` command line, so ingestion and the daily bill refresh
-always run together:
+The Makefile fixes the stack profiles at `operations,analytics,scheduler`; they
+cannot be overridden on the `make` command line, so every scheduled refresh always
+has a worker:
 
 | Profile | Services/capability | Make stack |
 |---|---|---|
 | Always enabled | API (`api` image target), React/Vite; search, broker, Redis | On |
 | `operations` | One `api`-image prefork worker, concurrency 1; index + maintenance + bulk queues | On |
-| `scheduler` | 96 MiB Beat, restricted to the GovInfo bill refresh, job recovery and stream release | On |
+| `analytics` | Full-image worker for topics, member graph and perspectives, one job at a time | On |
+| `scheduler` | 96 MiB Beat with [every enabled schedule](ingestion.md#what-refreshes-when-and-from-where) | On |
 | `acquisition` | Ingest worker and bulk/default-queue worker | Not started |
 | `dedicated` | Separate index and maintenance workers, instead of `operations` | Not started |
-| `analytics` | Full-image bounded analytics worker | Not started |
 | `observability` | Infrastructure Kibana/setup | Not started |
 
 Do not combine `operations` and `dedicated` unintentionally. The remaining
@@ -161,32 +163,47 @@ queues, durable jobs, due schedules and source credentials first. Direct
 profile changes are an **approved** scope change, not commands to run blindly
 against retained queues. Use `make down` to stop the managed stack.
 
-The scoped scheduler plans the refresh on the maintenance queue; its package jobs
-use the bulk queue, which the operations worker also reads. The general ingest
-queue has no consumer here, so `CELERY_INGEST_DISPATCH_QUEUE` sends manual repairs
-to the maintenance queue. Execution stays serial and unrelated periodic jobs are
-disabled. Frontend cold dependency
-optimization is bounded by `GOMAXPROCS=1`, `GOMEMLIMIT=64MiB` and a 96 MiB Node
+Beat runs its own application, [`cdm.workers.beat`](../../cdm/workers/beat.py), which
+never loads task code. All scheduling tasks go to the maintenance queue, which every
+deployment reads. The general ingest queue has no consumer here, so
+`CELERY_INGEST_DISPATCH_QUEUE` sends Congress.gov jobs to the maintenance queue, and
+the operations worker runs them one at a time. A test compares the enabled schedules
+with the queues the started workers read, for both the local and the cloud
+deployment.
+
+Frontend cold dependency optimization is bounded by `GOMAXPROCS=1`, `GOMEMLIMIT=64MiB` and a 96 MiB Node
 old-space limit within the unchanged 256 MiB container limit.
 
 Review retained messages, durable jobs, due schedules, source credentials and
-capacity before enabling producers/consumers. Maintenance is allowed under the
-controlled profile, but automatic retention scheduling and acquisition are not;
-manual maintenance submissions still need review.
+capacity before enabling other producers/consumers. Retention is off by default.
+When it is enabled it prunes job records and streams; it deletes downloaded archives
+only with `RETENTION_DELETE_ARCHIVES=true`.
 
-The measured local Docker VM has about 7.75 GiB. Default controlled limits total
-7.375 GiB: search 4 GiB, Redis 1280 MiB, broker 384 MiB, API 512 MiB, operations
-1 GiB and UI 256 MiB. Limits are not reservations or a sustained-load guarantee.
-Redis's retained snapshot required roughly 835 MB after restoration; lowering
-its limit to 128 MiB caused an observed startup OOM and is not safe here.
-The optional analytics worker alone allows 8 GiB, so the complete topology does
-not fit this measured budget. Do not enable it without a separate capacity plan.
+The measured local Docker VM has 7.75 GiB. Each service declares a hard limit and a
+reservation, which is its measured normal use:
+
+| Service | Normal | Limit |
+|---|---|---|
+| Elasticsearch | 2816 MiB | 4 GiB |
+| Analytics worker, idle between weekly builds | 832 MiB | 2816 MiB |
+| Redis | 640 MiB | 1280 MiB |
+| Operations worker | 512 MiB | 1 GiB |
+| API | 256 MiB | 512 MiB |
+| Frontend | 192 MiB | 256 MiB |
+| RabbitMQ | 128 MiB | 384 MiB |
+| Beat | 80 MiB | 96 MiB |
+
+All limits together exceed the VM, but the services do not peak together: weekly
+builds start on Sunday after the API lists, votes and bills have been refreshed.
+Startup therefore requires room for the normal use of every service plus the largest
+single peak. This is not a guarantee for several simultaneous peaks. A container that
+exceeds its own limit is restarted alone and its job resumes.
 `make stack-capacity` performs the read-only admission
 check also required by `make up`, before any Compose services start. It counts
 both rendered Compose projects, selected profiles, other running containers
 and larger retained limits without double-counting selected services. Missing
-memory limits, unknown profiles, Docker/metadata failures, combined limits plus
-a 256 MiB Docker reserve exceeding VM memory, or less than 8 GiB host disk free
+memory limits, unknown profiles, Docker/metadata failures, normal use plus the largest
+peak and a 256 MiB Docker reserve exceeding VM memory, or less than 8 GiB host disk free
 space refuse startup. These are safety floors, not measured working-set budgets.
 Direct `docker compose` commands bypass the Make guard. Existing inactive-profile
 containers still consume capacity; changing profiles does not prove they stopped.

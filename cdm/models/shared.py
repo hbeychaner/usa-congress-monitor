@@ -17,6 +17,14 @@ class Chamber(StrEnum):
     SENATE = "Senate"
 
 
+class CommitteeChamber(StrEnum):
+    """Chamber of a committee record; joint committees belong to neither chamber."""
+
+    HOUSE = "House"
+    SENATE = "Senate"
+    JOINT = "NoChamber"
+
+
 class LawType(StrEnum):
     """Enumeration of law types with API slug helpers."""
 

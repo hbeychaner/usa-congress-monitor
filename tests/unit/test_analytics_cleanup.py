@@ -28,6 +28,7 @@ from cdm.store.topic_publication import (
 )
 from cdm.topics.cleanup import AnalyticsCleanup, CleanupPolicy, CleanupRequest
 from cdm.topics.retirement import RetirementReporter
+from cdm.workers.dispatch import JobDispatcher
 
 
 class CleanupHarness:
@@ -148,6 +149,8 @@ class CleanupHarness:
             http,
             AnalyticsRetentionConfig(analytics_model_root=root),
             "embeddings",
+            Mock(spec=JobDispatcher),
+            60,
         )
 
     def search(self, **_kwargs: object) -> ObjectApiResponse:
@@ -315,8 +318,7 @@ def test_cleanup_claim_excludes_other_analytics_atomically(
         "cleanup",
         CleanupRequest(request_id="explicit").model_dump(mode="json"),
     )
-    with pytest.raises(JobSlotsBusy):
-        harness.service.run(cleanup["id"])
+    assert harness.service.run(cleanup["id"]).deferred is True
     assert harness.store.get(cleanup["id"])["status"] == "queued"
     harness.client.delete_by_query.assert_not_called()
     harness.store.mark_succeeded(training["id"])

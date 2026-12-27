@@ -38,6 +38,17 @@ No declarations in this module.
 - function: [`CachedEmbedder.embed(self, jobs: Sequence[EmbeddingJob], on_progress: Callable[[float], None] \| None=None) -> np.ndarray`](../../../cdm/utils/cached_embedder.py#L45)
 - function: [`CachedEmbedder._report(on_progress: Callable[[float], None] \| None, done: int, total: int) -> None`](../../../cdm/utils/cached_embedder.py#L85)
 
+## cdm/utils/congress_calendar.py
+
+[Source](../../../cdm/utils/congress_calendar.py)
+
+- class: [`CongressCalendar()`](../../../cdm/utils/congress_calendar.py#L8)
+- function: [`CongressCalendar.starts(cls, congress: int, session: int=1) -> date`](../../../cdm/utils/congress_calendar.py#L19)
+- function: [`CongressCalendar.current(cls, day: date) -> int`](../../../cdm/utils/congress_calendar.py#L25)
+- function: [`CongressCalendar.refreshed(cls, day: date) -> list[int]`](../../../cdm/utils/congress_calendar.py#L30)
+- function: [`CongressCalendar.established(cls, day: date) -> int`](../../../cdm/utils/congress_calendar.py#L37)
+- function: [`CongressCalendar.may_be_unpublished(cls, congress: int, session: int, day: date) -> bool`](../../../cdm/utils/congress_calendar.py#L42)
+
 ## cdm/utils/json_types.py
 
 [Source](../../../cdm/utils/json_types.py)

@@ -1,4 +1,13 @@
-from cdm.models.bills import Action, IdentifyingEntity, RelationshipDetail
+import pytest
+from pydantic import BaseModel
+
+from cdm.models.bills import (
+    Action,
+    CommitteeMeeting,
+    CommitteePrint,
+    IdentifyingEntity,
+    RelationshipDetail,
+)
 from cdm.models.people import Sponsor
 
 
@@ -61,3 +70,14 @@ def test_relationship_identified_by_government_publishing_office() -> None:
     )
 
     assert detail.identified_by is IdentifyingEntity.GOVERNMENT_PUBLISHING_OFFICE
+
+
+@pytest.mark.parametrize("model", [CommitteeMeeting, CommitteePrint])
+def test_joint_committee_records_are_accepted(model: type[BaseModel]) -> None:
+    record = model.model_validate({"chamber": "NoChamber"})
+    assert record.model_dump(mode="json")["chamber"] == "NoChamber"
+
+
+@pytest.mark.parametrize(("raw", "expected"), [("4", 4), (4, 4), ("4-05", "4-05"), ("C", "C")])
+def test_committee_print_numbers_may_be_text(raw: int | str, expected: int | str) -> None:
+    assert CommitteePrint.model_validate({"number": raw}).number == expected

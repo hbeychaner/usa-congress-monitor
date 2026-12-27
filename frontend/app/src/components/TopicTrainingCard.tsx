@@ -64,7 +64,7 @@ export function TopicTrainingCard() {
           </Button>
         </Flex>
         <Text size="2" color="gray">
-          Retrains on every bill and rewrites topics and assignments. Runs automatically every Sunday at 06:00 and takes a while on CPU.
+          Retrains on every bill and rewrites topics and assignments. Runs automatically every Sunday at 12:00 UTC and can take an hour or more on CPU.
         </Text>
         {running ? (
           <Flex direction="column" gap="1">

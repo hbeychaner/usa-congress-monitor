@@ -20,11 +20,9 @@ from cdm.ingest.voteview import (
     FIRST_CONGRESS,
     VoteIngestor,
     VoteviewClient,
-    current_congress,
 )
 from cdm.store.index_manager import IndexManager
-
-CACHE_DIR = Path("data/voteview")
+from cdm.utils.congress_calendar import CongressCalendar
 
 
 def main() -> None:
@@ -33,10 +31,11 @@ def main() -> None:
     parser.add_argument("--refresh", action="store_true", help="Re-download the CSVs")
     args = parser.parse_args()
 
-    client = Container(get_config()).elastic_client
+    config = get_config()
+    client = Container(config).elastic_client
     IndexManager(client).create("rollcall")
-    ingestor = VoteIngestor(client, VoteviewClient(CACHE_DIR))
-    current = current_congress(datetime.now(UTC).year)
+    ingestor = VoteIngestor(client, VoteviewClient(config.voteview.voteview_cache_dir))
+    current = CongressCalendar.current(datetime.now(UTC).date())
     congresses = args.congress or range(FIRST_CONGRESS, current + 1)
     for congress, count in ingestor.ingest_range(
         congresses, refresh=args.refresh

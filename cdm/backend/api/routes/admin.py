@@ -1,9 +1,16 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, HTTPException
 
-from cdm.backend.dependencies import AdminServiceDep, AnalyticsJobsDep
+from cdm.backend.dependencies import (
+    AdminServiceDep,
+    AnalyticsJobsDep,
+    SourceFreshnessServiceDep,
+)
 from cdm.contracts.api import (
     AdminIngestSnapshot,
     IngestProgressResponse,
+    SourceFreshnessResponse,
     SystemStatusResponse,
     TopicTrainingStatus,
 )
@@ -87,3 +94,8 @@ def ingest_snapshot(service: AdminServiceDep) -> AdminIngestSnapshot:
 @router.get("/system-status", response_model=SystemStatusResponse)
 def system_status(service: AdminServiceDep) -> SystemStatusResponse:
     return service.get_system_status()
+
+
+@router.get("/source-freshness", response_model=SourceFreshnessResponse)
+def source_freshness(service: SourceFreshnessServiceDep) -> SourceFreshnessResponse:
+    return service.report(datetime.now(UTC))

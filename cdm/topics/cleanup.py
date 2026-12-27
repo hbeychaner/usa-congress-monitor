@@ -16,12 +16,13 @@ from cdm.config.topic_analysis import PerspectiveKind, TopicKind
 from cdm.contracts.api import NeighborhoodResponse, PartiesResponse, TopicsResponse
 from cdm.graph.models import DocumentKind, GraphPointerSnapshot, Signal
 from cdm.graph.store import GraphStore
-from cdm.jobs.store import JobKind, JobStatus, JobStore
+from cdm.jobs.store import JobKind, JobSlotsBusy, JobStatus, JobStore
 from cdm.store.client import SearchCompletion
 from cdm.store.perspective_repository import PerspectiveRepository, PerspectiveSnapshot
 from cdm.store.topic_publication import TopicPublicationSnapshot, TopicPublicationStore
 from cdm.topics.retirement import RetirementReporter
 from cdm.utils.json_types import JsonObject
+from cdm.workers.dispatch import JobDispatcher
 from cdm.workers.results import JobResult, SkippedClaim
 
 ModelVersion = NewType("ModelVersion", str)
@@ -121,7 +122,11 @@ class AnalyticsCleanup:
         http: requests.Session,
         settings: AnalyticsRetentionConfig,
         embedding_index: str,
+        dispatcher: JobDispatcher,
+        defer_seconds: int,
     ) -> None:
+        self._dispatcher = dispatcher
+        self._defer_seconds = defer_seconds
         self._client = client
         self._topics = publications
         self._graphs = graphs
@@ -456,12 +461,19 @@ class AnalyticsCleanup:
         return result
 
     def run(self, job_id: str) -> JobResult:
-        row = self._store.mark_running(
-            job_id,
-            update_windows=False,
-            max_active=1,
-            exclusive_kinds=JobKind.analytics(),
-        )
+        try:
+            row = self._store.mark_running(
+                job_id,
+                update_windows=False,
+                max_active=1,
+                exclusive_kinds=JobKind.analytics(),
+            )
+        except JobSlotsBusy:
+            # The next build has already started; clean up after it.
+            self._dispatcher.dispatch(
+                JobKind.ANALYTICS_CLEANUP, job_id, countdown=self._defer_seconds
+            )
+            return JobResult(job_id=job_id, deferred=True)
         if row is None:
             return SkippedClaim(self._store).result(job_id)
         request = CleanupRequest.model_validate(row["payload"])

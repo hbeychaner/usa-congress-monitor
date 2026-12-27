@@ -215,6 +215,8 @@ export type CongressGroup = {
     members: Array<TimelineMember>;
 };
 
+export type DataSourceName = 'bill_status' | 'bill_summaries' | 'bill_text' | 'roll_calls' | 'committees' | 'committee_meetings' | 'committee_prints' | 'laws' | 'members' | 'nominations' | 'treaties' | 'amendments' | 'house_communications' | 'senate_communications' | 'hearings' | 'committee_reports' | 'bound_record' | 'daily_record' | 'crs_reports' | 'congresses' | 'house_requirements' | 'house_votes' | 'topics' | 'member_graph' | 'party_perspectives';
+
 export type DetailEvidence = {
     complete: boolean;
     expected_active_count?: number | null;
@@ -254,6 +256,8 @@ export type DistrictProperties = {
 export type ErrorResponse = {
     detail: string;
 };
+
+export type FreshnessState = 'current' | 'overdue' | 'never' | 'disabled';
 
 export type GovInfoCoverage = {
     available: number;
@@ -735,7 +739,26 @@ export type SimilarMembersResponse = {
     similar: Array<SimilarMember>;
 };
 
+export type SourceFreshness = {
+    age_hours: number | null;
+    last_run_failed: boolean;
+    last_success_at: string | null;
+    name: DataSourceName;
+    origin: SourceOrigin;
+    overdue_after_hours: number;
+    state: FreshnessState;
+    timing: string;
+    title: string;
+};
+
+export type SourceFreshnessResponse = {
+    generated_at: string;
+    sources: Array<SourceFreshness>;
+};
+
 export type SourceName = 'govinfo:billstatus' | 'govinfo:billsum' | 'govinfo:bills' | 'govinfo:statute' | 'congress.gov_api' | 'unknown';
+
+export type SourceOrigin = 'GovInfo bulk files' | 'Voteview files' | 'Congress.gov API' | 'Computed from the index';
 
 export type StagingStatus = {
     connected: boolean;
@@ -1114,6 +1137,25 @@ export type PerspectivesBuildApiV1AdminPerspectivesPostResponses = {
 };
 
 export type PerspectivesBuildApiV1AdminPerspectivesPostResponse = PerspectivesBuildApiV1AdminPerspectivesPostResponses[keyof PerspectivesBuildApiV1AdminPerspectivesPostResponses];
+
+export type SourceFreshnessApiV1AdminSourceFreshnessGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/source-freshness';
+};
+
+export type SourceFreshnessApiV1AdminSourceFreshnessGetErrors = {
+    503: AnalysisErrorResponse;
+};
+
+export type SourceFreshnessApiV1AdminSourceFreshnessGetError = SourceFreshnessApiV1AdminSourceFreshnessGetErrors[keyof SourceFreshnessApiV1AdminSourceFreshnessGetErrors];
+
+export type SourceFreshnessApiV1AdminSourceFreshnessGetResponses = {
+    200: SourceFreshnessResponse;
+};
+
+export type SourceFreshnessApiV1AdminSourceFreshnessGetResponse = SourceFreshnessApiV1AdminSourceFreshnessGetResponses[keyof SourceFreshnessApiV1AdminSourceFreshnessGetResponses];
 
 export type SystemStatusApiV1AdminSystemStatusGetData = {
     body?: never;

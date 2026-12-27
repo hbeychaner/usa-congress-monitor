@@ -409,6 +409,10 @@ store.engine.dispose()
                 TaskName.RUN_RECONCILIATION,
                 release.queues.celery_index_queue,
             ),
+            JobKind.VOTE_REFRESH: (
+                TaskName.RUN_VOTE_REFRESH,
+                release.queues.celery_maintenance_queue,
+            ),
             JobKind.GOVINFO_BULK: (
                 TaskName.RUN_GOVINFO_BULK,
                 release.queues.celery_bulk_queue,

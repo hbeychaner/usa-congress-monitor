@@ -7,16 +7,14 @@ import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
 from functools import lru_cache
-from pathlib import Path
 from typing import NoReturn
 
 from celery.signals import worker_init
 from celery.worker.worker import WorkController
 
 from cdm.config import get_config
-from cdm.ingest.voteview import VoteIngestor, VoteviewClient, current_congress
+from cdm.config.schedules import ScheduledTask
 from cdm.jobs.analytics import GraphRequest, PerspectiveRequest, TopicRequest
-from cdm.jobs.store import JobKind
 from cdm.utils.json_types import JsonObject
 from cdm.utils.lemmatize import warm_lemmatizer
 from cdm.utils.log_trimmer import LogTrimmer
@@ -24,8 +22,6 @@ from cdm.workers.celery_app import celery_app
 from cdm.workers.dispatch import TaskModule, TaskName
 from cdm.workers.operations import OperationsContainer
 from cdm.workers.results import JobResult
-
-VOTEVIEW_DIR = Path("data/voteview")
 
 
 # Worker-wide composition root; shares one set of clients across tasks.
@@ -118,101 +114,85 @@ def run_reconciliation_job(self: object, job_id: str) -> JsonObject:
     return _execute(self, job_id, _container().reconciliation_runner.run)
 
 
-@celery_app.task(name="cdm.workers.tasks.schedule_daily_ingest")
+@celery_app.task(bind=True, name=TaskName.RUN_VOTE_REFRESH.value)
+def run_vote_refresh_job(self: object, job_id: str) -> JsonObject:
+    """Reload one Congress's roll calls from Voteview."""
+    return _execute(self, job_id, _container().vote_refresh_runner.run)
+
+
+def _queued(job_ids: list[str]) -> JsonObject:
+    return {"queued": job_ids, "count": len(job_ids)}
+
+
+@celery_app.task(name=ScheduledTask.DAILY_INGEST.value)
 def schedule_daily_ingest() -> JsonObject:
-    container = _container()
+    """Queue today's incremental Congress.gov job for each dated source."""
     today = datetime.now(UTC).date()
-    payload = container.daily_ingest_planner.payload(today)
-    job = container.job_submitter.submit(JobKind.INGEST.value, payload.to_json())
-    return {"job_id": job["id"], "status": job["status"]}
+    return _queued(_container().source_refresh_scheduler.submit_daily(today))
 
 
-@celery_app.task(name="cdm.workers.tasks.schedule_coverage_gaps")
+@celery_app.task(name=ScheduledTask.COVERAGE_GAPS.value)
 def schedule_coverage_gaps() -> JsonObject:
     """Queue idempotent jobs for date-windowed coverage gaps over 24 hours."""
-    container = _container()
-    queued = [
-        container.job_submitter.submit(
-            JobKind.INGEST.value, payload.to_json(), dispatch_existing=False
-        )["id"]
-        for payload in container.coverage_gap_planner.payloads()
-    ]
-    return {"queued": queued, "count": len(queued)}
+    now = datetime.now(UTC)
+    return _queued(_container().source_refresh_scheduler.submit_gaps(now))
 
 
-@celery_app.task(name="cdm.workers.tasks.schedule_static_refresh")
+@celery_app.task(name=ScheduledTask.STATIC_REFRESH.value)
 def schedule_static_refresh() -> JsonObject:
-    container = _container()
-    queued = [
-        container.job_submitter.submit(JobKind.INGEST.value, payload.to_json())["id"]
-        for payload in container.static_refresh_planner.payloads(
-            datetime.now(UTC).date()
+    """Queue tonight's group of weekly Congress.gov lists."""
+    today = datetime.now(UTC).date()
+    return _queued(_container().source_refresh_scheduler.submit_weekly_group(today))
+
+
+@celery_app.task(name=ScheduledTask.VOTE_REFRESH.value)
+def schedule_vote_refresh() -> JsonObject:
+    """Queue today's roll-call refresh."""
+    today = datetime.now(UTC).date()
+    return _queued(_container().source_refresh_scheduler.submit_votes(today))
+
+
+@celery_app.task(name=ScheduledTask.GOVINFO_REFRESH.value)
+def schedule_govinfo_refresh() -> JsonObject:
+    """Queue today's check of every GovInfo ZIP that is still being updated."""
+    congresses, queued = _container().govinfo_refresh_scheduler.run(datetime.now(UTC))
+    return {"congresses": congresses, "queued": len(queued)}
+
+
+@celery_app.task(name=ScheduledTask.ANALYTICS_REBUILD.value)
+def schedule_analytics_rebuild() -> JsonObject:
+    """Queue topics, then the member graph and perspectives that read them."""
+    jobs = _container().analytics_jobs
+    submissions = [
+        jobs.submit(request)
+        for request in (
+            TopicRequest(), GraphRequest(), PerspectiveRequest(top_topics=None)
         )
     ]
-    return {"queued": queued, "count": len(queued)}
+    return _queued([submission.job_id for submission in submissions])
 
 
-@celery_app.task(name="cdm.workers.tasks.schedule_topic_training")
-def schedule_topic_training() -> JsonObject:
-    """Start a topic-model retrain unless one is already running."""
-    return _container().analytics_jobs.submit(TopicRequest()).model_dump(mode="json")
-
-
-@celery_app.task(name="cdm.workers.tasks.schedule_member_graph_build")
-def schedule_member_graph_build() -> JsonObject:
-    """Start a member graph rebuild unless one is already running."""
-    return _container().analytics_jobs.submit(GraphRequest()).model_dump(mode="json")
-
-
-@celery_app.task(name="cdm.workers.tasks.schedule_perspective_build")
-def schedule_perspective_build() -> JsonObject:
-    """Rebuild the current Congress's party perspectives unless a build is running."""
-    return (
-        _container()
-        .analytics_jobs.submit(PerspectiveRequest(top_topics=None))
-        .model_dump(mode="json")
-    )
-
-
-@celery_app.task(name="cdm.workers.tasks.schedule_vote_refresh")
-def schedule_vote_refresh() -> JsonObject:
-    """Refresh roll calls (both chambers) for the current Congress."""
-    congress = current_congress(datetime.now(UTC).year)
-    ingestor = VoteIngestor(_container().elastic_client, VoteviewClient(VOTEVIEW_DIR))
-    return {
-        "congress": congress,
-        "roll_calls": ingestor.ingest_congress(congress, refresh=True),
-    }
-
-
-@celery_app.task(name="cdm.workers.tasks.schedule_govinfo_refresh")
-def schedule_govinfo_refresh() -> JsonObject:
-    """Queue today's check of every current-Congress GovInfo ZIP."""
-    congress, queued = _container().govinfo_refresh_scheduler.run(datetime.now(UTC))
-    return {"congress": congress, "queued": len(queued)}
-
-
-@celery_app.task(name="cdm.workers.tasks.recover_failed_ingest_jobs")
+@celery_app.task(name=ScheduledTask.JOB_RECOVERY.value)
 def recover_failed_ingest_jobs() -> JsonObject:
     """Requeue jobs stranded by a worker crash and redispatch rare orphaned jobs."""
     result = _container().recovery_service.recover()
     return result.model_dump(mode="json", exclude_none=True)
 
 
-@celery_app.task(name="cdm.workers.tasks.release_finished_streams")
+@celery_app.task(name=ScheduledTask.STREAM_RELEASE.value)
 def release_finished_streams() -> JsonObject:
     """Free the Redis memory held by streams whose records are indexed."""
     return {"streams_deleted": _container().retention_service.release_streams()}
 
 
-@celery_app.task(name="cdm.workers.tasks.trim_logs")
+@celery_app.task(name=ScheduledTask.LOG_TRIM.value)
 def trim_logs() -> JsonObject:
     """Cap every log file at its newest lines."""
     trimmed = LogTrimmer().trim_all()
     return {"trimmed": [result.model_dump() for result in trimmed]}
 
 
-@celery_app.task(name="cdm.workers.tasks.run_retention_maintenance")
+@celery_app.task(name=ScheduledTask.RETENTION.value)
 def run_retention_maintenance() -> JsonObject:
-    """Prune old terminal jobs and their Redis streams and archive directories."""
+    """Prune old terminal jobs and their Redis streams."""
     return _container().retention_service.run().model_dump(mode="json")

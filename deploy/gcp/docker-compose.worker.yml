@@ -64,13 +64,17 @@ services:
     mem_limit: ${ANALYTICS_MEMORY:-8g}
     environment:
       TOKENIZERS_PARALLELISM: "false"
+      HF_HOME: /workspace/models/huggingface
     command: >
       celery -A cdm.workers.celery_app:celery_app worker --pool=prefork --concurrency=1 --max-tasks-per-child=1 --loglevel=INFO --queues=congress-analytics
 
   beat:
     <<: *app
+    environment:
+      # Every schedule, including the retention that is off by default.
+      DISABLED_SCHEDULES: ""
     command: >
-      celery -A cdm.workers.celery_app:celery_app beat --loglevel=INFO --schedule=/workspace/data/celerybeat-schedule
+      celery -A cdm.workers.beat:beat_app beat --loglevel=INFO --schedule=/workspace/data/celerybeat-schedule
 
 volumes:
   rabbitmq-data:

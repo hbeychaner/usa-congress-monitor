@@ -33,6 +33,7 @@ from cdm.data_collection.id_utils import UrlIdParser
 from cdm.models.people import Chamber, Member, Sponsor, SponsorRef
 from cdm.models.shared import (
     Activity,
+    CommitteeChamber,
     CountUrl,
     EntityBase,
     Format,
@@ -748,11 +749,12 @@ class CommitteePrint(BaseModel):
     jacket_number: int | None = Field(default=None, alias="jacketNumber")
     citation: str | None = None
     congress: int | None = None
-    number: int | None = None
+    # Some committees number their prints "4-05" or "C".
+    number: int | str | None = Field(default=None, union_mode="left_to_right")
     title: str | None = None
     url: HttpUrl | None = None
     update_date: datetime | None = Field(default=None, alias="updateDate")
-    chamber: Chamber | None = None
+    chamber: CommitteeChamber | None = None
     committee_name: str | None = None
     print_date: datetime | None = None
     type: str | None = None
@@ -774,7 +776,7 @@ class CommitteeMeeting(BaseModel):
     name: str | None = None
     url: HttpUrl | None = None
     update_date: datetime | None = Field(default=None, alias="updateDate")
-    chamber: Chamber | None = None
+    chamber: CommitteeChamber | None = None
     meeting_status: str | None = Field(default=None, alias="meetingStatus")
     date: datetime | None = None
     committee_name: str | None = None

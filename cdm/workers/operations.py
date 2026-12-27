@@ -5,11 +5,13 @@ from functools import cached_property
 import requests
 from redis import Redis
 
+from cdm.config.sources import SourceCatalog
 from cdm.container import Container
 from cdm.graph.store import GraphStore
 from cdm.ingest.govinfo import GovInfoDiscovery
 from cdm.ingest.record_library import RecordLibrary
 from cdm.ingest.stale_bills import IndexedBillStateReader
+from cdm.ingest.voteview import VoteIngestor, VoteviewClient
 from cdm.jobs.store import JobKind
 from cdm.store.opensearch import read_alias
 from cdm.topics.cleanup import AnalyticsCleanup, CleanupRequest
@@ -35,8 +37,11 @@ from cdm.workers.planners import (
     CoverageGapPlanner,
     DailyIngestPlanner,
     StaticRefreshPlanner,
+    VoteRefreshPlanner,
 )
 from cdm.workers.results import TaskRetrier
+from cdm.workers.source_refresh import SourceRefreshScheduler
+from cdm.workers.vote_runner import VoteRefreshRunner
 
 
 class OperationsContainer(Container):
@@ -48,7 +53,8 @@ class OperationsContainer(Container):
             self.elastic_client, self.topic_publications, GraphStore(self.elastic_client),
             self.perspective_repository, self.retirement_reporter, self.job_store,
             requests.Session(), self.config.analytics_retention,
-            self.config.elastic.embeddings_index,
+            self.config.elastic.embeddings_index, self.job_dispatcher,
+            self.config.queue.analytics_defer_seconds,
         )
 
     def enqueue_analytics_cleanup(self, parent_job_id: str) -> None:
@@ -134,16 +140,27 @@ class OperationsContainer(Container):
         )
 
     @cached_property
-    def daily_ingest_planner(self) -> DailyIngestPlanner:
-        return DailyIngestPlanner()
+    def vote_ingestor(self) -> VoteIngestor:
+        return VoteIngestor(
+            self.elastic_client, VoteviewClient(self.config.voteview.voteview_cache_dir)
+        )
 
     @cached_property
-    def coverage_gap_planner(self) -> CoverageGapPlanner:
-        return CoverageGapPlanner(self.job_store, self.config.ledger)
+    def vote_refresh_runner(self) -> VoteRefreshRunner:
+        return VoteRefreshRunner(self.job_store, self.vote_ingestor)
 
     @cached_property
-    def static_refresh_planner(self) -> StaticRefreshPlanner:
-        return StaticRefreshPlanner()
+    def source_refresh_scheduler(self) -> SourceRefreshScheduler:
+        sources = SourceCatalog()
+        return SourceRefreshScheduler(
+            self.job_store,
+            self.job_submitter,
+            sources,
+            DailyIngestPlanner(),
+            CoverageGapPlanner(self.job_store, self.config.ledger),
+            StaticRefreshPlanner(sources),
+            VoteRefreshPlanner(),
+        )
 
     @cached_property
     def queue_depth_probe(self) -> QueueDepthProbe:

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { fetchIngestProgress, fetchMemberGraph, fetchPerspectives, startMemberGraph, startPerspectives, fetchSystemStatus, type IngestProgressResponse, type SystemStatusResponse } from '../api/admin';
 import { BuildStatusCard } from '../components/BuildStatusCard';
+import { SourceFreshnessCard } from '../components/SourceFreshnessCard';
 import { TopicTrainingCard } from '../components/TopicTrainingCard';
 
 function formatDate(date: string | null): string {
@@ -118,16 +119,17 @@ export function AdminIngestPage() {
                 </Flex>
             </Card>
 
+            <SourceFreshnessCard />
             <TopicTrainingCard />
             <BuildStatusCard
                 title="Member graph"
-                description="Rebuilds collaboration and voting edges between members. Runs automatically every Monday at 05:00."
+                description="Rebuilds collaboration and voting edges between members. Runs automatically every Sunday after the topic model."
                 fetchStatus={fetchMemberGraph}
                 startBuild={startMemberGraph}
             />
             <BuildStatusCard
                 title="Party perspectives"
-                description="Rebuilds each topic's party phrases, summaries and bilateral support for the current Congress from the latest topic model. Runs automatically every Monday at 07:00."
+                description="Rebuilds each topic's party phrases, summaries and bilateral support for the current Congress from the latest topic model. Runs automatically every Sunday after the member graph."
                 fetchStatus={fetchPerspectives}
                 startBuild={startPerspectives}
             />

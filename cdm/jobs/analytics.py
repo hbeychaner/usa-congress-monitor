@@ -9,8 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 from cdm.config.topic_analysis import TopicTrainingOptions
 from cdm.contracts.api import TopicTrainingStatus
 from cdm.graph.models import GraphBuildStatus, Signal
-from cdm.ingest.voteview import current_congress
 from cdm.jobs.store import JobKind, JobStatus, JobStore
+from cdm.utils.congress_calendar import CongressCalendar
 from cdm.workers.dispatch import JobDispatcher
 
 
@@ -27,23 +27,36 @@ class TopicRequest(BaseModel):
     kind: Literal[JobKind.TOPIC_TRAINING] = JobKind.TOPIC_TRAINING
     options: TopicTrainingOptions = Field(default_factory=TopicTrainingOptions)
 
+    @property
+    def preview(self) -> bool:
+        return self.options.preview
+
 
 class GraphRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal[JobKind.MEMBER_GRAPH] = JobKind.MEMBER_GRAPH
     signals: list[Signal] = Field(default_factory=list)
 
+    @property
+    def preview(self) -> bool:
+        return False
+
 
 class PerspectiveRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal[JobKind.PERSPECTIVES] = JobKind.PERSPECTIVES
     congresses: list[PositiveInt] = Field(
-        default_factory=lambda: [current_congress(datetime.now(UTC).year)], min_length=1
+        default_factory=lambda: [CongressCalendar.established(datetime.now(UTC).date())],
+        min_length=1,
     )
     top_topics: PositiveInt | None = 5
     topic_ids: list[int] | None = None
     no_llm_labels: bool = False
     dry_run: bool = False
+
+    @property
+    def preview(self) -> bool:
+        return self.dry_run
 
 
 type AnalysisRequest = Annotated[

@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from html.parser import HTMLParser
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any, Protocol
 from urllib.parse import urljoin
@@ -228,6 +229,15 @@ class GovInfoCoverage:
 
 class GovInfoDownloadError(RuntimeError):
     """Raised when a GovInfo artifact cannot be downloaded or verified."""
+
+    @property
+    def not_found(self) -> bool:
+        cause = self.__cause__
+        return (
+            isinstance(cause, requests.HTTPError)
+            and cause.response is not None
+            and cause.response.status_code == HTTPStatus.NOT_FOUND
+        )
 
 
 class GovInfoParseError(ValueError):

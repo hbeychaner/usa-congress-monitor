@@ -21,6 +21,7 @@ class TaskName(StrEnum):
     RUN_GOVINFO_BULK = "cdm.workers.tasks.run_govinfo_bulk_job"
     RUN_GOVINFO_BATCH = "cdm.workers.tasks.run_govinfo_bulk_batch"
     RUN_RECONCILIATION = "cdm.workers.tasks.run_reconciliation_job"
+    RUN_VOTE_REFRESH = "cdm.workers.tasks.run_vote_refresh_job"
 
 
 class TaskModule(StrEnum):
@@ -61,6 +62,10 @@ class JobDispatcher:
                 TaskName.RUN_RECONCILIATION,
                 queues.celery_index_queue,
             ),
+            JobKind.VOTE_REFRESH: (
+                TaskName.RUN_VOTE_REFRESH,
+                queues.celery_maintenance_queue,
+            ),
         }
 
     def dispatch(self, kind: str, job_id: str, *, countdown: int | None = None) -> None:
@@ -91,12 +96,15 @@ class JobSubmitter:
         digest = hashlib.sha256(encoded.encode()).hexdigest()[:24]
         return f"{kind}:{digest}"
 
-    def exists(self, kind: str, payload: JsonObject) -> bool:
+    def find(self, kind: str, payload: JsonObject) -> JobRow | None:
+        """The job already recorded for *payload*, if any."""
         try:
-            self._store.get(self.job_id(kind, payload))
+            return self._store.get(self.job_id(kind, payload))
         except KeyError:
-            return False
-        return True
+            return None
+
+    def exists(self, kind: str, payload: JsonObject) -> bool:
+        return self.find(kind, payload) is not None
 
     def submit(
         self,

@@ -4,6 +4,22 @@
 
 ### Changed
 
+- Run every refresh by default instead of the bill refresh alone. `make local` now
+  also refreshes votes, all Congress.gov sources, topics, the member graph and party
+  perspectives, and trims logs. `DISABLED_SCHEDULES` replaces
+  `CELERY_BILL_REFRESH_ONLY`; only `retention-maintenance` is off by default, also for
+  deployments that do not set the variable (#22).
+
+- Give each daily Congress.gov source its own job, spread the weekly lists over the
+  nights of the week, and rebuild analytics in order on Sundays. Scheduled jobs resume
+  after an interruption on the local stack as well (#22).
+
+- Start the analytics worker with the local stack. The startup check now compares
+  measured normal memory use plus the largest single peak with Docker's memory (#22).
+
+- Keep downloaded archives during retention unless `RETENTION_DELETE_ARCHIVES=true`
+  (#22).
+
 - Refresh bills from GovInfo bulk ZIPs by default. The scheduler that
   `make local` starts ran a daily per-bill Congress.gov refresh, which had hidden
   the existing GovInfo schedule since `CELERY_BILL_REFRESH_ONLY` was introduced.
@@ -21,6 +37,14 @@
 
 ### Added
 
+- Show every data source on the Admin page with its last complete refresh, its age and
+  whether it is overdue (`GET /api/v1/admin/source-freshness`) (#22).
+
+- Record vote refreshes as jobs, with retries and recovery (#22).
+
+- Follow both the outgoing and the new Congress for 90 days from January 3, without
+  failing on files that are not published yet (#22).
+
 - Add `make repair-bills CONGRESS=119 [BILLS="hr1 s2"]` to fetch bills from
   Congress.gov when the GovInfo files lack them. Bill details are saved even when
   the text download fails, and a named bill that could not be saved fails the job
@@ -30,6 +54,12 @@
   Congress in the same way as the daily refresh (#21).
 
 ### Fixed
+
+- Fill gaps in dated Congress.gov sources after outages longer than 30 days. They were
+  skipped, which left the missing period empty for good (#22).
+
+- Accept meetings and prints of joint committees, and print numbers such as `4-05`,
+  which were rejected (#22).
 
 - Keep related-bill links and the update date of a bill that is newer than its
   GovInfo file. Files of past Congresses lag behind Congress.gov, and reading one

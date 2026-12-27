@@ -18,6 +18,7 @@ from httpx import ASGITransport, AsyncClient
 from cdm.backend.api.routes import admin
 from cdm.backend.dependencies import get_analytics_jobs
 from cdm.config.app_config import QueueConfig
+from cdm.config.schedules import ScheduledTask
 from cdm.config.topic_analysis import TopicTrainingOptions
 from cdm.container import Container
 from cdm.contracts.api import TopicTrainingStatus, TrainingState
@@ -75,12 +76,13 @@ class RunnerHarness:
         self.graph = Mock(spec=GraphBuildJob)
         self.perspectives = Mock(spec=PerspectiveBuildJob)
         self.cleanup = Mock()
+        self.dispatcher = Mock(spec=JobDispatcher)
         self.training_effect: Callable[[Callable[[AnalysisProgress], None]], None] = (
             self._train
         )
         self.runner = AnalyticsJobRunner(
             self.store, self.make_training, self.make_graph, self.make_perspectives,
-            self.cleanup,
+            self.cleanup, self.dispatcher, 60,
         )
 
     def _train(self, report: Callable[[AnalysisProgress], None]) -> None:
@@ -500,30 +502,35 @@ def test_cli_help_does_not_open_the_ledger(
     constructor.assert_not_called()
 
 
-@pytest.mark.parametrize(
-    ("task_name", "kind"),
-    [
-        ("schedule_topic_training", JobKind.TOPIC_TRAINING),
-        ("schedule_member_graph_build", JobKind.MEMBER_GRAPH),
-        ("schedule_perspective_build", JobKind.PERSPECTIVES),
-    ],
-)
-def test_existing_schedule_task_names_submit_the_same_durable_requests(
-    jobs: AnalyticsJobs, monkeypatch: pytest.MonkeyPatch, task_name: str, kind: JobKind
+def test_weekly_rebuild_queues_topics_before_the_analyses_that_read_them(
+    jobs: AnalyticsJobs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(tasks, "_container", lambda: Mock(analytics_jobs=jobs))
-    task = tasks.celery_app.tasks[f"cdm.workers.tasks.{task_name}"]
+    task = tasks.celery_app.tasks[ScheduledTask.ANALYTICS_REBUILD.value]
 
-    first = AnalysisSubmission.model_validate(
-        task.apply(throw=True).get(propagate=True)
-    )
-    second = AnalysisSubmission.model_validate(
-        task.apply(throw=True).get(propagate=True)
-    )
+    first = task.apply(throw=True).get(propagate=True)
+    second = task.apply(throw=True).get(propagate=True)
 
-    assert first.started and not second.started
-    assert first.job_id == second.job_id
-    assert jobs.store.get(first.job_id)["kind"] == kind
+    assert [jobs.store.get(job_id)["kind"] for job_id in first["queued"]] == [
+        JobKind.TOPIC_TRAINING, JobKind.MEMBER_GRAPH, JobKind.PERSPECTIVES,
+    ]
+    assert second == first, "A build still waiting is not queued twice"
+
+
+def test_a_build_waits_for_the_previous_cleanup(
+    jobs: AnalyticsJobs
+) -> None:
+    harness = RunnerHarness(jobs)
+    jobs.store.create(JobKind.ANALYTICS_CLEANUP, "cleanup", {})
+    jobs.store.mark_running("cleanup", update_windows=False)
+    graph = jobs.submit(GraphRequest())
+
+    assert harness.runner.run(graph.job_id).deferred is True
+
+    assert jobs.store.get(graph.job_id)["status"] == JobStatus.QUEUED
+    harness.dispatcher.dispatch.assert_called_once_with(
+        JobKind.MEMBER_GRAPH, graph.job_id, countdown=60
+    )
 
 
 @pytest.mark.parametrize("dry_run", [True, False])

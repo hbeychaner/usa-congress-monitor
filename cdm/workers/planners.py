@@ -6,21 +6,19 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 
 from cdm.config.app_config import LedgerConfig
+from cdm.config.sources import SourceCatalog, WeeklyGroup
 from cdm.data_collection.specs.congress_list_specs import CONGRESS_LISTABLE
-from cdm.ingest.resource_config import congress_scoped, date_windowed, static_resources
+from cdm.ingest.resource_config import RESOURCE_CONFIGS, congress_scoped, date_windowed
 from cdm.ingest.runner import Resource
-from cdm.jobs.payloads import IngestMode, IngestPayload
+from cdm.jobs.payloads import IngestMode, IngestPayload, VoteRefreshPayload
 from cdm.jobs.store import CoverageRow, JobStatus, JobStore
+from cdm.utils.congress_calendar import CongressCalendar
 
 DATA_DAILY_DIR = "data/daily"
 INGEST_CONCURRENCY = 4
 INDEX_BATCH_SIZE = 500
 # The daily GovInfo ZIP refresh supplies these, so the API is not polled for them.
-BULK_RESOURCES = frozenset({Resource.BILL.value})
-
-
-def congress_for_year(year: int) -> int:
-    return (year - 1787) // 2
+BULK_RESOURCES = frozenset({Resource.BILL.value, Resource.SUMMARIES.value})
 
 
 def _iso_utc(moment: datetime) -> str:
@@ -33,26 +31,35 @@ def _parse_utc(value: str) -> datetime:
 
 
 class DailyIngestPlanner:
-    """Bounded recurring-ingest payload for a UTC calendar day.
+    """One job per source for a UTC day, so a failing endpoint delays no other.
 
-    Date-capable resources are queried with a small overlap so late API
-    updates are discovered. Congress-scoped resources are limited to the
-    current Congress. Bills come from the GovInfo refresh. Static resources are excluded because their endpoints
-    provide no server-side incremental filter.
+    A small overlap finds late API updates. Bills and summaries come from the GovInfo
+    refresh, and lists without a date filter are refreshed weekly.
     """
 
     OVERLAP = timedelta(days=2)
 
-    def payload(self, today: date) -> IngestPayload:
+    def payloads(self, today: date) -> list[IngestPayload]:
+        current, *settling = CongressCalendar.refreshed(today)
+        by_congress = [config.resource.value for config in congress_scoped()]
+        planned = [
+            (resource, current)
+            for resource in sorted({
+                *(config.resource.value for config in date_windowed()), *by_congress,
+            } - BULK_RESOURCES)
+        ]
+        planned += [
+            (resource, congress) for congress in settling for resource in by_congress
+        ]
+        return [self._payload(resource, congress, today) for resource, congress in planned]
+
+    def _payload(self, resource: str, congress: int, today: date) -> IngestPayload:
         return IngestPayload(
             outdir=DATA_DAILY_DIR,
-            resources=sorted({
-                config.resource.value
-                for config in (*date_windowed(), *congress_scoped())
-            } - BULK_RESOURCES),
+            resources=[resource],
             from_date=(today - self.OVERLAP).isoformat() + "T00:00:00Z",
             to_date=today.isoformat() + "T23:59:59Z",
-            congress=congress_for_year(today.year),
+            congress=congress,
             fetch_items=True,
             index=True,
             concurrency=INGEST_CONCURRENCY,
@@ -60,6 +67,20 @@ class DailyIngestPlanner:
             schedule_date=today.isoformat(),
             mode=IngestMode.DAILY_INCREMENTAL,
         )
+
+
+class VoteRefreshPlanner:
+    def payloads(self, today: date) -> list[VoteRefreshPayload]:
+        return [
+            VoteRefreshPayload(
+                congress=congress,
+                refresh_date=today,
+                may_be_unpublished=CongressCalendar.may_be_unpublished(
+                    congress, 1, today
+                ),
+            )
+            for congress in CongressCalendar.refreshed(today)
+        ]
 
 
 class BillRepairPlanner:
@@ -113,21 +134,23 @@ class CoverageGapPlanner:
         lookback_start: datetime,
         current: datetime,
     ) -> list[tuple[datetime, datetime]]:
-        """Uncovered spans after the first covered window within the lookback.
+        """Uncovered spans since the last coverage before the lookback.
 
-        Spans shorter than the freshness threshold are ignored; the trailing
-        span up to ``current`` is included once it exceeds 24 hours.
+        That anchor keeps an outage longer than the lookback visible. Spans
+        shorter than the freshness threshold are ignored; the trailing span up
+        to ``current`` is included once it exceeds 24 hours.
         """
-        clipped = sorted(
-            (max(start, lookback_start), end)
-            for start, end in intervals
-            if end > lookback_start
+        recent = sorted(
+            (start, end) for start, end in intervals if end > lookback_start
         )
-        if not clipped:
+        earlier = max(
+            (end for _, end in intervals if end <= lookback_start), default=None
+        )
+        if earlier is None and not recent:
             return []
         holes: list[tuple[datetime, datetime]] = []
-        covered_to = clipped[0][1]
-        for start, end in clipped[1:]:
+        covered_to = earlier if earlier is not None else recent[0][1]
+        for start, end in recent:
             if start - covered_to > self.MIN_GAP:
                 holes.append((covered_to, start))
             covered_to = max(covered_to, end)
@@ -166,11 +189,7 @@ class CoverageGapPlanner:
                         resources=[resource],
                         from_date=_iso_utc(span_start),
                         to_date=_iso_utc(span_end),
-                        # Scope to the current Congress: the bare list endpoints
-                        # return records from ANY congress recently touched by
-                        # Congress.gov backfills (e.g. 1978 bills with a 2026
-                        # updateDate).
-                        congress=congress_for_year(current.year),
+                        congress=CongressCalendar.current(current.date()),
                         fetch_items=config.fetch_items_default,
                         index=True,
                         concurrency=INGEST_CONCURRENCY,
@@ -198,41 +217,53 @@ class StaticRefreshPlanner:
     """Weekly refresh of static list endpoints, which ignore date filters.
 
     A cheap list-only pass over everything plus full hydration of the current
-    Congress.
+    Congress, and of the previous one while its records settle.
     """
 
     MAX_SKIPPED_LIST_PAGES = 100
 
-    def payloads(self, today: date) -> list[IngestPayload]:
+    def __init__(self, sources: SourceCatalog) -> None:
+        self._sources = sources
+
+    def payloads(self, today: date, group: WeeklyGroup) -> list[IngestPayload]:
         stamp = today.isocalendar()
         week = f"{stamp.year}-W{stamp.week:02d}"
-        congress = congress_for_year(today.year)
-        payloads: list[IngestPayload] = []
-        for config in static_resources():
-            resource = config.resource.value
-            base = IngestPayload(
-                outdir=DATA_DAILY_DIR,
-                resources=[resource],
-                index=True,
-                concurrency=INGEST_CONCURRENCY,
-                index_batch_size=INDEX_BATCH_SIZE,
-                schedule_week=week,
-                # The API 500s on tail pages of some full-collection lists.
-                max_skipped_list_pages=self.MAX_SKIPPED_LIST_PAGES,
+        return [
+            payload
+            for source in self._sources.in_group(group)
+            for payload in self._source_payloads(Resource(source.key), week, today)
+        ]
+
+    def _source_payloads(
+        self, resource: Resource, week: str, today: date
+    ) -> list[IngestPayload]:
+        base = IngestPayload(
+            outdir=DATA_DAILY_DIR,
+            resources=[resource.value],
+            index=True,
+            concurrency=INGEST_CONCURRENCY,
+            index_batch_size=INDEX_BATCH_SIZE,
+            schedule_week=week,
+            # The API 500s on tail pages of some full-collection lists.
+            max_skipped_list_pages=self.MAX_SKIPPED_LIST_PAGES,
+        )
+        payloads = [
+            base.model_copy(
+                update={"fetch_items": False, "mode": IngestMode.STATIC_REFRESH}
             )
-            payloads.append(
+        ]
+        if (
+            resource.value in CONGRESS_LISTABLE
+            and RESOURCE_CONFIGS[resource].fetch_items_default
+        ):
+            payloads += [
                 base.model_copy(
-                    update={"fetch_items": False, "mode": IngestMode.STATIC_REFRESH}
+                    update={
+                        "congress": congress,
+                        "fetch_items": True,
+                        "mode": IngestMode.STATIC_REFRESH_CONGRESS,
+                    }
                 )
-            )
-            if resource in CONGRESS_LISTABLE and config.fetch_items_default:
-                payloads.append(
-                    base.model_copy(
-                        update={
-                            "congress": congress,
-                            "fetch_items": True,
-                            "mode": IngestMode.STATIC_REFRESH_CONGRESS,
-                        }
-                    )
-                )
+                for congress in CongressCalendar.refreshed(today)
+            ]
         return payloads

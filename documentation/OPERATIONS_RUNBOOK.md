@@ -29,27 +29,34 @@ freshness, not proof that the document is missing.
 
 ### Current operating posture
 
-The default managed topology runs the API, frontend and a serial
-index/maintenance worker over Elasticsearch, Redis and RabbitMQ.
+The default managed topology runs the API, frontend, a serial
+index/maintenance worker and an analytics worker over Elasticsearch, Redis and RabbitMQ.
 The operations worker has a 1 GiB memory limit and uses 32-document bulk/prefetch
 bounds. NLP processes 8,192-character chunks within a 200,000-character derived
 lemma limit; stored full source text remains intact.
 
-Capacity admission is required for acquisition and analytics. The daily
-current-Congress bill refresh from GovInfo bulk ZIPs at 10:00 UTC is part of the
-stack that `make local` starts:
+Capacity admission is required before startup. `make local` starts the scheduler with
+[every refresh](guides/ingestion.md#what-refreshes-when-and-from-where):
 
 ```sh
 make local
 ```
 
-Refresh runs through the serial operations worker and makes no Congress.gov
-requests. The same scheduler recovers interrupted jobs every five minutes and
-releases the Redis streams of finished jobs every hour. Without a dedicated ingest
-worker, recovery resumes only bill repairs among the Congress.gov jobs; an old
-backfill stays failed instead of occupying the shared worker. It does not run
-`run_retention_maintenance`: that task also deletes archive directories which the
-stack's own ledger does not list, including archives made with another ledger.
+Check the Data sources card on the Admin page, or
+`GET /api/v1/admin/source-freshness`, for sources that are overdue or failed last
+time. To run a schedule immediately, send its task from inside the stack:
+
+```sh
+docker compose -f docker-compose.fullstack.yml exec worker-operations \
+  celery -A cdm.workers.celery_app:celery_app call \
+  cdm.workers.tasks.schedule_vote_refresh
+```
+
+All Congress.gov, vote and bill jobs share the serial operations worker. Recovery
+resumes interrupted scheduled jobs and bill repairs every five minutes. An old
+historical backfill stays failed unless a dedicated ingest worker runs, instead of
+occupying the shared worker. `run_retention_maintenance` is off by default; when
+enabled it keeps downloaded archives unless `RETENTION_DELETE_ARCHIVES=true`.
 Readiness does not certify source freshness,
 complete content, uninterrupted operation or disaster recovery.
 
@@ -162,7 +169,8 @@ Every run is a new job, so a failed repair can simply be repeated.
 
 ### Reprocessing an earlier Congress
 
-The daily refresh covers only the current Congress. After a parser change, queue
+Outside the first 90 days of a new Congress, the daily refresh covers only the current
+one. After a parser change, queue
 earlier ones from inside the stack so that they use its ledger:
 
 ```sh

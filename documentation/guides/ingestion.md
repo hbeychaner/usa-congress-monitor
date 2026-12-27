@@ -273,14 +273,79 @@ Bills are the exception to these date windows. The daily GovInfo refresh supplie
 them, so neither the daily incremental job nor coverage-gap jobs request bills from
 Congress.gov ([recurring ZIP refresh](#recurring-zip-refresh)).
 
-The Compose `scheduler` profile sets `CELERY_BILL_REFRESH_ONLY=true`. Beat then
-publishes only the entries named in `BILL_REFRESH_SCHEDULE`, taken from the full
-schedule: the GovInfo refresh at 10:00 UTC, recovery of interrupted jobs every five
-minutes, and hourly release of finished Redis streams. It enables no retention,
-analytics, static or vote schedules, and the restricted Beat process does not
-import worker/NLP implementations. `make local` starts it together with the
-operations worker, which plans the refresh, processes the ZIPs and drains the
-index jobs one at a time.
+## What refreshes, when and from where
+
+`make local` starts every schedule below; nothing has to be run by hand. The Admin
+page shows each source's last complete refresh, its age, and whether it is overdue.
+The catalogues are [`sources.py`](../../cdm/config/sources.py) and
+[`schedules.py`](../../cdm/config/schedules.py).
+
+| Data | Source | When | Overdue after |
+|---|---|---|---|
+| Bills and actions | GovInfo bulk files | Every day at 10:00 UTC | 2 days |
+| Bill summaries | GovInfo bulk files | Every day at 10:00 UTC | 2 days |
+| Bill text | GovInfo bulk files | Every day at 10:00 UTC | 2 days |
+| Roll-call votes | Voteview files | Every day at 08:30 UTC | 2 days |
+| Committees | Congress.gov API | Every day at 02:00 UTC | 2 days |
+| Committee meetings | Congress.gov API | Every day at 02:00 UTC | 2 days |
+| Committee prints | Congress.gov API | Every day at 02:00 UTC | 2 days |
+| Laws | Congress.gov API | Every day at 02:00 UTC | 2 days |
+| Members | Congress.gov API | Every day at 02:00 UTC | 2 days |
+| Nominations | Congress.gov API | Every day at 02:00 UTC | 2 days |
+| Treaties | Congress.gov API | Every day at 02:00 UTC | 2 days |
+| Amendments | Congress.gov API | Once a week, one group per night at 03:00 UTC | 9 days |
+| House communications | Congress.gov API | Once a week, one group per night at 03:00 UTC | 9 days |
+| Senate communications | Congress.gov API | Once a week, one group per night at 03:00 UTC | 9 days |
+| Hearings | Congress.gov API | Once a week, one group per night at 03:00 UTC | 9 days |
+| Committee reports | Congress.gov API | Once a week, one group per night at 03:00 UTC | 9 days |
+| Congressional Record (bound) | Congress.gov API | Once a week, one group per night at 03:00 UTC | 9 days |
+| Congressional Record (daily) | Congress.gov API | Once a week, one group per night at 03:00 UTC | 9 days |
+| CRS reports | Congress.gov API | Once a week, one group per night at 03:00 UTC | 9 days |
+| Congresses and sessions | Congress.gov API | Once a week, one group per night at 03:00 UTC | 9 days |
+| House requirements | Congress.gov API | Once a week, one group per night at 03:00 UTC | 9 days |
+| House vote list | Congress.gov API | Once a week, one group per night at 03:00 UTC | 9 days |
+| Topics | Computed from the index | Every Sunday at 12:00 UTC | 9 days |
+| Member relationships | Computed from the index | Every Sunday at 12:00 UTC | 9 days |
+| Party perspectives | Computed from the index | Every Sunday at 12:00 UTC | 9 days |
+
+These schedules keep the system itself in order:
+
+| Schedule | When |
+|---|---|
+| `retention-maintenance` | Every day at 07:30 UTC |
+| `coverage-gap-ingest` | Every 6 hours |
+| `recover-failed-ingest-jobs` | Every 5 minutes |
+| `release-finished-streams` | Every hour |
+| `trim-logs` | Every hour |
+
+- **Turning schedules off.** `DISABLED_SCHEDULES` lists names from `schedules.py`,
+  separated by commas; an unknown name stops startup. The default is
+  `retention-maintenance`, which deletes old job records.
+- **Daily API jobs.** Each dated source has its own job, so one failing endpoint does
+  not hold back the others. Bills and summaries are never requested from the API.
+- **Gaps.** Every six hours, dated sources are checked for uncovered periods since
+  their last coverage, however long ago that was, and filled seven days at a time.
+- **Weekly API lists.** These endpoints ignore date filters, so the whole list is read
+  again. One group runs per night: the one refreshed longest ago. A computer that is
+  often off therefore still reaches every group, and a failed group runs again in the
+  same week.
+- **Votes.** Voteview republishes its files about once a day. A refresh reloads both
+  chambers and takes a few seconds. New roll calls appear in search on the day
+  Voteview publishes them.
+- **Analytics.** Topics are rebuilt first, then the member graph and the party
+  perspectives, one at a time on the analytics worker.
+- **Interrupted jobs.** Scheduled jobs resume from their saved progress after a crash
+  or a sleeping computer, up to 24 attempts. Beat runs a missed schedule once when the
+  stack starts again. Messages no worker takes in time expire, so they do not pile up.
+
+### When a new Congress begins
+
+[`CongressCalendar`](../../cdm/utils/congress_calendar.py) switches to the new
+Congress on January 3 of odd years. For 90 days, bills, votes, laws and the weekly
+detail lists are refreshed for both the old and the new Congress, because votes, laws
+and corrections of the old one keep arriving. Missing files of the new Congress, or of
+a new session, are not treated as errors during that time. Party perspectives stay on
+the previous Congress until the new one has enough activity.
 
 ### Repairing bills through the API
 
