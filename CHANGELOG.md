@@ -63,6 +63,9 @@
   missing, so their source looked current. Fetched records are still indexed, and a retry
   requests only the missing ones (#22).
 
+- Retry jobs that lose their Redis or RabbitMQ connection. A short outage failed them for
+  good, which could cost a weekly source its refresh (#22).
+
 - Keep the content of Senate communications. All details shared one made-up id and
   replaced each other, so the abstract, committees and dates were never stored (#22).
 

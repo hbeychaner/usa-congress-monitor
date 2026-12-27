@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import redis
 import requests
+from kombu.exceptions import OperationalError as BrokerError
 
 from cdm.contracts.hydration import FullTextDownloadError
 from cdm.ingest.govinfo import GovInfoDownloadError
@@ -36,6 +38,16 @@ class FailureClassifier:
         # Banked progress means a timed-out attempt resumes rather than fails.
         "softtimelimitexceeded",
     )
+    # Redis and RabbitMQ restarts; their messages do not name the error class.
+    _CONNECTION_ERRORS = (
+        ConnectionError,
+        TimeoutError,
+        redis.exceptions.ConnectionError,
+        redis.exceptions.TimeoutError,
+        BrokerError,
+        requests.ConnectionError,
+        requests.Timeout,
+    )
     _RETRYABLE_PREFIXES = (
         "server error: 5",
         "server error: 429",
@@ -46,6 +58,8 @@ class FailureClassifier:
         "connectionerror",
         "connection aborted",
         "connection closed by server",
+        "connection refused",
+        "network is unreachable",
         "database is locked",
         "disk i/o error",
         "timed out",
@@ -78,7 +92,7 @@ class FailureClassifier:
         message = str(exc).lower()
         if any(marker in message for marker in self._TRANSIENT_MARKERS):
             return True
-        return isinstance(exc, (requests.ConnectionError, requests.Timeout))
+        return isinstance(exc, self._CONNECTION_ERRORS)
 
     def is_retryable_error(self, error: str | None) -> bool:
         if not error:

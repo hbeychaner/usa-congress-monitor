@@ -80,9 +80,9 @@ No declarations in this module.
 
 [Source](../../../cdm/workers/failures.py)
 
-- class: [`FailureClassifier()`](../../../cdm/workers/failures.py#L12)
-- function: [`FailureClassifier.is_transient(self, exc: BaseException) -> bool`](../../../cdm/workers/failures.py#L61)
-- function: [`FailureClassifier.is_retryable_error(self, error: str \| None) -> bool`](../../../cdm/workers/failures.py#L83)
+- class: [`FailureClassifier()`](../../../cdm/workers/failures.py#L14)
+- function: [`FailureClassifier.is_transient(self, exc: BaseException) -> bool`](../../../cdm/workers/failures.py#L75)
+- function: [`FailureClassifier.is_retryable_error(self, error: str \| None) -> bool`](../../../cdm/workers/failures.py#L97)
 
 ## cdm/workers/govinfo_runner.py
 
