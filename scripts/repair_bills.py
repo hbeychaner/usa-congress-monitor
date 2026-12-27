@@ -13,8 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from cdm.config import get_config
 from cdm.jobs.store import JobKind
 from cdm.models.bills import BillType
+from cdm.workers.operations import OperationsContainer
 from cdm.workers.planners import BillRepairPlanner
-from cdm.workers.runtime import WorkerContainer
 
 
 class BillReference:
@@ -47,7 +47,7 @@ def main() -> None:
     except argparse.ArgumentTypeError as exc:
         parser.error(str(exc))
     payload = BillRepairPlanner().payload(args.congress, bill_ids, datetime.now(UTC))
-    job = WorkerContainer(get_config()).job_submitter.submit(
+    job = OperationsContainer(get_config()).job_submitter.submit(
         JobKind.INGEST.value, payload.to_json()
     )
     print(f"{job['id']}\t{job['status']}")

@@ -217,7 +217,7 @@ class TestGovInfoSnapshotRetention:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         container = Mock()
-        monkeypatch.setattr("scripts.reconcile_govinfo_bulk.WorkerContainer", container)
+        monkeypatch.setattr("scripts.reconcile_govinfo_bulk.OperationsContainer", container)
         monkeypatch.setattr(
             sys,
             "argv",
@@ -487,7 +487,7 @@ class TestShadowSafety:
         )
         monkeypatch.setattr(type(container), "elastic_client", client, raising=False)
         monkeypatch.setattr(
-            "scripts.reconcile_govinfo_bulk.WorkerContainer",
+            "scripts.reconcile_govinfo_bulk.OperationsContainer",
             Mock(return_value=container),
         )
         monkeypatch.setattr(
@@ -516,7 +516,7 @@ class TestShadowSafety:
         extra: tuple[str, ...],
     ) -> None:
         factory = Mock()
-        monkeypatch.setattr("scripts.reconcile_govinfo_bulk.WorkerContainer", factory)
+        monkeypatch.setattr("scripts.reconcile_govinfo_bulk.OperationsContainer", factory)
         monkeypatch.setattr(
             sys,
             "argv",
@@ -603,7 +603,7 @@ class TestShadowSafety:
         archive.engine.dispose()
         container = Mock(elastic_client=SourceFixture.client())
         monkeypatch.setattr(
-            "scripts.reconcile_govinfo_bulk.WorkerContainer",
+            "scripts.reconcile_govinfo_bulk.OperationsContainer",
             Mock(return_value=container),
         )
         monkeypatch.setattr(
@@ -635,7 +635,7 @@ class TestShadowSafety:
             "status": "queued",
         }
         monkeypatch.setattr(
-            "scripts.reconcile_govinfo_bulk.WorkerContainer",
+            "scripts.reconcile_govinfo_bulk.OperationsContainer",
             Mock(return_value=container),
         )
         monkeypatch.setattr(

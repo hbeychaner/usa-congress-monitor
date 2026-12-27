@@ -57,7 +57,7 @@ def test_command_queues_one_ingest_job(
     container = Mock()
     submit = container.return_value.job_submitter.submit
     submit.return_value = {"id": "ingest:1", "status": "queued"}
-    monkeypatch.setattr(repair_bills, "WorkerContainer", container)
+    monkeypatch.setattr(repair_bills, "OperationsContainer", container)
     monkeypatch.setattr("sys.argv", ["repair_bills", "--congress", "119", "hr1", "s2"])
     repair_bills.main()
     kind, payload = submit.call_args.args

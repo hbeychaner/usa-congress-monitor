@@ -14,7 +14,7 @@ from cdm.config import get_config
 from cdm.ingest.govinfo import GovInfoDiscovery
 from cdm.jobs.store import JobKind
 from cdm.store.index_manager import IndexManager
-from cdm.workers.runtime import WorkerContainer
+from cdm.workers.operations import OperationsContainer
 
 
 def main() -> None:
@@ -82,7 +82,7 @@ def main() -> None:
         print("Dry run: pass --queue to create durable package jobs.")
         return
 
-    container = WorkerContainer(get_config())
+    container = OperationsContainer(get_config())
     target_index = None
     if args.staging_version is not None:
         target_index = IndexManager(container.elastic_client).create_versioned(

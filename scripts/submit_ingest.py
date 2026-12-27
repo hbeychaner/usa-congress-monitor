@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cdm.config import get_config
 from cdm.jobs.store import JobKind
-from cdm.workers.runtime import WorkerContainer
+from cdm.workers.operations import OperationsContainer
 
 
 def parse_args() -> argparse.Namespace:
@@ -64,7 +64,7 @@ def main() -> None:
         "refresh_stale": args.refresh_stale,
         "retain_records": args.retain_records,
     }
-    job = WorkerContainer(get_config()).job_submitter.submit(JobKind.INGEST.value, payload)
+    job = OperationsContainer(get_config()).job_submitter.submit(JobKind.INGEST.value, payload)
     print(f"{job['id']}\t{job['status']}")
 
 

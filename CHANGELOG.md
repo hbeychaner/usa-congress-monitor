@@ -31,6 +31,10 @@
 
 ### Fixed
 
+- Let the ingest command scripts (`repair_bills.py`, `queue_govinfo_bulk.py`,
+  `submit_ingest.py`, `queue_full_ingest.py`, `reconcile_govinfo_bulk.py`) run
+  in the operations image, which has no analytics libraries (#21).
+
 - Keep the action type, code, time, source system, committees and roll-call
   references, title codes and dates, by-request sponsorship and related-bill latest
   action that BILLSTATUS files publish. The new parser version makes the next
