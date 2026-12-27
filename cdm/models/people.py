@@ -14,7 +14,7 @@ from pydantic import (
     model_validator,
 )
 
-from cdm.data_collection.id_utils import UrlIdParser
+from cdm.data_collection.id_utils import person_id
 from cdm.models.shared import Chamber, CountUrl, EntityBase
 
 logger = logging.getLogger(__name__)
@@ -160,27 +160,11 @@ class Member(EntityBase):
 
     def build_id(self) -> str:
         """Return a canonical id for this member instance."""
-        bid = getattr(self, "bioguide_id", None)
-        if bid:
-            return f"person:{bid}"
-        url = getattr(self, "url", None)
-        if url:
-            try:
-                return UrlIdParser.parse(str(url))
-            except (TypeError, ValueError):
-                logger.exception("Failed to parse URL to id in Member.build_id")
-        try:
-            return f"record:{abs(hash(str(self.model_dump()))) % (10**12)}"
-        except (AttributeError, TypeError, ValueError):
-            return f"record:{abs(hash(str(getattr(self, 'full_name', 'member')))) % (10**12)}"
+        return person_id(self.bioguide_id)
 
     @model_validator(mode="after")
     def _populate_common_fields(self):
-        if not getattr(self, "id", None):
-            try:
-                self.id = self.build_id()
-            except (AttributeError, TypeError, ValueError):
-                logger.debug("Could not build an id for Member")
+        self.id = self.build_id()
 
         if not getattr(self, "url", None):
             bid = getattr(self, "bioguide_id", None)

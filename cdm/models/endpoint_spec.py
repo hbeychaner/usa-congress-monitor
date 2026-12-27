@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from collections import OrderedDict as _OrderedDict
 from collections.abc import Mapping
 from enum import Enum, StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
 
 class HttpMethod(StrEnum):
@@ -131,8 +130,6 @@ class EndpointSpec(BaseModel):
     # optional typed strategy to drive id/reference population and custom hooks
     class IdStrategy(BaseModel):
         reference_from: ReferenceSource | None = None
-        unique_from: list[str] | None = None
-        section_bounds: str | None = None
 
     id_strategy: IdStrategy | None = None
     # dotted path to id builder or name; resolution can be performed at runtime

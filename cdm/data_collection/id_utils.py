@@ -20,7 +20,14 @@ class IdPrefix(StrEnum):
     ID = "id"
     BILL = "bill"
     AMENDMENT = "amendment"
-    RECORD = "record"
+
+
+AMENDMENT_TYPE_SUFFIX = "amdt"
+
+
+def person_id(bioguide_id: str) -> str:
+    """Id of a member of Congress, wherever the member appears."""
+    return f"{IdPrefix.PERSON}:{bioguide_id.strip().upper()}"
 
 
 class UrlIdParser:
@@ -61,7 +68,10 @@ class CanonicalIdBuilder:
         self._url_parser = url_parser
 
     def build(self, record: BaseModel | Mapping[str, Json] | object) -> str:
-        """Prefer ``build_id()``, then id fields, bill/amendment keys, URL, hash."""
+        """Prefer ``build_id()``, then id fields, bill/amendment keys and URL.
+
+        Raises ValueError when nothing in the record identifies it.
+        """
         built = self._from_builder(record)
         if built:
             return built
@@ -69,12 +79,19 @@ class CanonicalIdBuilder:
         for key in (*self.BIOGUIDE_KEYS, *self.PLAIN_ID_KEYS):
             value = mapping.get(key)
             if value:
-                prefix = IdPrefix.PERSON if key in self.BIOGUIDE_KEYS else IdPrefix.ID
-                return f"{prefix}:{value}"
+                if key in self.BIOGUIDE_KEYS:
+                    return person_id(str(value))
+                return f"{IdPrefix.ID}:{value}"
         if mapping.get("congress") and mapping.get("number"):
             congress, number = str(mapping["congress"]), str(mapping["number"])
             if mapping.get("type"):
-                return f"{IdPrefix.BILL}:{congress}:{str(mapping['type']).lower()}:{number}"
+                kind = str(mapping["type"]).lower()
+                prefix = (
+                    IdPrefix.AMENDMENT
+                    if kind.endswith(AMENDMENT_TYPE_SUFFIX)
+                    else IdPrefix.BILL
+                )
+                return f"{prefix}:{congress}:{kind}:{number}"
             if mapping.get("purpose"):
                 return f"{IdPrefix.AMENDMENT}:{congress}:amendment:{number}"
         url = mapping.get("url")
@@ -83,7 +100,7 @@ class CanonicalIdBuilder:
                 return self._url_parser.parse(str(url))
             except Exception:
                 logger.exception("Failed to parse URL to id fallback: %s", url)
-        return f"{IdPrefix.RECORD}:{abs(hash(str(mapping))) % (10**12)}"
+        raise ValueError("the record has no identifying field")
 
     @staticmethod
     def _from_builder(record: object) -> str | None:

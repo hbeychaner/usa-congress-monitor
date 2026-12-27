@@ -143,7 +143,7 @@ API people use `House`/`Senate`, while Voteview uses `house`/`senate`.
 | `Committee`, `CommitteeMetadata`, `CommitteeListItem` in [bills](../../cdm/models/bills.py) / [other models](../../cdm/models/other_models.py) | `system_code` is the stable committee relationship key; name, chamber, type, URL, activities, subcommittees, history/current status, parent, website, and count/URL relationships describe the body. List records additionally expose `committee_type_code`. |
 | `CommitteeMeeting`, `CommitteeMeetingListItem` | `event_id`, congress, chamber, URL/update date; detail adds title/name/status/date, committees, continuations, location, and videos. `event_id` is not a bill number. |
 | `CommitteePrint`, `CommitteePrintListItem` | `jacket_number`, congress/chamber/URL/update date; detail also has citation, title/number, committee name, print date, committees, associated bills, and text. |
-| `CommitteeReport`, `CommitteeReportListItem` | Citation and URL identify the publication; list records can include `cmte_rpt_id`, congress, chamber, type, number, and part. Detail has committee name/report date/type. |
+| `CommitteeReport`, `CommitteeReportListItem` | Citation and URL identify the publication; list records can include `cmte_rpt_id`, congress, chamber, type, number, and part. Detail adds title, report date, session, committees, associated bills and whether it is a conference report. The parts of a report share one URL; each is its own record. |
 | `Hearing`, `HearingListItem` | Jacket number, congress/chamber/number/part, URL and update date; detail includes title, citation, dates/formats, associated meeting, committees, and library identifier. |
 | `HouseCommunication`, `HouseCommunicationListItem` | Congress/number/chamber, communication type, abstract, committees, congressional-record date, rulemaking flag, report nature, session, date, URL, subject, sender, and recipient; the list uses `CommunicationTypeInfo`. |
 | `SenateCommunication`, `SenateCommunicationListItem` | Detail is a smaller type/date/URL/subject/sender/recipient shape; list carries congress/number/chamber/type/update date. Source shapes need not be symmetric between chambers. |
@@ -161,10 +161,9 @@ The daily issue ID builder prefers
 update date, sections, daily digest, URL, and `reference_id`. Its normalization
 accepts alternative bound-record shapes and can construct a URL from date.
 `Section` carries start/end pages, title, and ordinal.
-The ID builder distinguishes page-bounded sections when sufficient bounds
-exist; `reference_id` points at the underlying issue.
-The date-based base ID is `bound-congressional-record:{year}:{month}:{day}`,
-with optional `:{start_page}:{end_page}`.
+The source lists a day once per section, but gives the day one page. The ID is
+therefore `bound-congressional-record:{year}:{month}:{day}`, and the detailed
+record combines the sections of all entries.
 `CongressionalRecordIssue` is a separate generic issue shape with source ID,
 links, publication date, session, and volume.
 
@@ -232,18 +231,36 @@ to integers. `EntityBase.build_id()` prefers an existing ID, then member
 Bioguide identity, then bill-style congress/type/number, then a generic
 congress/number form, then URL identity.
 
+Resources with a list and a detailed form share one
+[`IdentifiedRecord`](../../cdm/models/identity.py) class, so both forms of a
+record get the same ID:
+
+| Resource | ID |
+|---|---|
+| Amendment | `amendment:{congress}:{type}:{number}` |
+| Committee | `committee:{system_code}` |
+| Committee meeting | `committee-meeting:{congress}:{chamber}:{event_id}` |
+| Committee print | `committee-print:{congress}:{chamber}:{jacket_number}` |
+| Committee report | `committee-report:{congress}:{type}:{number}:{part}` (part 1 when none is given) |
+| Hearing | `hearing:{congress}:{chamber}:{jacket_number}` |
+| Member | `person:{bioguide_id}` |
+| Nomination | `nomination:{congress}:{number}:part{part_number}` |
+| Treaty | `treaty:{congress_received}:{number}`, plus `:{suffix}` for a divided treaty |
+
+The chamber of joint committees is `nochamber`. A record without one of these
+values is refused. A fetched detail always takes the ID of its list entry; the
+ingest log warns when the detail itself says something else. List entries leave
+out member terms and subcommittees, because the detailed record holds them in full.
+
 [`CanonicalIdBuilder`](../../cdm/data_collection/id_utils.py) first tries a
 model's builder, then its own fallback heuristics. Those fallback heuristics
-are not identical to `EntityBase`: a plain Bioguide mapping can produce
-`person:{id}`, and a plain explicit ID can become `id:{id}`.
-The final `record:` fallback uses Python `hash()`, so it is not a durable,
-cross-process content-addressed identity. Prefer a domain ID or source URL.
+are not identical to `EntityBase`: a plain explicit ID can become `id:{id}`.
+A record that nothing identifies raises `ValueError`; no ID depends on the
+process or on fields that change.
 Archive fallback identity, by contrast, uses SHA-256 over canonical JSON.
 
 [`IdStrategyApplier`](../../cdm/data_collection/id_strategy.py) can derive
-`reference_id` from URL and append integer start/end page bounds to a base ID.
-It resolves dotted paths, including numeric list indices. `unique_from` is
-declared on `EndpointSpec.IdStrategy` but is not consumed by this applier.
+`reference_id` from URL.
 The indexer normalizes source `referenceId` to `reference_id`.
 
 ### Indexed identity and relationship reference

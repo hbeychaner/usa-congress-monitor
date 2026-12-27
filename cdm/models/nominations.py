@@ -6,7 +6,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, HttpUrl, model_validator
 
-from cdm.models.shared import CountUrl, EntityBase
+from cdm.models.identity import NominationIdentity
+from cdm.models.shared import CountUrl
 from cdm.models.taxonomy import RecordTypeBase, Subject
 
 
@@ -35,12 +36,9 @@ class NominationTypeInfo(BaseModel):
     is_civilian: bool | None = Field(default=None, alias="isCivilian")
 
 
-class Nomination(EntityBase):
+class Nomination(NominationIdentity):
     """Nomination record with nominee, position, and status information."""
 
-    congress: int
-    number: int
-    part_number: int | str | None = Field(default=None, alias="partNumber")
     citation: str | None = None
     description: str | None = None
     authority_date: datetime | None = Field(default=None, alias="authorityDate")
@@ -106,23 +104,11 @@ class Nomination(EntityBase):
 
         return values
 
-    def build_id(self) -> str:
-        """Build a stable nomination id, including a partition when present."""
-        if self.id:
-            return self.id
-        identifier = f"nomination:{self.congress}:{self.number}"
-        if self.part_number is not None:
-            identifier += f":part{self.part_number}"
-        return identifier
 
-
-class NominationListItem(EntityBase, RecordTypeBase):
+class NominationListItem(NominationIdentity, RecordTypeBase):
     """List-level nomination entry with citation and action data."""
 
     recordType: str = "congress-nominations"
-    congress: int
-    number: int
-    part_number: int | str | None = Field(default=None, alias="partNumber")
     citation: str | None = None
     description: str | None = None
     received_date: datetime | None = Field(default=None, alias="receivedDate")

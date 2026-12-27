@@ -35,6 +35,7 @@ from cdm.ingest.archive import SQLiteListCache
 from cdm.ingest.stale_bills import ItemFilter
 from cdm.jobs.store import CoverageStage
 from cdm.models.bills import Bill
+from cdm.models.identity import IdentifiedRecord
 from cdm.utils.logger import get_logger
 from cdm.utils.rate_limiter import TokenBucket
 
@@ -359,6 +360,20 @@ class IngestRunner:
                 if not detail_models:
                     raise ValueError("bill detail response contained no item")
                 item = detail_models[0]
+        elif isinstance(meta, IdentifiedRecord):
+            details = client.fetch_details(
+                item_spec,
+                runtime_params,
+                validation_failure_sink=(
+                    quarantine if self.validation_failure_sink is not None else None
+                ),
+            )
+            first = details[0]
+            item = (
+                type(first).from_details(details, meta)
+                if isinstance(first, IdentifiedRecord)
+                else first
+            )
         else:
             if self.validation_failure_sink is None:
                 item = client.fetch_one(item_spec, runtime_params)
@@ -398,7 +413,13 @@ class IngestRunner:
             if base_id:
                 item_data["id"] = f"{base_id}:{meta_mapping['introduced_date']}"
 
-        if not item_data.get("id"):
+        # A list entry always knows its id; some details repeat only part of it.
+        listed_id = meta_mapping.get("id")
+        if self.resource not in (Resource.BILL, Resource.LAW) and listed_id:
+            if isinstance(item, IdentifiedRecord) and item.id != listed_id:
+                logger.warning("Detail %s was returned for %s", item.id, listed_id)
+            item_data["id"] = listed_id
+        elif not item_data.get("id"):
             try:
                 item_data["id"] = CanonicalIdBuilder().build(item)
             except (AttributeError, TypeError, ValueError) as exc:
@@ -930,10 +951,6 @@ class IngestRunner:
                             if isinstance(record_id, str):
                                 record_id = IngestRunner._normalize_record_id(record_id)
                                 ids.add(record_id)
-                                if record_id.startswith("amendment:"):
-                                    ids.add(
-                                        "bill:" + record_id.removeprefix("amendment:")
-                                    )
                 except OSError:
                     logger.warning(
                         "Could not read archive for resume: %s", archive_path

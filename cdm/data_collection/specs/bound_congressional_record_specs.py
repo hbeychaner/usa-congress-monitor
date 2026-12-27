@@ -17,8 +17,6 @@ list_spec = EndpointSpec(
     data_key="boundCongressionalRecord",
     id_strategy=ModelEndpointSpec.IdStrategy(
         reference_from=ReferenceSource.URL,
-        unique_from=["date"],
-        section_bounds="sections.0",
     ),
     response_model=BoundCongressionalRecordListItem,
 )
@@ -41,8 +39,6 @@ item_spec = EndpointSpec(
     response_model=BoundCongressionalRecordListItem,
     id_strategy=ModelEndpointSpec.IdStrategy(
         reference_from=ReferenceSource.URL,
-        unique_from=["date"],
-        section_bounds="sections.0",
     ),
 )
 

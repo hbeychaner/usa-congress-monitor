@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from cdm.models.shared import Chamber, LawType
+from cdm.models.shared import Chamber, CommitteeChamber, LawType
 
 
 def convert_law_type(value: str | LawType) -> LawType:
@@ -34,3 +34,9 @@ def normalize_chamber(v: object) -> Chamber | None:
     return None
 
 
+def normalize_committee_chamber(v: object) -> CommitteeChamber | None:
+    """Like ``normalize_chamber``, and keep joint committees."""
+    if str(v or "").strip().lower() in ("nochamber", "joint"):
+        return CommitteeChamber.JOINT
+    chamber = normalize_chamber(v)
+    return CommitteeChamber(chamber.value) if chamber else None

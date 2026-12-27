@@ -58,7 +58,7 @@ logs/
 planning/
 
 # Trained topic-model artifacts (regenerate with scripts/train_topic_model.py)
-models/
+/models/
 
 scripts/preview_topic_labels.py
 
