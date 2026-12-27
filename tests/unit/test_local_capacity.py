@@ -175,7 +175,7 @@ class TestLocalCapacity:
         assert (report.normal_memory_bytes, report.largest_burst_bytes) == (45, 35)
         assert report.admitted is admitted
 
-    def test_the_managed_stack_fits_a_default_docker_desktop_machine(self) -> None:
+    def test_the_managed_stack_fits_the_documented_docker_memory(self) -> None:
         root = Path(__file__).resolve().parents[2]
         makefile = (root / "Makefile").read_text()
         profiles = re.search(r"STACK_PROFILES := (\S+)", makefile)
@@ -201,8 +201,8 @@ class TestLocalCapacity:
                 topology(root / "elastic-start-local/docker-compose.yml"),
             ],
             [],
-            # What Docker Desktop reports on a 16 GB Mac.
-            DockerInfo.model_validate({"MemTotal": 8_319_705_088}),
+            # What Docker Desktop reports when it is given 12 GB.
+            DockerInfo.model_validate({"MemTotal": 12_480_524_288}),
             profiles.group(1).split(","),
             LocalCapacityPolicy().minimum_free_disk_bytes,
         )

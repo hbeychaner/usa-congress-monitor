@@ -220,6 +220,12 @@ class IngestJobRunner:
                     f"{result.failed_count} of {attempted} {result.resource.value} "
                     "records could not be fetched; the worker log names each one"
                 )
+            listed = result.list_count + result.missing_count
+            if result.missing_count > listed * self._queues.ingest_max_failed_share:
+                raise IncompleteIngestError(
+                    f"{result.missing_count} of {listed} {result.resource.value} "
+                    "records were missing from the source's lists"
+                )
 
     @staticmethod
     def _check_selected(payload: IngestPayload, results: list[ResourceResult]) -> None:

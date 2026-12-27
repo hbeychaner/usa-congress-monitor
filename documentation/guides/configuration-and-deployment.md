@@ -180,25 +180,43 @@ capacity before enabling other producers/consumers. Retention is off by default.
 When it is enabled it prunes job records and streams; it deletes downloaded archives
 only with `RETENTION_DELETE_ARCHIVES=true`.
 
-The measured local Docker VM has 7.75 GiB. Each service declares a hard limit and a
+The limits below are chosen for a Docker VM of 12 GiB. Each service declares a hard limit and a
 reservation, which is its measured normal use:
 
 | Service | Normal | Limit |
 |---|---|---|
 | Elasticsearch | 2816 MiB | 4 GiB |
-| Analytics worker, idle between weekly builds | 832 MiB | 2816 MiB |
+| Analytics worker, idle between weekly builds | 832 MiB | 5 GiB |
 | Redis | 640 MiB | 1280 MiB |
 | Operations worker | 512 MiB | 1 GiB |
 | API | 256 MiB | 512 MiB |
 | Frontend | 192 MiB | 256 MiB |
 | RabbitMQ | 128 MiB | 384 MiB |
-| Beat | 80 MiB | 96 MiB |
+| Beat | 80 MiB | 128 MiB |
 
 All limits together exceed the VM, but the services do not peak together: weekly
 builds start on Sunday after the API lists, votes and bills have been refreshed.
 Startup therefore requires room for the normal use of every service plus the largest
 single peak. This is not a guarantee for several simultaneous peaks. A container that
 exceeds its own limit is restarted alone and its job resumes.
+
+A full topic training on 110,000 bills used 3.5 GiB of its own memory, and the rest of
+its 5 GiB as file cache.
+
+### Running with less memory
+
+With 8 GiB, turn off the weekly analytics and lower the limit of its worker in `.env`:
+
+```bash
+DISABLED_SCHEDULES=retention-maintenance,analytics-rebuild
+ANALYTICS_MEMORY=2816m
+```
+
+Topics, the member graph and party perspectives then keep their last state. All other
+data is refreshed as usual.
+
+### Startup check
+
 `make stack-capacity` performs the read-only admission
 check also required by `make up`, before any Compose services start. It counts
 both rendered Compose projects, selected profiles, other running containers

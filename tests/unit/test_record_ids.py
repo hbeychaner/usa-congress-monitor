@@ -181,6 +181,17 @@ def test_every_part_of_a_report_is_stored(
     ]
 
 
+def test_an_errata_edition_does_not_replace_its_report() -> None:
+    report = REPORT | {"part": 1}
+    ids = [
+        model.model_validate(report | {"citation": citation}).build_id()
+        for model in (CommitteeReportListItem, CommitteeReport)
+        for citation in ("H. Rept. 118-9", "H. Rept. 118-9,Errata")
+    ]
+    plain, errata = "committee-report:118:hrpt:9:1", "committee-report:118:hrpt:9:1:errata"
+    assert ids == [plain, errata, plain, errata]
+
+
 def test_a_day_of_the_bound_record_keeps_all_its_sections(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

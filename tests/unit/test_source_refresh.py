@@ -12,7 +12,7 @@ import pytest
 from cdm.config.app_config import LedgerConfig
 from cdm.config.sources import SourceCatalog, SourceOrigin, WeeklyGroup
 from cdm.data_collection.endpoint_registry import get_spec
-from cdm.data_collection.specs.congress_list_specs import CONGRESS_LISTABLE
+from cdm.data_collection.specs.congress_list_specs import FIRST_LISTED_CONGRESS
 from cdm.ingest.resource_config import congress_scoped, date_windowed, static_resources
 from cdm.ingest.runner import Resource
 from cdm.jobs.payloads import IngestMode, IngestPayload
@@ -20,6 +20,7 @@ from cdm.jobs.store import JobKind, JobStatus, JobStore
 from cdm.workers.dispatch import JobDispatcher, JobSubmitter
 from cdm.workers.planners import (
     BULK_RESOURCES,
+    WEEKLY_DETAIL_RESOURCES,
     CoverageGapPlanner,
     DailyIngestPlanner,
     StaticRefreshPlanner,
@@ -175,7 +176,7 @@ def test_weekly_groups_hydrate_only_open_congresses() -> None:
     assert {payload.schedule_week for payload in payloads} == {"2026-W51"}
     hydrated = [p for p in payloads if p.mode is IngestMode.STATIC_REFRESH_CONGRESS]
     assert {p.congress for p in hydrated} == {119}
-    assert {(p.resources or [""])[0] for p in hydrated} <= set(CONGRESS_LISTABLE)
+    assert {Resource((p.resources or [""])[0]) for p in hydrated} <= WEEKLY_DETAIL_RESOURCES
     assert not any(
         p.fetch_items for p in payloads if p.mode is IngestMode.STATIC_REFRESH
     )
@@ -184,7 +185,7 @@ def test_weekly_groups_hydrate_only_open_congresses() -> None:
 
 
 def test_by_congress_specs_render_congress_path() -> None:
-    for resource in CONGRESS_LISTABLE:
+    for resource in FIRST_LISTED_CONGRESS:
         spec = get_spec(f"{resource}_list_by_congress")
         assert spec.render_path("https://x", {"congress": 119}).endswith("/119")
 

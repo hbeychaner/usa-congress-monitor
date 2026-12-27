@@ -7,7 +7,6 @@ from datetime import UTC, date, datetime, timedelta
 
 from cdm.config.app_config import LedgerConfig
 from cdm.config.sources import SourceCatalog, WeeklyGroup
-from cdm.data_collection.specs.congress_list_specs import CONGRESS_LISTABLE
 from cdm.ingest.resource_config import RESOURCE_CONFIGS, congress_scoped, date_windowed
 from cdm.ingest.runner import Resource
 from cdm.jobs.payloads import IngestMode, IngestPayload, VoteRefreshPayload
@@ -19,6 +18,15 @@ INGEST_CONCURRENCY = 4
 INDEX_BATCH_SIZE = 500
 # The daily GovInfo ZIP refresh supplies these, so the API is not polled for them.
 BULK_RESOURCES = frozenset({Resource.BILL.value, Resource.SUMMARIES.value})
+# Records of an open Congress keep changing, and no date filter finds the changes.
+WEEKLY_DETAIL_RESOURCES = frozenset({
+    Resource.AMENDMENT,
+    Resource.COMMITTEE_REPORT,
+    Resource.HEARING,
+    Resource.HOUSE_COMMUNICATION,
+    Resource.HOUSE_VOTE,
+    Resource.SENATE_COMMUNICATION,
+})
 
 
 def _iso_utc(moment: datetime) -> str:
@@ -253,7 +261,7 @@ class StaticRefreshPlanner:
             )
         ]
         if (
-            resource.value in CONGRESS_LISTABLE
+            resource in WEEKLY_DETAIL_RESOURCES
             and RESOURCE_CONFIGS[resource].fetch_items_default
         ):
             payloads += [

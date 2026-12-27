@@ -123,7 +123,8 @@ No declarations in this module.
 
 [Source](../../../cdm/data_collection/specs/congress_list_specs.py)
 
-- function: [`_by_congress(base: EndpointSpec) -> EndpointSpec`](../../../cdm/data_collection/specs/congress_list_specs.py#L20)
+- field: [`FIRST_LISTED_CONGRESS: dict[str, int]`](../../../cdm/data_collection/specs/congress_list_specs.py#L11)
+- function: [`_by_congress(base: EndpointSpec) -> EndpointSpec`](../../../cdm/data_collection/specs/congress_list_specs.py#L25)
 
 ## cdm/data_collection/specs/congress_specs.py
 

@@ -18,6 +18,10 @@
   nights of the week, and rebuild analytics in order on Sundays. Scheduled jobs resume
   after an interruption on the local stack as well (#22).
 
+- Give the analytics worker 5 GB, measured on a full topic training. The complete local
+  stack now needs 12 GB of Docker memory; the configuration guide explains how to run it
+  with 8 GB (#22).
+
 - Start the analytics worker with the local stack. The startup check now compares
   measured normal memory use plus the largest single peak with Docker's memory (#22).
 
@@ -62,12 +66,21 @@
 
 ### Fixed
 
+- Read long Congress.gov lists completely. Their order changes between pages, so one pass
+  skipped records: 30% of Senate communications and smaller shares elsewhere. Lists are
+  now read per Congress and repeated with other page sizes until the stated total is
+  reached. Jobs report what is still missing and fail above `INGEST_MAX_FAILED_SHARE`
+  (#68).
+
+- Ignore Finder's `.DS_Store` files when old topic models are cleaned up; they stopped the
+  cleanup (#22).
+
 - Store every record once. List entries and detailed records of amendments, reports,
   hearings, treaties, meetings, prints, committees and members had different ids, and some
   ids changed on every refresh, so most were stored twice or more. Each resource now has
   one id form built from its Congress, type, number and similar fixed values (#66).
 
-- Store each part of a multi-part committee report, and the title, date, committees and
+- Store each part and errata edition of a committee report, and the title, date, committees and
   bills of every report. Only the first part was read (#66).
 
 - Combine all sections of a day in the bound Congressional Record; only the first was
