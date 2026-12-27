@@ -1,0 +1,226 @@
+"""Planning and submission of every refresh that is not the bill refresh."""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime, timedelta
+from itertools import pairwise
+from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
+
+from cdm.config.app_config import LedgerConfig
+from cdm.config.sources import SourceCatalog, SourceOrigin, WeeklyGroup
+from cdm.data_collection.endpoint_registry import get_spec
+from cdm.data_collection.specs.congress_list_specs import CONGRESS_LISTABLE
+from cdm.ingest.resource_config import congress_scoped, date_windowed, static_resources
+from cdm.ingest.runner import Resource
+from cdm.jobs.payloads import IngestMode, IngestPayload
+from cdm.jobs.store import JobKind, JobStatus, JobStore
+from cdm.workers.dispatch import JobDispatcher, JobSubmitter
+from cdm.workers.planners import (
+    BULK_RESOURCES,
+    CoverageGapPlanner,
+    DailyIngestPlanner,
+    StaticRefreshPlanner,
+    VoteRefreshPlanner,
+)
+from cdm.workers.source_refresh import SourceRefreshScheduler
+
+MONDAY = date(2026, 12, 14)
+NEW_CONGRESS = date(2027, 1, 11)
+
+
+class RefreshHarness:
+    def __init__(self, root: Path) -> None:
+        self.store = JobStore(root / "jobs.sqlite3")
+        self.dispatcher = Mock(spec=JobDispatcher)
+        self.scheduler = SourceRefreshScheduler(
+            self.store,
+            JobSubmitter(self.store, self.dispatcher),
+            SourceCatalog(),
+            DailyIngestPlanner(),
+            CoverageGapPlanner(self.store, LedgerConfig()),
+            StaticRefreshPlanner(SourceCatalog()),
+            VoteRefreshPlanner(),
+        )
+
+    def payloads(self, job_ids: list[str]) -> list[IngestPayload]:
+        return [
+            IngestPayload.model_validate(self.store.get(job_id)["payload"])
+            for job_id in job_ids
+        ]
+
+    def finish(self, job_ids: list[str], *, error: str | None = None) -> None:
+        for job_id in job_ids:
+            self.store.mark_running(job_id)
+            if error:
+                self.store.mark_failed(job_id, error)
+            else:
+                self.store.mark_succeeded(job_id)
+
+
+@pytest.fixture
+def harness(tmp_path: Path) -> RefreshHarness:
+    return RefreshHarness(tmp_path)
+
+
+def test_every_api_resource_has_exactly_one_schedule() -> None:
+    api = [
+        source for source in SourceCatalog().sources
+        if source.origin is SourceOrigin.CONGRESS_API
+    ]
+    assert len({source.key for source in api}) == len(api)
+    assert {source.key for source in api} == {r.value for r in Resource} - BULK_RESOURCES
+    weekly = {source.key for source in api if source.group is not None}
+    assert weekly == {config.resource.value for config in static_resources()}
+
+
+def test_daily_jobs_cover_each_dated_source_separately(harness: RefreshHarness) -> None:
+    payloads = harness.payloads(harness.scheduler.submit_daily(MONDAY))
+    resources = [payload.resources for payload in payloads]
+    expected = {
+        config.resource.value for config in (*date_windowed(), *congress_scoped())
+    } - {"bill", "summaries"}
+    assert sorted(resources) == [[name] for name in sorted(expected)]
+    assert {payload.congress for payload in payloads} == {119}
+    assert payloads[0].from_date == "2026-12-12T00:00:00Z"
+
+
+def test_the_outgoing_congress_keeps_receiving_laws_and_votes(
+    harness: RefreshHarness,
+) -> None:
+    daily = harness.payloads(harness.scheduler.submit_daily(NEW_CONGRESS))
+    laws = {p.congress for p in daily if p.resources == ["law"]}
+    assert laws == {119, 120}
+    assert len([p for p in daily if p.resources == ["member"]]) == 1
+    votes = [
+        harness.store.get(job)["payload"]
+        for job in harness.scheduler.submit_votes(NEW_CONGRESS)
+    ]
+    assert [(v["congress"], v["may_be_unpublished"]) for v in votes] == [
+        (120, True), (119, False),
+    ]
+
+
+def test_votes_are_refreshed_once_per_day(harness: RefreshHarness) -> None:
+    (first,) = harness.scheduler.submit_votes(MONDAY)
+    assert harness.scheduler.submit_votes(MONDAY) == [first]
+    assert harness.scheduler.submit_votes(MONDAY + timedelta(days=1)) != [first]
+    assert harness.store.get(first)["kind"] == JobKind.VOTE_REFRESH
+
+
+def test_a_week_of_nights_refreshes_every_group_once(harness: RefreshHarness) -> None:
+    seen: list[set[str]] = []
+    for offset in range(7):
+        day = MONDAY + timedelta(days=offset)
+        jobs = harness.scheduler.submit_weekly_group(day)
+        seen.append({r for p in harness.payloads(jobs) for r in p.resources or ()})
+        harness.finish(jobs)
+    assert seen[-1] == set(), "Six groups leave the seventh night free"
+    refreshed = [name for night in seen for name in night]
+    assert sorted(refreshed) == sorted(c.resource.value for c in static_resources())
+
+
+def test_a_new_congress_reopens_a_group_already_refreshed_that_week(
+    harness: RefreshHarness,
+) -> None:
+    saturday = date(2027, 1, 2)
+    for offset in range(5, -1, -1):
+        harness.finish(
+            harness.scheduler.submit_weekly_group(saturday - timedelta(days=offset))
+        )
+    assert harness.scheduler.submit_weekly_group(saturday) == []
+    jobs = harness.scheduler.submit_weekly_group(saturday + timedelta(days=1))
+    assert 120 in {payload.congress for payload in harness.payloads(jobs)}
+
+
+def test_a_group_still_running_is_not_joined_by_another(
+    harness: RefreshHarness,
+) -> None:
+    assert harness.scheduler.submit_weekly_group(MONDAY)
+    assert harness.scheduler.submit_weekly_group(MONDAY + timedelta(days=1)) == []
+
+
+def test_a_failed_group_runs_again_after_the_untried_ones(
+    harness: RefreshHarness,
+) -> None:
+    failed = harness.scheduler.submit_weekly_group(MONDAY)
+    harness.finish(failed, error="HTTP 500")
+    for offset in range(1, 6):
+        jobs = harness.scheduler.submit_weekly_group(MONDAY + timedelta(days=offset))
+        assert not set(jobs) & set(failed)
+        harness.finish(jobs)
+    assert harness.scheduler.submit_weekly_group(MONDAY + timedelta(days=6)) == failed
+
+
+def test_a_computer_used_two_nights_a_week_still_reaches_every_group(
+    harness: RefreshHarness,
+) -> None:
+    refreshed: set[str] = set()
+    for week in range(3):
+        for night in (0, 3):
+            day = MONDAY + timedelta(weeks=week, days=night)
+            jobs = harness.scheduler.submit_weekly_group(day)
+            refreshed |= {r for p in harness.payloads(jobs) for r in p.resources or ()}
+            harness.finish(jobs)
+    assert refreshed == {config.resource.value for config in static_resources()}
+
+
+def test_weekly_groups_hydrate_only_open_congresses() -> None:
+    planner = StaticRefreshPlanner(SourceCatalog())
+    payloads = [
+        payload for group in WeeklyGroup for payload in planner.payloads(MONDAY, group)
+    ]
+    assert {payload.schedule_week for payload in payloads} == {"2026-W51"}
+    hydrated = [p for p in payloads if p.mode is IngestMode.STATIC_REFRESH_CONGRESS]
+    assert {p.congress for p in hydrated} == {119}
+    assert {(p.resources or [""])[0] for p in hydrated} <= set(CONGRESS_LISTABLE)
+    assert not any(
+        p.fetch_items for p in payloads if p.mode is IngestMode.STATIC_REFRESH
+    )
+    in_transition = planner.payloads(NEW_CONGRESS, WeeklyGroup.AMENDMENTS)
+    assert [p.congress for p in in_transition] == [None, 120, 119]
+
+
+def test_by_congress_specs_render_congress_path() -> None:
+    for resource in CONGRESS_LISTABLE:
+        spec = get_spec(f"{resource}_list_by_congress")
+        assert spec.render_path("https://x", {"congress": 119}).endswith("/119")
+
+
+def test_an_outage_longer_than_the_lookback_is_filled(harness: RefreshHarness) -> None:
+    before = IngestPayload(
+        outdir="data/daily", resources=["treaty"],
+        from_date="2026-10-20T00:00:00Z", to_date="2026-10-31T00:00:00Z",
+        mode=IngestMode.COVERAGE_GAP,
+    )
+    submitter = JobSubmitter(harness.store, harness.dispatcher)
+    old = submitter.submit(JobKind.INGEST, before.to_json())
+    harness.finish([old["id"]])
+    # A daily window after the outage must not hide the hole before it.
+    harness.finish(harness.scheduler.submit_daily(MONDAY))
+
+    now = datetime(2026, 12, 14, 12, tzinfo=UTC)
+    spans: list[tuple[str | None, str | None]] = []
+    while jobs := harness.scheduler.submit_gaps(now):
+        spans += [(p.from_date, p.to_date) for p in harness.payloads(jobs)]
+        harness.finish(jobs)
+    assert spans[0][0] == "2026-10-31T00:00:00Z"
+    assert spans[-1][1] == "2026-12-12T00:00:00Z"
+    assert all(a[1] == b[0] for a, b in pairwise(spans))
+
+
+def test_gap_jobs_never_request_what_govinfo_supplies(harness: RefreshHarness) -> None:
+    submitter = JobSubmitter(harness.store, harness.dispatcher)
+    old = submitter.submit(
+        JobKind.INGEST,
+        IngestPayload(
+            outdir="data/daily", resources=["bill", "summaries", "member"],
+            from_date="2026-12-01T00:00:00Z", to_date="2026-12-20T00:00:00Z",
+        ).to_json(),
+    )
+    harness.finish([old["id"]])
+    jobs = harness.scheduler.submit_gaps(datetime(2026, 12, 28, tzinfo=UTC))
+    assert {r for p in harness.payloads(jobs) for r in p.resources or ()} == {"member"}
+    assert harness.store.get(jobs[0])["status"] == JobStatus.QUEUED

@@ -26,6 +26,7 @@ class JobResult(BaseModel):
     resource: str | None = None
     packages_dispatched: list[str] | None = None
     batched_jobs: int | None = None
+    roll_calls: int | None = None
 
 
 class RetryableTask(Protocol):

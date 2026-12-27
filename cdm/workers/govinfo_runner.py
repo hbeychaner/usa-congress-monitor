@@ -23,6 +23,7 @@ from cdm.ingest.govinfo import (
     GovInfoBillStatusParser,
     GovInfoBillSummaryParser,
     GovInfoDownloader,
+    GovInfoDownloadError,
     GovInfoHttpSession,
     GovInfoManifestStore,
     GovInfoPackage,
@@ -95,6 +96,7 @@ class GovInfoPackageRunner:
     """Download, normalize, archive, and queue one GovInfo package."""
 
     MAX_REPORTED_REJECTIONS = 5
+    NOT_PUBLISHED = "not_published"
 
     def __init__(
         self,
@@ -148,7 +150,13 @@ class GovInfoPackageRunner:
                 f"Unsupported GovInfo collection: {package.collection}"
             ) from None
         if payload.refresh_date is not None:
-            return self._refresh(job, payload, package, spec)
+            try:
+                return self._refresh(job, payload, package, spec)
+            except GovInfoDownloadError as exc:
+                if not (exc.not_found and payload.may_be_unpublished):
+                    raise
+                self._store.mark_succeeded(job_id)
+                return JobResult(job_id=job_id, status=self.NOT_PUBLISHED)
         outdir = Path(payload.outdir) / job_id
         manifest = GovInfoManifestStore(outdir / "govinfo.sqlite3")
         downloader = GovInfoDownloader(

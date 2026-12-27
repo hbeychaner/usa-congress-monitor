@@ -47,6 +47,7 @@ class JobKind(StrEnum):
     MEMBER_GRAPH = "member_graph"
     PERSPECTIVES = "perspectives"
     ANALYTICS_CLEANUP = "analytics_cleanup"
+    VOTE_REFRESH = "vote_refresh"
 
     @classmethod
     def analytics(cls) -> tuple[JobKind, ...]:
@@ -742,6 +743,30 @@ class JobStore:
         with self.engine.connect() as connection:
             rows = connection.execute(statement).mappings().all()
         return [_decode_job(row) for row in rows]
+
+    def refresh_jobs(self, since: str) -> list[JobRow]:
+        """Jobs updated after *since* that refresh a data source, oldest first.
+
+        GovInfo backfills carry no refresh date and number in the hundreds of
+        thousands, so they are filtered out by the database.
+        """
+        return self._fetch(
+            select(_JOBS)
+            .where(_JOBS.c.updated_at >= since)
+            .where(
+                _JOBS.c.kind.in_(
+                    (
+                        JobKind.INGEST, JobKind.VOTE_REFRESH, JobKind.TOPIC_TRAINING,
+                        JobKind.MEMBER_GRAPH, JobKind.PERSPECTIVES,
+                    )
+                )
+                | (
+                    (_JOBS.c.kind == JobKind.GOVINFO_BULK)
+                    & func.json_extract(_JOBS.c.payload, "$.refresh_date").is_not(None)
+                )
+            )
+            .order_by(_JOBS.c.created_at)
+        )
 
     def failed(self, kind: str | None = None) -> list[JobRow]:
         statement = select(_JOBS).where(_JOBS.c.status == JobStatus.FAILED.value)

@@ -64,11 +64,11 @@ def test_daily_scheduler_submits_no_api_bill_refresh(monkeypatch):
     submitter = Mock()
     submitter.submit.return_value = {"id": "incremental", "status": "queued"}
     _install(monkeypatch, job_submitter=submitter)
-    assert tasks.schedule_daily_ingest.run() == {
-        "job_id": "incremental", "status": "queued",
-    }
-    submitter.submit.assert_called_once()
-    assert "bill" not in submitter.submit.call_args.args[1]["resources"]
+    result = tasks.schedule_daily_ingest.run()
+    resources = [call.args[1]["resources"] for call in submitter.submit.call_args_list]
+    assert result["count"] == len(resources) > 1
+    assert ["member"] in resources
+    assert ["bill"] not in resources and ["summaries"] not in resources
 
 
 def test_ingest_jobs_can_use_the_queue_of_the_only_running_worker():
@@ -90,12 +90,14 @@ def test_recovery_closes_an_interrupted_daily_api_refresh(monkeypatch, status):
         "id": "ingest:old-refresh",
         "kind": JobKind.INGEST.value,
         "status": status.value,
+        "attempts": 1,
         "payload": {"refresh_stale": True, "schedule_date": "2026-12-14"},
     }
     repair = {
         "id": "ingest:repair",
         "kind": JobKind.INGEST.value,
         "status": status.value,
+        "attempts": 1,
         "payload": {"refresh_stale": True, "requested_at": "2026-12-14T00:00:00Z"},
     }
     store = FakeStore(active=[refresh, repair])
@@ -115,9 +117,10 @@ def test_recovery_closes_an_interrupted_daily_api_refresh(monkeypatch, status):
 
 
 def test_local_recovery_never_restarts_an_api_backfill(monkeypatch):
-    def failed(job_id, payload):
+    def failed(job_id, payload, attempts=1):
         return {
             "id": job_id, "kind": JobKind.INGEST.value, "payload": payload,
+            "attempts": attempts,
             "status": JobStatus.FAILED.value,
             "last_error": "Connection closed by server.",
         }
@@ -125,21 +128,26 @@ def test_local_recovery_never_restarts_an_api_backfill(monkeypatch):
     jobs = [
         failed("ingest:backfill", {"congress": 94, "resources": ["bill"]}),
         failed("ingest:repair", {"congress": 119, "mode": "bill_repair"}),
+        failed("ingest:daily", {"congress": 119, "mode": "daily_incremental"}),
+        # The next scheduled run covers a source that failed this often.
+        failed("ingest:worn-out", {"congress": 119, "mode": "static_refresh"}, 24),
     ]
     container = _install(
         monkeypatch, job_store=FakeStore(failed=jobs),
         redis_client=FakeRedis(FakeLock(acquired=True)),
     )
     recover = cast(Any, tasks.recover_failed_ingest_jobs).run
-    # A stack with its own ingest worker resumes both.
-    assert recover() == {"recovered": ["ingest:backfill", "ingest:repair"]}
+    # A stack with its own ingest worker resumes the backfill too.
+    assert recover() == {
+        "recovered": ["ingest:backfill", "ingest:repair", "ingest:daily"]
+    }
     monkeypatch.setattr(
         container.recovery_service, "_queues",
         container.config.queue.model_copy(
             update={"celery_ingest_dispatch_queue": "congress-maintenance"}
         ),
     )
-    assert recover() == {"recovered": ["ingest:repair"]}
+    assert recover() == {"recovered": ["ingest:repair", "ingest:daily"]}
 
 
 def test_soft_time_limit_failures_are_retryable():
@@ -267,6 +275,7 @@ def test_recovery_requeues_stale_queued_ingest_job(monkeypatch):
         "id": "ingest:stale-queued",
         "kind": JobKind.INGEST.value,
         "status": JobStatus.QUEUED.value,
+        "attempts": 1,
         "updated_at": (datetime.now(UTC) - timedelta(days=2)).isoformat(),
         "payload": {},
     }
@@ -346,6 +355,7 @@ def test_recovery_requeues_stale_active_job(monkeypatch):
         "id": "ingest:stale-running",
         "kind": JobKind.INGEST.value,
         "status": JobStatus.RUNNING.value,
+        "attempts": 1,
         "payload": {},
     }
     store = FakeStore(active=[job])
@@ -443,7 +453,10 @@ def _backdate(store, job_id, timestamp):
         )
 
 
-def test_retention_prunes_old_terminal_jobs_and_artifacts(tmp_path, monkeypatch):
+@pytest.mark.parametrize("delete_archives", [False, True])
+def test_retention_prunes_old_terminal_jobs_and_artifacts(
+    tmp_path, monkeypatch, delete_archives
+):
     from cdm.jobs.store import JobStore
 
     monkeypatch.chdir(tmp_path)
@@ -478,13 +491,20 @@ def test_retention_prunes_old_terminal_jobs_and_artifacts(tmp_path, monkeypatch)
         f"congress:ingest:{active['id']}:bill",
         "congress:ingest:ghost-job:bill",
     ])
-    _install(monkeypatch, job_store=store, redis_client=redis)
+    container = _install(monkeypatch, job_store=store, redis_client=redis)
+    monkeypatch.setattr(
+        container.config, "ledger",
+        container.config.ledger.model_copy(
+            update={"retention_delete_archives": delete_archives}
+        ),
+    )
 
     result = cast(Any, tasks.run_retention_maintenance).run()
 
     assert result["pruned_jobs"] == 1
-    assert result["archives_deleted"] == 1
-    assert not archive_dir.exists()
+    # Downloaded records survive unless their deletion was asked for.
+    assert result["archives_deleted"] == int(delete_archives)
+    assert archive_dir.exists() is not delete_archives
     # Streams of terminal jobs and orphans go; the active job's stream stays.
     assert sorted(redis.deleted) == sorted([
         f"congress:ingest:{aged['id']}:bill",
@@ -581,6 +601,7 @@ def _failed_job(job_id, kind):
         "kind": kind.value,
         "status": JobStatus.FAILED.value,
         "last_error": "SoftTimeLimitExceeded()",
+        "attempts": 1,
         "payload": {},
     }
 
@@ -618,6 +639,7 @@ def test_recovery_leaves_stale_jobs_that_a_worker_is_still_running(monkeypatch):
         "id": "ingest:slept",
         "kind": JobKind.INGEST.value,
         "status": JobStatus.RUNNING.value,
+        "attempts": 1,
         "payload": {},
     }
     store = FakeStore(active=[job])

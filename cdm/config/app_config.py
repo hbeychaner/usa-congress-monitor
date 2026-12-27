@@ -6,10 +6,11 @@ from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import BaseModel, Field, computed_field
+from pydantic import BaseModel, Field, computed_field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from cdm.config.query_reads import QueryReadConfig
+from cdm.config.schedules import ScheduleCatalog, ScheduleName
 from cdm.config.topic_analysis import GraphRepairConfig
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -68,7 +69,6 @@ class OllamaConfig(_Section):
 
 
 class QueueConfig(_Section):
-    celery_bill_refresh_only: bool = False
     rabbitmq_url: str = "amqp://guest:guest@localhost:5672/"
     rabbitmq_queue: str = "congress-sync"
     rabbitmq_prefetch: int = 10
@@ -87,6 +87,8 @@ class QueueConfig(_Section):
     celery_analytics_queue: str = "congress-analytics"
     celery_analytics_soft_time_limit: int = Field(default=5 * 24 * 3600, gt=0)
     celery_analytics_time_limit: int = Field(default=5 * 24 * 3600 + 3600, gt=0)
+    # Wait before retrying an analytics job while another one holds the only slot.
+    analytics_defer_seconds: int = Field(default=60, gt=0)
     celery_retry_max: int = 8
     # Few ingest jobs at a time so each finishes instead of all crawling together.
     ingest_max_concurrent_jobs: int = 2
@@ -102,6 +104,37 @@ class QueueConfig(_Section):
     celery_ingest_time_limit: int = 5 * 24 * 3600 + 3600
 
 
+class SchedulerConfig(_Section):
+    # Comma-separated ScheduleName values; retention deletes records, so it is opt-in.
+    disabled_schedules_csv: str = Field(
+        default=ScheduleName.RETENTION.value, validation_alias="DISABLED_SCHEDULES"
+    )
+
+    @field_validator("disabled_schedules_csv")
+    @classmethod
+    def _known_names(cls, value: str) -> str:
+        cls._parse(value)
+        return value
+
+    @staticmethod
+    def _parse(value: str) -> frozenset[ScheduleName]:
+        names = (name.strip() for name in value.split(","))
+        return frozenset(ScheduleName(name) for name in names if name)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def disabled_schedules(self) -> frozenset[ScheduleName]:
+        return self._parse(self.disabled_schedules_csv)
+
+    @property
+    def catalog(self) -> ScheduleCatalog:
+        return ScheduleCatalog(self.disabled_schedules)
+
+
+class VoteviewConfig(_Section):
+    voteview_cache_dir: Path = Path("data/voteview")
+
+
 class RedisConfig(_Section):
     redis_url: str = "redis://localhost:6379/0"
     redis_stream_maxlen: int = 1_000_000
@@ -110,8 +143,10 @@ class RedisConfig(_Section):
 
 class LedgerConfig(_Section):
     job_db_path: str = "data/jobs.sqlite3"
-    # Terminal jobs older than this are pruned with their streams and archives.
+    # Terminal jobs older than this are pruned with their streams.
     retention_days: int = 30
+    # Archives are the only local copy of downloaded records, so deletion is opt-in.
+    retention_delete_archives: bool = False
     # Ledger windows older than this are not scanned for interior coverage holes.
     coverage_lookback_days: int = 30
     # Latest copy of each refreshed record, kept outside job directories.
@@ -256,6 +291,8 @@ class AppConfig(BaseModel):
     openai: OpenAIConfig = Field(default_factory=OpenAIConfig)
     ollama: OllamaConfig = Field(default_factory=OllamaConfig)
     queue: QueueConfig = Field(default_factory=QueueConfig)
+    scheduler: SchedulerConfig = Field(default_factory=SchedulerConfig)
+    voteview: VoteviewConfig = Field(default_factory=VoteviewConfig)
     redis: RedisConfig = Field(default_factory=RedisConfig)
     ledger: LedgerConfig = Field(default_factory=LedgerConfig)
     govinfo: GovInfoConfig = Field(default_factory=GovInfoConfig)

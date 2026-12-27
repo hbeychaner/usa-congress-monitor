@@ -319,6 +319,41 @@ class TestBoundedBatches:
         assert len(streams) == len(set(streams)) == 3
 
 
+class MissingZip:
+    """govinfo.gov before the first files of a Congress or session exist."""
+
+    def get(self, url: str, **_: object) -> requests.Response:
+        response = requests.Response()
+        response.status_code, response.url = 404, url
+        return response
+
+
+class TestNewCongress:
+    def runner(self, root: Path) -> tuple[RefreshHarness, GovInfoPackageRunner]:
+        harness = RefreshHarness(root, Upstream(b""))
+        return harness, GovInfoPackageRunner(
+            harness.store, harness.redis, harness.submitter, harness.dispatcher,
+            RedisConfig(), MissingZip(), Mock(spec=TokenBucket), 500,
+        )
+
+    def test_unpublished_files_of_a_new_congress_are_not_failures(
+        self, tmp_path: Path
+    ) -> None:
+        harness, runner = self.runner(tmp_path)
+        congresses, jobs = harness.scheduler.run(datetime(2027, 1, 5, tzinfo=UTC))
+        assert (congresses, len(jobs)) == ([120, 119], 2)
+        assert runner.run(jobs[0]).status == GovInfoPackageRunner.NOT_PUBLISHED
+        assert harness.store.get(jobs[0])["status"] == JobStatus.SUCCEEDED
+
+    def test_a_missing_file_of_an_established_congress_fails(
+        self, tmp_path: Path
+    ) -> None:
+        harness, runner = self.runner(tmp_path)
+        (job_id,) = harness.schedule(0)
+        with pytest.raises(GovInfoDownloadError):
+            runner.run(job_id)
+
+
 class TestStreamRelease:
     def test_only_settled_and_unprotected_streams_are_deleted(
         self, tmp_path: Path

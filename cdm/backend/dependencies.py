@@ -25,6 +25,7 @@ from cdm.backend.services.vote_service import VoteService
 from cdm.config import get_config
 from cdm.container import Container
 from cdm.jobs.analytics import AnalyticsJobs
+from cdm.jobs.freshness import SourceFreshnessService
 
 
 @lru_cache
@@ -78,6 +79,10 @@ def get_admin_service(container: ContainerDep) -> AdminService:
     return container.admin_service
 
 
+def get_source_freshness_service(container: ContainerDep) -> SourceFreshnessService:
+    return container.source_freshness_service
+
+
 def get_topic_service(container: ContainerDep) -> TopicService:
     return container.topic_service
 
@@ -103,6 +108,9 @@ def get_party_service(container: ContainerDep) -> PartyService:
 
 
 AdminServiceDep = Annotated[AdminService, Depends(get_admin_service)]
+SourceFreshnessServiceDep = Annotated[
+    SourceFreshnessService, Depends(get_source_freshness_service)
+]
 SimilarBillServiceDep = Annotated[SimilarBillService, Depends(get_similar_bill_service)]
 CommitteeServiceDep = Annotated[CommitteeService, Depends(get_committee_service)]
 BillServiceDep = Annotated[BillService, Depends(get_bill_service)]

@@ -97,6 +97,14 @@ class GovInfoPackagePayload(JobPayload):
     replace: bool = False
     # Set by the daily refresh so an unchanged ZIP URL still gets one job per day.
     refresh_date: date | None = None
+    # A new Congress or session starts before its files exist; a 404 is then no failure.
+    may_be_unpublished: bool = False
+
+
+class VoteRefreshPayload(JobPayload):
+    congress: int
+    refresh_date: date
+    may_be_unpublished: bool = False
 
 
 class GovInfoBatchPayload(JobPayload):

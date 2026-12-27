@@ -8,6 +8,8 @@ x-python: &python
   stop_grace_period: 60s
   cpus: 1
   mem_limit: 512m
+  # Reservations are measured normal use; the startup check adds the largest peak.
+  mem_reservation: 256m
   env_file: .env
   extra_hosts:
     - host.docker.internal:host-gateway
@@ -70,7 +72,12 @@ services:
       target: analysis
     profiles: [analytics]
     cpus: ${ANALYTICS_CPUS:-2}
-    mem_limit: ${ANALYTICS_MEMORY:-8g}
+    mem_limit: ${ANALYTICS_MEMORY:-2816m}
+    mem_reservation: 832m
+    environment:
+      <<: *python_environment
+      # Kept with the topic models, so weekly builds do not download the model again.
+      HF_HOME: /workspace/models/huggingface
     command: celery -A cdm.workers.celery_app:celery_app worker --pool=prefork --concurrency=1 --max-tasks-per-child=1 --loglevel=INFO --queues=${CELERY_ANALYTICS_QUEUE:-congress-analytics}
 
   worker-index:
@@ -81,12 +88,10 @@ services:
   beat:
     <<: *worker
     profiles: [scheduler]
-    command: ["celery", "-A", "cdm.workers.celery_app:celery_app", "beat", "--loglevel=INFO", "--schedule=data/celerybeat-schedule"]
+    command: ["celery", "-A", "cdm.workers.beat:beat_app", "beat", "--loglevel=INFO", "--schedule=data/celerybeat-schedule"]
     cpus: 0.25
-    mem_limit: 96m
-    environment:
-      <<: *python_environment
-      CELERY_BILL_REFRESH_ONLY: "true"
+    mem_limit: 128m
+    mem_reservation: 80m
 
   worker-operations:
     <<: *worker
@@ -96,6 +101,7 @@ services:
       INDEX_BATCH_DOCS: "32"
       CELERY_INGEST_DISPATCH_QUEUE: ${CELERY_MAINTENANCE_QUEUE:-congress-maintenance}
     mem_limit: ${OPERATIONS_MEMORY:-1g}
+    mem_reservation: 512m
     command: celery -A cdm.workers.celery_app:celery_app worker --hostname=operations@%h --pool=prefork --concurrency=1 --max-tasks-per-child=200 --loglevel=INFO --queues=${CELERY_INDEX_QUEUE:-congress-index},${CELERY_MAINTENANCE_QUEUE:-congress-maintenance},${CELERY_BULK_QUEUE:-congress-bulk}
 
   frontend:
@@ -105,6 +111,7 @@ services:
     restart: unless-stopped
     cpus: 1
     mem_limit: 256m
+    mem_reservation: 192m
     command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173", "--strictPort"]
     ports:
       - "127.0.0.1:5173:5173"

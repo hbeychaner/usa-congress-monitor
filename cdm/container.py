@@ -33,8 +33,10 @@ from cdm.backend.services.vote_breakdown_service import VoteBreakdownService
 from cdm.backend.services.vote_service import VoteService
 from cdm.config import AppConfig
 from cdm.config.bill_lists import BillListPolicy
+from cdm.config.sources import SourceCatalog
 from cdm.graph.store import GraphStore
 from cdm.jobs.analytics import AnalyticsJobs
+from cdm.jobs.freshness import SourceFreshnessService
 from cdm.jobs.store import JobStore
 from cdm.store.bill_merge import BillMerger
 from cdm.store.bill_repair import BillListRepair
@@ -205,6 +207,12 @@ class Container:
     @cached_property
     def admin_service(self) -> AdminService:
         return AdminService(self.elastic_client, self.config, self.jobs_engine)
+
+    @cached_property
+    def source_freshness_service(self) -> SourceFreshnessService:
+        return SourceFreshnessService(
+            self.job_store, SourceCatalog(), self.config.scheduler.catalog
+        )
 
     @cached_property
     def graph_service(self) -> GraphService:

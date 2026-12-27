@@ -13,9 +13,10 @@ from cdm.jobs.analytics import (
     PerspectiveRequest,
     TopicRequest,
 )
-from cdm.jobs.store import JobKind, JobStatus, JobStore
+from cdm.jobs.store import JobKind, JobSlotsBusy, JobStatus, JobStore
 from cdm.perspectives.job import PerspectiveBuildJob
 from cdm.topics.training import TopicTrainingJob
+from cdm.workers.dispatch import JobDispatcher
 from cdm.workers.results import JobResult, SkippedClaim
 
 
@@ -36,7 +37,11 @@ class AnalyticsJobRunner:
             PerspectiveBuildJob,
         ],
         cleanup: Callable[[str], None],
+        dispatcher: JobDispatcher,
+        defer_seconds: int,
     ) -> None:
+        self._dispatcher = dispatcher
+        self._defer_seconds = defer_seconds
         self._store = store
         self._training = training
         self._graph = graph
@@ -44,10 +49,16 @@ class AnalyticsJobRunner:
         self._cleanup = cleanup
 
     def run(self, job_id: str) -> JobResult:
-        row = self._store.mark_running(
-            job_id, update_windows=False, max_active=1,
-            exclusive_kinds=JobKind.analytics(),
-        )
+        try:
+            row = self._store.mark_running(
+                job_id, update_windows=False, max_active=1,
+                exclusive_kinds=JobKind.analytics(),
+            )
+        except JobSlotsBusy:
+            # The previous build's cleanup runs on another worker; start after it.
+            kind = self._store.get(job_id)["kind"]
+            self._dispatcher.dispatch(kind, job_id, countdown=self._defer_seconds)
+            return JobResult(job_id=job_id, deferred=True)
         if row is None:
             return SkippedClaim(self._store).result(job_id)
         request = TypeAdapter(AnalysisRequest).validate_python(row["payload"])
@@ -75,11 +86,7 @@ class AnalyticsJobRunner:
         else:
             self._perspectives(request, report).run(request)
         report(AnalysisProgress(progress=1.0))
-        preview = (
-            isinstance(request, TopicRequest) and request.options.preview
-            or isinstance(request, PerspectiveRequest) and request.dry_run
-        )
-        if not preview:
+        if not request.preview:
             self._cleanup(job_id)
         completed = self._store.mark_succeeded(job_id)
         return JobResult(job_id=job_id, status=completed["status"])

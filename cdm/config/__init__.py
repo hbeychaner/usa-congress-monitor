@@ -16,6 +16,8 @@ from cdm.config.app_config import (
     PerspectiveConfig,
     QueueConfig,
     RedisConfig,
+    SchedulerConfig,
+    VoteviewConfig,
     get_config,
 )
 
@@ -35,5 +37,7 @@ __all__ = [
     "PerspectiveConfig",
     "QueueConfig",
     "RedisConfig",
+    "SchedulerConfig",
+    "VoteviewConfig",
     "get_config",
 ]

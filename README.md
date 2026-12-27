@@ -40,9 +40,9 @@ make local
 `make local` is the one command that starts everything. It creates your local
 `.env` file, starts the infrastructure (Elasticsearch, Redis, and RabbitMQ),
 creates the local Elasticsearch API key if none exists, verifies that your native
-Ollama server and label model are reachable, and starts the web app, API, ingest
-worker and daily bill-refresh scheduler. If you plan to collect data from
-Congress.gov, add your `CONGRESS_API_KEY` to `.env` before the first run, or add
+Ollama server and label model are reachable, and starts the web app, API, workers and
+the scheduler for every refresh. Committees, members, nominations, amendments and
+several other sources come from Congress.gov, so add your `CONGRESS_API_KEY` to `.env` before the first run, or add
 it and run `make local` again. `make up` is an alias. Use `make infra` to start
 only the infrastructure. The durable job ledger volume is mounted automatically. See the
 [SQLite operating boundary](documentation/OPERATIONS_RUNBOOK.md#live-sqlite-operating-boundary)
@@ -75,9 +75,9 @@ All backend endpoints live under `/api/v1`.
 
 A fresh installation starts with an empty search index—starting the app does
 not automatically download historical data or train machine-learning models. By
-default, `make local` runs the web UI, the FastAPI backend, one lightweight
-ingest/indexing/maintenance worker and the scheduler that refreshes the current
-Congress's bills from GovInfo bulk files once a day.
+default, `make local` runs the web UI, the FastAPI backend, one
+ingest/indexing/maintenance worker, one analytics worker and the scheduler that keeps
+the current Congress up to date.
 
 When you are ready to load legislative records:
 1. Follow the [ingestion guide](documentation/guides/ingestion.md) and prefer
@@ -87,8 +87,8 @@ When you are ready to load legislative records:
    Recurring ZIP refreshes index only the bills that changed since the last one,
    and bills supplied by both sources keep one combined entry per fact.
 2. Review the [worker profiles and capacity requirements](documentation/guides/configuration-and-deployment.md#managed-stack-compose)
-   before running the optional `acquisition` or `analytics` workers, which
-   `make local` does not start.
+   before running the optional `acquisition` workers, which `make local` does not
+   start.
 
 > **Notes on legislative data:**
 > - Bill pages show how much detail has been fetched (`complete`, `partial`, or
@@ -114,9 +114,12 @@ make down                                 # Stop containers while preserving dat
 make local                                # Start everything (alias: make up)
 ```
 
-The stack always includes the daily bill refresh. It downloads GovInfo bulk ZIPs at
-10:00 UTC, indexes only the bills that changed, and makes no Congress.gov
-requests. The first refresh processes the whole current Congress and can take
+The stack refreshes everything on a schedule: bills from GovInfo and votes from
+Voteview every day, other records from Congress.gov every day or every week, and
+topics, the member graph and party perspectives every Sunday. The Admin page
+(`/admin/ingest`) shows the age of each source; the
+[refresh table](documentation/guides/ingestion.md#what-refreshes-when-and-from-where)
+lists what runs when. The first bill refresh processes the whole current Congress and can take
 several hours. For the few bills GovInfo does not publish, fetch them from
 Congress.gov while the stack is running:
 

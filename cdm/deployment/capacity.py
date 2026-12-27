@@ -21,15 +21,26 @@ class ResourceLimits(BaseModel):
 
 class Resources(BaseModel):
     limits: ResourceLimits = Field(default_factory=ResourceLimits)
+    reservations: ResourceLimits = Field(default_factory=ResourceLimits)
 
 
 class Deployment(BaseModel):
     resources: Resources = Field(default_factory=Resources)
 
 
+class MemoryDemand(BaseModel):
+    normal: int = Field(gt=0)
+    peak: int = Field(gt=0)
+
+    @property
+    def burst(self) -> int:
+        return self.peak - self.normal
+
+
 class ComposeService(BaseModel):
     profiles: list[str] = Field(default_factory=list)
     mem_limit: int | None = Field(default=None, gt=0)
+    mem_reservation: int | None = Field(default=None, gt=0)
     deploy: Deployment = Field(default_factory=Deployment)
 
     @property
@@ -40,6 +51,15 @@ class ComposeService(BaseModel):
             if limit is not None
         ]
         return min(limits) if limits else None
+
+    @property
+    def demand(self) -> MemoryDemand | None:
+        """Normal and peak use; without a reservation the peak is assumed normal."""
+        peak = self.memory_limit
+        if peak is None:
+            return None
+        normal = self.mem_reservation or self.deploy.resources.reservations.memory
+        return MemoryDemand(normal=min(normal or peak, peak), peak=peak)
 
 
 class ComposeTopology(BaseModel):
@@ -73,7 +93,8 @@ class RunningContainer(BaseModel):
 class CapacityReport(BaseModel):
     profiles: list[str]
     docker_memory_bytes: int
-    requested_memory_bytes: int
+    normal_memory_bytes: int
+    largest_burst_bytes: int
     additional_running_memory_bytes: int
     reserve_bytes: int
     free_disk_bytes: int
@@ -89,12 +110,14 @@ class CapacityReport(BaseModel):
             f"Unknown Compose profile: {name}" for name in self.unknown_profiles
         )
         if (
-            self.requested_memory_bytes
+            self.normal_memory_bytes
+            + self.largest_burst_bytes
             + self.additional_running_memory_bytes
             + self.reserve_bytes
             > self.docker_memory_bytes
         ):
-            blockers.append("Combined memory limits plus reserve exceed Docker memory")
+            blockers.append("Normal memory use plus the largest single peak and the reserve "
+                "exceed Docker memory")
         if self.free_disk_bytes < self.minimum_free_disk_bytes:
             blockers.append("Host disk free space is below the safety reserve")
         return blockers
@@ -117,7 +140,7 @@ class CapacityAssessment:
         profiles: list[str],
         free_disk_bytes: int,
     ) -> CapacityReport:
-        selected: dict[tuple[str, ServiceName], int] = {}
+        selected: dict[tuple[str, ServiceName], MemoryDemand] = {}
         unbounded: list[str] = []
         known_profiles: set[str] = set()
         for topology in topologies:
@@ -127,27 +150,30 @@ class CapacityAssessment:
                     "*" in profiles or set(service.profiles).intersection(profiles)
                 ):
                     continue
-                limit = service.memory_limit
-                if limit is None:
+                demand = service.demand
+                if demand is None:
                     unbounded.append(f"{topology.name}/{name}")
                 else:
-                    selected[(topology.name, name)] = limit
+                    selected[(topology.name, name)] = demand
         additional = 0
         for container in running:
             labels = container.config.labels
-            requested = (
-                selected.get((labels.project, ServiceName(labels.service)), 0)
+            planned = (
+                selected.get((labels.project, ServiceName(labels.service)))
                 if labels.project is not None and labels.service is not None
-                else 0
+                else None
             )
             if not container.host.memory:
                 unbounded.append(container.name)
             else:
-                additional += max(0, container.host.memory - requested)
+                additional += max(0, container.host.memory - (planned.peak if planned else 0))
         return CapacityReport(
             profiles=profiles,
             docker_memory_bytes=docker.memory_bytes,
-            requested_memory_bytes=sum(selected.values()),
+            normal_memory_bytes=sum(demand.normal for demand in selected.values()),
+            largest_burst_bytes=max(
+                (demand.burst for demand in selected.values()), default=0
+            ),
             additional_running_memory_bytes=additional,
             reserve_bytes=self._policy.docker_reserve_bytes,
             free_disk_bytes=free_disk_bytes,

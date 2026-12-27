@@ -74,7 +74,7 @@ Generated from declarations; see the catalogue scope in the index.
 
 [Source](../../../scripts/ingest_votes.py)
 
-- function: [`main() -> None`](../../../scripts/ingest_votes.py#L30)
+- function: [`main() -> None`](../../../scripts/ingest_votes.py#L28)
 
 ## scripts/preview_analytics_retirement.py
 

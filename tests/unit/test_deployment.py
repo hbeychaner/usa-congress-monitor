@@ -292,6 +292,10 @@ class TestJobRouting:
                 TaskName.RUN_RECONCILIATION,
                 queues.celery_index_queue,
             ),
+            JobKind.VOTE_REFRESH: (
+                TaskName.RUN_VOTE_REFRESH,
+                queues.celery_maintenance_queue,
+            ),
             JobKind.TOPIC_TRAINING: (
                 TaskName.RUN_ANALYTICS,
                 queues.celery_analytics_queue,
@@ -376,7 +380,7 @@ class TestComposeOperations:
         assert "--concurrency=1" in worker.command
         assert worker.mem_limit is not None
         assert (
-            "override STACK_PROFILES := operations,scheduler"
+            "override STACK_PROFILES := operations,analytics,scheduler"
             in (self.root / "Makefile").read_text()
         )
 
@@ -385,8 +389,8 @@ class TestComposeOperations:
             (self.root / "docker-compose.fullstack.yml").read_text()
         )["services"]
         beat = compose["beat"]
-        assert beat["environment"]["CELERY_BILL_REFRESH_ONLY"] == "true"
-        assert beat["mem_limit"] == "96m"
+        assert "cdm.workers.beat:beat_app" in beat["command"]
+        assert beat["mem_limit"] == "128m"
         # No ingest worker runs here, so repairs must reach the operations worker.
         dispatch = compose["worker-operations"]["environment"]
         assert "congress-maintenance" in dispatch["CELERY_INGEST_DISPATCH_QUEUE"]

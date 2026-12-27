@@ -29,7 +29,7 @@ services:
           memory: 4g
         reservations:
           cpus: '1.0'
-          memory: 2g
+          memory: 2816m
     ulimits:
       memlock:
         soft: -1
@@ -104,6 +104,7 @@ services:
     restart: unless-stopped
     cpus: 1
     mem_limit: 384m
+    mem_reservation: 128m
     image: rabbitmq:3-management
     container_name: ${RABBITMQ_CONTAINER_NAME}
     # RabbitMQ keys its data dir by node name; a random container hostname orphans queued messages.
@@ -128,6 +129,7 @@ services:
     restart: unless-stopped
     cpus: 1
     mem_limit: ${REDIS_MEMORY:-1280m}
+    mem_reservation: 640m
     image: redis:7-alpine
     container_name: redis-local
     ports:

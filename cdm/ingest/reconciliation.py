@@ -31,8 +31,8 @@ from cdm.ingest.source_contract import (
 from cdm.store.indexer import to_document
 from cdm.store.mapping_validation import validate_document
 from cdm.store.opensearch import bulk_upsert
+from cdm.utils.congress_calendar import CongressCalendar
 from cdm.utils.json_types import JsonObject
-from cdm.workers.planners import congress_for_year
 
 
 class ReconciliationDiagnostic(BaseModel):
@@ -428,7 +428,9 @@ def replay_govinfo_archives(
     max_records: int | None = None,
 ) -> JsonObject:
     """Reconcile every package archive below *archive_root* into staging."""
-    history = FullIngestConfig(last_congress=congress_for_year(datetime.now(UTC).year))
+    history = FullIngestConfig(
+        last_congress=CongressCalendar.current(datetime.now(UTC).date())
+    )
     if max_records is not None and (max_records < 1 or not preview):
         raise ValueError(
             "A positive record limit is permitted only for read-only preview"

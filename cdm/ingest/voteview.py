@@ -12,6 +12,7 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 from enum import StrEnum
+from http import HTTPStatus
 from pathlib import Path
 from typing import ClassVar
 
@@ -26,6 +27,7 @@ from pydantic import (
 )
 
 from cdm.store.opensearch import bulk_upsert
+from cdm.utils.congress_calendar import CongressCalendar
 from cdm.utils.json_types import JsonObject
 
 FIRST_CONGRESS = 113
@@ -84,10 +86,6 @@ class Party(StrEnum):
 
 _PARTY_BY_CODE: dict[int, Party] = {100: Party.DEMOCRAT, 200: Party.REPUBLICAN}
 _MAJOR_PARTIES = (Party.DEMOCRAT, Party.REPUBLICAN)
-
-
-def current_congress(year: int) -> int:
-    return (year - 1787) // 2
 
 
 class CsvRow(BaseModel):
@@ -378,16 +376,32 @@ class VoteIngestor:
         self.client = client
         self.voteview = voteview
 
-    def ingest_congress(self, congress: int, *, refresh: bool = False) -> int:
+    def _fetch(
+        self, congress: int, chamber: Chamber, *, refresh: bool
+    ) -> dict[CsvKind, Path]:
+        return {
+            kind: self.voteview.fetch(
+                CsvFile(kind=kind, chamber=chamber, congress=congress), refresh=refresh
+            )
+            for kind in CsvKind
+        }
+
+    def ingest_congress(
+        self, congress: int, *, refresh: bool = False, allow_unpublished: bool = False
+    ) -> int:
+        """Index both chambers; optionally skip one whose files do not exist yet."""
         total = 0
         for chamber in Chamber:
-            paths = {
-                kind: self.voteview.fetch(
-                    CsvFile(kind=kind, chamber=chamber, congress=congress),
-                    refresh=refresh,
+            try:
+                paths = self._fetch(congress, chamber, refresh=refresh)
+            except requests.HTTPError as exc:
+                missing = (
+                    exc.response is not None
+                    and exc.response.status_code == HTTPStatus.NOT_FOUND
                 )
-                for kind in CsvKind
-            }
+                if not (missing and allow_unpublished):
+                    raise
+                continue
             builder = RollCallBuilder(
                 paths[CsvKind.MEMBERS], paths[CsvKind.ROLLCALLS], paths[CsvKind.VOTES]
             )
@@ -403,7 +417,7 @@ class VoteIngestor:
     def ingest_range(
         self, congresses: range | list[int], *, refresh: bool = False
     ) -> dict[int, int]:
-        current = current_congress(dt.datetime.now(dt.UTC).year)
+        current = CongressCalendar.current(dt.datetime.now(dt.UTC).date())
         return {
             congress: self.ingest_congress(
                 congress,

@@ -15,10 +15,10 @@ from cdm.config.app_config import GovInfoConfig, LedgerConfig, QueueConfig
 from cdm.ingest.govinfo import GovInfoDiscovery
 from cdm.jobs.payloads import GovInfoPackagePayload, IngestMode
 from cdm.jobs.store import JobKind, JobRow, JobStatus, JobStore, PrunedJob
-from cdm.utils.archive_sweeper import OrphanArchiveSweeper
+from cdm.utils.archive_sweeper import OrphanArchiveSweeper, SweepReport
+from cdm.utils.congress_calendar import CongressCalendar
 from cdm.workers.dispatch import JobDispatcher, JobSubmitter
 from cdm.workers.failures import FailureClassifier
-from cdm.workers.planners import congress_for_year
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +96,7 @@ class JobRecoveryService:
         JobKind.MEMBER_GRAPH.value,
         JobKind.PERSPECTIVES.value,
         JobKind.ANALYTICS_CLEANUP.value,
+        JobKind.VOTE_REFRESH.value,
     )
     # Index jobs are re-sent only when the broker queue is nearly empty,
     # topping it up to the high watermark.
@@ -160,9 +161,13 @@ class JobRecoveryService:
         """Leave API backfills alone when they would occupy the shared local worker."""
         if job["kind"] != JobKind.INGEST:
             return True
+        # Later scheduled runs cover the same records, so an endless retry gains nothing.
+        if job["attempts"] >= self._queues.celery_retry_max_transient:
+            return False
         if not self._queues.celery_ingest_dispatch_queue:
             return True
-        return job["payload"].get("mode") == IngestMode.BILL_REPAIR
+        # Only historical backfills carry no mode.
+        return job["payload"].get("mode") in set(IngestMode)
 
     def _cancel_superseded(self, candidates: list[JobRow]) -> list[str]:
         """Close old daily API bill refreshes that the GovInfo refresh replaced."""
@@ -281,7 +286,10 @@ class RetentionResult(BaseModel):
 
 
 class RetentionService:
-    """Prunes old terminal jobs and their Redis streams and archive directories.
+    """Prunes old terminal jobs and their Redis streams.
+
+    Archives hold the downloaded source records, so they are deleted only when
+    ``retention_delete_archives`` asks for it.
 
     Coverage history (``ingest_windows``) is preserved so gap scheduling and
     future historical backfills still see what was ingested. Jobs whose
@@ -323,11 +331,14 @@ class RetentionService:
         protected = self._protected_job_ids()
         pruned = store.prune_terminal_jobs(older_than=cutoff, exclude_ids=protected)
         streams_deleted = self._delete_streams(protected, {job["id"] for job in pruned})
-        archives_deleted = self._delete_archives(pruned)
-        # Directories left behind by jobs pruned before archive cleanup covered them.
-        orphan_sweep = OrphanArchiveSweeper(
-            self._govinfo.govinfo_archive_root, f"{JobKind.GOVINFO_BULK.value}:"
-        ).sweep(store.all_ids())
+        archives_deleted = 0
+        orphan_sweep = SweepReport()
+        if self._ledger.retention_delete_archives:
+            archives_deleted = self._delete_archives(pruned)
+            # Directories of jobs pruned before archive cleanup covered them.
+            orphan_sweep = OrphanArchiveSweeper(
+                self._govinfo.govinfo_archive_root, f"{JobKind.GOVINFO_BULK.value}:"
+            ).sweep(store.all_ids())
         vacuumed = store.vacuum() if pruned else False
         store.checkpoint_wal()
         return RetentionResult(
@@ -417,7 +428,7 @@ class RetentionService:
 
 
 class GovInfoRefreshScheduler:
-    """Queues one revalidation job per day for each current-Congress GovInfo ZIP."""
+    """Queues one revalidation job per day for each GovInfo ZIP still being updated."""
 
     OUTDIR = "data/full_history/govinfo"
 
@@ -429,11 +440,16 @@ class GovInfoRefreshScheduler:
         self._submitter = submitter
         self._discovery = discovery
 
-    def run(self, now: datetime) -> tuple[int, list[str]]:
-        congress = congress_for_year(now.year)
+    def run(self, now: datetime) -> tuple[list[int], list[str]]:
+        today = now.date()
+        congresses = CongressCalendar.refreshed(today)
         queued: list[str] = []
-        for package in self._discovery.list_congress_packages(
-            congress, prefer_zip=True
+        for package in (
+            package
+            for congress in congresses
+            for package in self._discovery.list_congress_packages(
+                congress, prefer_zip=True
+            )
         ):
             payload = GovInfoPackagePayload(
                 collection=package.collection,
@@ -446,11 +462,14 @@ class GovInfoRefreshScheduler:
                 outdir=self.OUTDIR,
                 target_index=None,
                 replace=False,
-                refresh_date=now.date(),
+                refresh_date=today,
+                may_be_unpublished=CongressCalendar.may_be_unpublished(
+                    package.congress, package.session or 1, today
+                ),
             ).to_json()
             if self._submitter.exists(JobKind.GOVINFO_BULK.value, payload):
                 continue
             queued.append(
                 self._submitter.submit(JobKind.GOVINFO_BULK.value, payload)["id"]
             )
-        return congress, queued
+        return congresses, queued

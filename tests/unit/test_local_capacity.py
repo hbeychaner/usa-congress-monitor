@@ -1,8 +1,10 @@
+import re
 from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-from pydantic import TypeAdapter
+import yaml
+from pydantic import ByteSize, TypeAdapter
 
 from cdm.config.local_capacity import LocalCapacityPolicy
 from cdm.deployment.capacity import (
@@ -50,7 +52,7 @@ class TestLocalCapacity:
         )
 
     @pytest.mark.parametrize(
-        ("profiles", "admitted", "requested"),
+        ("profiles", "admitted", "normal"),
         [
             (["operations"], True, 50),
             (["analytics"], False, 110),
@@ -62,7 +64,7 @@ class TestLocalCapacity:
         ],
     )
     def test_selected_topology(
-        self, profiles: list[str], admitted: bool, requested: int
+        self, profiles: list[str], admitted: bool, normal: int
     ) -> None:
         report = CapacityAssessment(self.policy).assess(
             [self.topology()],
@@ -72,7 +74,7 @@ class TestLocalCapacity:
             20,
         )
         assert report.admitted is admitted
-        assert report.requested_memory_bytes == requested
+        assert report.normal_memory_bytes == normal
         assert bool(report.blockers) is not admitted
         assert report.model_dump(mode="json")["admitted"] is admitted
 
@@ -143,8 +145,68 @@ class TestLocalCapacity:
             ["operations"],
             20,
         )
-        assert report.requested_memory_bytes == 100
+        assert report.normal_memory_bytes == 100
         assert not report.admitted
+
+    @pytest.mark.parametrize(("memory", "admitted"), [(89, False), (90, True)])
+    def test_only_the_largest_peak_is_added_to_normal_use(
+        self, memory: int, admitted: bool
+    ) -> None:
+        topology = ComposeTopology.model_validate(
+            {
+                "name": "application",
+                "services": {
+                    "search": {
+                        "deploy": {
+                            "resources": {
+                                "limits": {"memory": 40},
+                                "reservations": {"memory": 25},
+                            }
+                        }
+                    },
+                    "analytics": {"mem_limit": 50, "mem_reservation": 15},
+                    "api": {"mem_limit": 5},
+                },
+            }
+        )
+        report = CapacityAssessment(self.policy).assess(
+            [topology], [], DockerInfo.model_validate({"MemTotal": memory}), [], 20
+        )
+        assert (report.normal_memory_bytes, report.largest_burst_bytes) == (45, 35)
+        assert report.admitted is admitted
+
+    def test_the_managed_stack_fits_a_default_docker_desktop_machine(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        makefile = (root / "Makefile").read_text()
+        profiles = re.search(r"STACK_PROFILES := (\S+)", makefile)
+        assert profiles
+        size = TypeAdapter(ByteSize)
+
+        def topology(path: Path) -> ComposeTopology:
+            text = re.sub(r"\$\{[A-Z_]+:-([^}]+)\}", r"\1", path.read_text())
+            services = yaml.safe_load(text)["services"]
+            for service in services.values():
+                for bound in ("mem_limit", "mem_reservation"):
+                    if bound in service:
+                        service[bound] = int(size.validate_python(service[bound] + "ib"))
+                for value in service.get("deploy", {}).get("resources", {}).values():
+                    value["memory"] = int(size.validate_python(value["memory"] + "ib"))
+            return ComposeTopology.model_validate(
+                {"name": path.parent.name, "services": services}
+            )
+
+        report = CapacityAssessment(LocalCapacityPolicy()).assess(
+            [
+                topology(root / "docker-compose.fullstack.yml"),
+                topology(root / "elastic-start-local/docker-compose.yml"),
+            ],
+            [],
+            # What Docker Desktop reports on a 16 GB Mac.
+            DockerInfo.model_validate({"MemTotal": 8_319_705_088}),
+            profiles.group(1).split(","),
+            LocalCapacityPolicy().minimum_free_disk_bytes,
+        )
+        assert report.blockers == []
 
     def test_compose_limits_use_the_tighter_bound(self) -> None:
         service = ComposeService.model_validate(

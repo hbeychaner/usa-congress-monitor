@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import Field, JsonValue
 
+from cdm.config.sources import DataSourceName, SourceOrigin
 from cdm.contracts.analysis import AnalysisResponse, AnalysisState, AnalysisStatus
 from cdm.contracts.base import ResponseModel
 from cdm.contracts.hydration import HydrationAssessment
@@ -569,6 +570,34 @@ class SystemStatusResponse(ResponseModel):
     indices: list[IndexStatus] = Field(default_factory=list)
     jobs: dict[str, JobStatusCounts] = Field(default_factory=dict)
     generated_at: str | None = None
+
+
+class FreshnessState(StrEnum):
+    CURRENT = "current"
+    OVERDUE = "overdue"
+    NEVER = "never"
+    DISABLED = "disabled"
+
+
+class SourceFreshness(ResponseModel):
+    name: DataSourceName
+    title: str
+    origin: SourceOrigin
+    timing: str = Field(description="When the refresh runs, in words.")
+    last_success_at: str | None = Field(
+        default=None, description="Completion time of the last fully successful refresh."
+    )
+    age_hours: float | None = None
+    overdue_after_hours: float
+    state: FreshnessState
+    last_run_failed: bool = Field(
+        default=False, description="Whether the most recent refresh failed."
+    )
+
+
+class SourceFreshnessResponse(ResponseModel):
+    generated_at: str
+    sources: list[SourceFreshness]
 
 
 class SimilarMember(ResponseModel):

@@ -594,6 +594,8 @@ uv run python scripts/build_perspectives.py --congress 119 --top-topics 5 --dry-
 ```
 
 The perspective CLI defaults to Congress 119 and the top five topics.
+The scheduler rebuilds topics, the member graph and all perspectives every Sunday; see
+the [refresh table](ingestion.md#what-refreshes-when-and-from-where).
 API and CLI submissions use typed durable analytics requests rather than
 independent subprocess launchers.
 Topic training `--dry-run` and every `--max-docs` run skip model saving,
