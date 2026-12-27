@@ -182,10 +182,11 @@ No declarations in this module.
 - field: [`ListRule.key: tuple[KeyPart, ...]`](../../../cdm/config/bill_lists.py#L28)
 - field: [`ListRule.aliases: dict[str, str]`](../../../cdm/config/bill_lists.py#L29)
 - field: [`ListRule.removable: bool`](../../../cdm/config/bill_lists.py#L31)
-- field: [`ListRule.repeat_marker: str \| None`](../../../cdm/config/bill_lists.py#L33)
-- field: [`ListRule.accumulated: dict[str, str]`](../../../cdm/config/bill_lists.py#L35)
-- class: [`BillListPolicy(BaseModel)`](../../../cdm/config/bill_lists.py#L38)
-- field: [`BillListPolicy.rules: dict[FieldName, ListRule]`](../../../cdm/config/bill_lists.py#L43)
+- field: [`ListRule.kept_when_newer: bool`](../../../cdm/config/bill_lists.py#L33)
+- field: [`ListRule.repeat_marker: str \| None`](../../../cdm/config/bill_lists.py#L35)
+- field: [`ListRule.accumulated: dict[str, str]`](../../../cdm/config/bill_lists.py#L37)
+- class: [`BillListPolicy(BaseModel)`](../../../cdm/config/bill_lists.py#L40)
+- field: [`BillListPolicy.rules: dict[FieldName, ListRule]`](../../../cdm/config/bill_lists.py#L45)
 
 ## cdm/config/create_only.py
 

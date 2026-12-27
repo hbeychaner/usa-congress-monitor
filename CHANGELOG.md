@@ -31,6 +31,10 @@
 
 ### Fixed
 
+- Keep related-bill links and the update date of a bill that is newer than its
+  GovInfo file. Files of past Congresses lag behind Congress.gov, and reading one
+  removed links to later reintroductions (#21).
+
 - Let the ingest command scripts (`repair_bills.py`, `queue_govinfo_bulk.py`,
   `submit_ingest.py`, `queue_full_ingest.py`, `reconcile_govinfo_bulk.py`) run
   in the operations image, which has no analytics libraries (#21).

@@ -632,7 +632,8 @@ uv run python scripts/repair_bill_lists.py --restore data/bill-lists-before.json
 - The backup holds only the replaced fields. Take an index backup first when a
   full rollback is needed.
 - The repair does not remove outdated entries. Those go when a current
-  BILLSTATUS file is processed.
+  BILLSTATUS file is processed. A file older than the stored bill never removes
+  related-bill links or moves its update date back.
 
 ## Controlled pipeline acceptance
 
