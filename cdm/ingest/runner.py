@@ -24,7 +24,7 @@ from sqlalchemy.exc import SQLAlchemyError
 # Ensure known specs are registered (importing the package imports submodules)
 import cdm.data_collection.specs  # noqa: F401
 from cdm.config import get_config
-from cdm.contracts.hydration import HydrationAssessment
+from cdm.contracts.hydration import FullTextDownloadError, HydrationAssessment
 from cdm.data_collection.client import get_client
 from cdm.data_collection.endpoint_registry import get_spec
 from cdm.data_collection.id_utils import CanonicalIdBuilder, UrlIdParser
@@ -34,6 +34,7 @@ from cdm.data_collection.utils import PaginationResolver
 from cdm.ingest.archive import SQLiteListCache
 from cdm.ingest.stale_bills import ItemFilter
 from cdm.jobs.store import CoverageStage
+from cdm.models.bills import Bill
 from cdm.utils.logger import get_logger
 from cdm.utils.rate_limiter import TokenBucket
 
@@ -199,6 +200,7 @@ class IngestRunner:
     fetch_items: bool = False
     force_item_fetch: bool = False
     fetch_bill_text: bool = True
+    bill_text_optional: bool = False
     max_items: int | None = None
     max_pages: int | None = None
     list_page_size: int = 250
@@ -364,10 +366,19 @@ class IngestRunner:
         if self.resource is Resource.BILL:
             hydrate_details = getattr(item, "add_bill_details", None)
             if callable(hydrate_details):
-                if self.fetch_bill_text:
+                if self.fetch_bill_text and not self.bill_text_optional:
                     hydrate_details(client)
                 else:
                     hydrate_details(client, fetch_full_text=False)
+                if (
+                    self.fetch_bill_text
+                    and self.bill_text_optional
+                    and isinstance(item, Bill)
+                ):
+                    try:
+                        item.full_text = item.add_full_text(client)
+                    except (FullTextDownloadError, ValueError) as exc:
+                        logger.warning("Saving %s without its text: %s", item.id, exc)
         item_data = item.model_dump(mode="json", exclude_none=True)
         if self.resource is Resource.BILL:
             assessment = HydrationAssessment.from_record(item_data)

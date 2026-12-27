@@ -2,7 +2,42 @@
 
 ## Unreleased
 
+### Changed
+
+- Refresh bills from GovInfo bulk ZIPs by default. The scheduler that
+  `make local` starts ran a daily per-bill Congress.gov refresh, which had hidden
+  the existing GovInfo schedule since `CELERY_BILL_REFRESH_ONLY` was introduced.
+  It now selects its entries from the full schedule: the GovInfo refresh at 10:00
+  UTC, recovery of interrupted jobs, and release of finished Redis streams. The
+  operations worker reads the bulk queue as well. Daily and coverage-gap
+  Congress.gov jobs no longer request bills in any deployment (#21).
+
+- Index ZIPs in parts of at most 500 bills (`GOVINFO_INDEX_BATCH_RECORDS`), each
+  with its own stream, archive and index job. Memory no longer grows with the ZIP,
+  and an interrupted refresh repeats only its unfinished parts. Index jobs larger
+  than `INDEX_SHARED_RECORDS_MAX` run alone, so one task cannot collect hours of
+  work (#21).
+
+### Added
+
+- Add `make repair-bills CONGRESS=119 [BILLS="hr1 s2"]` to fetch bills from
+  Congress.gov when the GovInfo files lack them. Bill details are saved even when
+  the text download fails, and a named bill that could not be saved fails the job
+  (#21).
+
+- Add `--refresh` to `scripts/queue_govinfo_bulk.py` to reprocess an earlier
+  Congress in the same way as the daily refresh (#21).
+
 ### Fixed
+
+- Keep the action type, code, time, source system, committees and roll-call
+  references, title codes and dates, by-request sponsorship and related-bill latest
+  action that BILLSTATUS files publish. The new parser version makes the next
+  refresh reprocess every bill once (#21).
+
+- Recover jobs left "running" by a stopped local stack, and close interrupted
+  daily API refreshes instead of repeating them. The local stack never restarts
+  other failed Congress.gov backfills on its shared worker (#21).
 
 - Stop bill updates from storing the same list entry twice. Entries are now
   matched by identity across the Congress.gov API and GovInfo files, combined

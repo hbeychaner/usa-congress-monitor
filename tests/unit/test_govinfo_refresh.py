@@ -13,7 +13,7 @@ import pytest
 import requests
 from redis import Redis
 
-from cdm.config.app_config import RedisConfig
+from cdm.config.app_config import GovInfoConfig, LedgerConfig, RedisConfig
 from cdm.ingest.archive import SQLiteRecordArchive
 from cdm.ingest.govinfo import (
     GovInfoDiscovery,
@@ -28,7 +28,7 @@ from cdm.utils.json_types import JsonObject
 from cdm.utils.rate_limiter import TokenBucket
 from cdm.workers.dispatch import JobDispatcher, JobSubmitter
 from cdm.workers.govinfo_runner import GovInfoCollectionSpec, GovInfoPackageRunner
-from cdm.workers.maintenance import GovInfoRefreshScheduler
+from cdm.workers.maintenance import GovInfoRefreshScheduler, RetentionService
 from cdm.workers.results import JobResult
 
 FIRST_DAY = datetime(2026, 12, 1, 5, tzinfo=UTC)
@@ -96,7 +96,9 @@ class OneZipDiscovery(GovInfoDiscovery):
 class RefreshHarness:
     """Real ledger, archive and downloader; fake broker, Redis and HTTP."""
 
-    def __init__(self, root: Path, upstream: Upstream) -> None:
+    def __init__(
+        self, root: Path, upstream: Upstream, *, batch_records: int = 500
+    ) -> None:
         self.root = root
         self.upstream = upstream
         self.store = JobStore(root / "jobs.sqlite3")
@@ -107,6 +109,7 @@ class RefreshHarness:
         self.runner = GovInfoPackageRunner(
             self.store, Mock(spec=Redis), self.submitter, self.dispatcher,
             RedisConfig(), upstream, Mock(spec=TokenBucket),
+            batch_records,
         )
 
     def schedule(self, day: int) -> list[str]:
@@ -121,9 +124,10 @@ class RefreshHarness:
 
     def titles(self, result: JobResult) -> list[str]:
         assert result.index_jobs
-        payload = IndexPayload.model_validate(
-            self.store.get(result.index_jobs[0])["payload"]
-        )
+        return self.job_titles(result.index_jobs[0])
+
+    def job_titles(self, index_job: str) -> list[str]:
+        payload = IndexPayload.model_validate(self.store.get(index_job)["payload"])
         assert payload.archive_root is not None
         archive = SQLiteRecordArchive(Path(payload.archive_root), 1, read_only=True)
         records = archive.records(payload.resource)
@@ -257,3 +261,89 @@ def test_missing_text_zip_does_not_fall_back_to_a_single_bill(tmp_path: Path) ->
         GovInfoDownloader(tmp_path, session=session).download(package)
 
     session.get.assert_called_once()
+
+
+class TestBoundedBatches:
+    @pytest.fixture
+    def batched(self, tmp_path: Path) -> RefreshHarness:
+        titles = {number: f"Bill {number}" for number in range(1, 6)}
+        return RefreshHarness(
+            tmp_path, Upstream(StatusZip.build(titles)), batch_records=2
+        )
+
+    def test_each_part_has_its_own_stream_archive_and_count(
+        self, batched: RefreshHarness
+    ) -> None:
+        result = batched.refresh(0)
+        assert result.index_jobs is not None
+        assert [batched.job_titles(job) for job in result.index_jobs] == [
+            ["Bill 1", "Bill 2"], ["Bill 3", "Bill 4"], ["Bill 5"],
+        ]
+        payloads = [
+            IndexPayload.model_validate(batched.store.get(job)["payload"])
+            for job in result.index_jobs
+        ]
+        assert [payload.part for payload in payloads] == [1, 2, 3]
+        assert len({payload.stream for payload in payloads}) == 3
+        # Retention finds the owning job from the stream name.
+        assert {
+            RetentionService.stream_source_job_id(payload.stream)
+            for payload in payloads
+        } == {result.job_id}
+
+    def test_interrupted_run_repeats_only_the_unfinished_parts(
+        self, batched: RefreshHarness, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        submit = batched.submitter.submit
+        failing = Mock(side_effect=[submit, ConnectionError("lost")])
+
+        def interrupted(*args: object, **kwargs: object) -> JobRow:
+            return failing()(*args, **kwargs)
+
+        (job_id,) = batched.schedule(0)
+        with monkeypatch.context() as patch:
+            patch.setattr(batched.submitter, "submit", interrupted)
+            with pytest.raises(ConnectionError):
+                batched.runner.run(job_id)
+        batched.store.mark_failed(job_id, "lost")
+        batched.store.requeue(job_id)
+        result = batched.runner.run(job_id)
+        assert result.index_jobs is not None
+        assert [batched.job_titles(job) for job in result.index_jobs] == [
+            ["Bill 3", "Bill 4"], ["Bill 5"],
+        ]
+        streams = [job["payload"]["stream"] for job in batched.index_jobs()]
+        assert len(streams) == len(set(streams)) == 3
+
+
+class TestStreamRelease:
+    def test_only_settled_and_unprotected_streams_are_deleted(
+        self, tmp_path: Path
+    ) -> None:
+        store = JobStore(tmp_path / "jobs.sqlite3")
+        for name in ("done", "indexing", "running"):
+            store.create(JobKind.GOVINFO_BULK.value, f"govinfo_bulk:{name}", {})
+            store.mark_running(f"govinfo_bulk:{name}")
+        store.mark_succeeded("govinfo_bulk:done")
+        store.mark_succeeded("govinfo_bulk:indexing")
+        streams = {
+            name: f"congress:ingest:govinfo_bulk:{name}:bill.1.1"
+            for name in ("done", "indexing", "running", "unknown")
+        }
+        store.create(
+            JobKind.INDEX.value, "index:1",
+            {"stream": streams["indexing"], "resource": "bill"},
+        )
+        redis_client = Mock(spec=Redis)
+        redis_client.scan_iter.return_value = [
+            name.encode() for name in streams.values()
+        ]
+        archive = tmp_path / "govinfo" / "govinfo_bulk:orphan"
+        archive.mkdir(parents=True)
+        service = RetentionService(
+            store, redis_client, LedgerConfig(),
+            GovInfoConfig(govinfo_archive_root=archive.parent), tmp_path,
+        )
+        assert service.release_streams() == 1
+        redis_client.delete.assert_called_once_with(streams["done"].encode())
+        assert archive.is_dir()

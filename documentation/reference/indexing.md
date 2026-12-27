@@ -365,7 +365,8 @@ groups from `0-0`, claims pending entries idle for at least 60 seconds via
 million entries); acknowledging does not delete stream entries.
 
 [`StreamIndexer`](../../cdm/store/batch_indexing.py) can share bulk requests
-across compatible jobs. It constructs and validates documents before buffering,
+across compatible jobs. Jobs above `INDEX_SHARED_RECORDS_MAX` records run alone, so
+that one task stays within its time limit. It constructs and validates documents before buffering,
 flushes inside the per-entry loop at the configured shared document threshold,
 and caps each Redis read to the remaining buffer capacity. The managed
 operations worker uses `INDEX_BATCH_DOCS=32`; the general typed default is

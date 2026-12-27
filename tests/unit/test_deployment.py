@@ -370,6 +370,7 @@ class TestComposeOperations:
         assert queues == {
             defaults.celery_index_queue,
             defaults.celery_maintenance_queue,
+            defaults.celery_bulk_queue,
         }
         worker = enabled[ServiceName("worker-operations")]
         assert "--concurrency=1" in worker.command
@@ -386,6 +387,9 @@ class TestComposeOperations:
         beat = compose["beat"]
         assert beat["environment"]["CELERY_BILL_REFRESH_ONLY"] == "true"
         assert beat["mem_limit"] == "96m"
+        # No ingest worker runs here, so repairs must reach the operations worker.
+        dispatch = compose["worker-operations"]["environment"]
+        assert "congress-maintenance" in dispatch["CELERY_INGEST_DISPATCH_QUEUE"]
         frontend = compose["frontend"]
         assert frontend["mem_limit"] == "256m"
         assert frontend["environment"]["GOMAXPROCS"] == "1"

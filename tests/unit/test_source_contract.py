@@ -93,7 +93,7 @@ class TestGovInfoSnapshotRetention:
         )
         store = Mock(spec=JobStore)
         store.mark_running.side_effect = [
-            {"payload": payload.to_json(), "attempts": attempt} for attempt in (1, 2, 3)
+            {"id": "govinfo_bulk:test", "payload": payload.to_json(), "attempts": attempt} for attempt in (1, 2, 3)
         ]
         submitter = Mock(spec=JobSubmitter)
         submitter.submit.return_value = {"id": "index:test"}
@@ -118,6 +118,7 @@ class TestGovInfoSnapshotRetention:
             RedisConfig(),
             Mock(spec=requests.Session),
             Mock(spec=TokenBucket),
+            batch_records=500,
         )
         roots: list[Path] = []
         records: list[JsonObject] = []
@@ -175,6 +176,7 @@ class TestGovInfoSnapshotRetention:
         )
         store = Mock(spec=JobStore)
         store.mark_running.return_value = {
+            "id": "govinfo_bulk:test",
             "payload": payload.to_json(),
             "attempts": 1,
         }
@@ -194,6 +196,7 @@ class TestGovInfoSnapshotRetention:
             RedisConfig(),
             Mock(spec=requests.Session),
             Mock(spec=TokenBucket),
+            batch_records=500,
         )
         runner.run("govinfo_bulk:zip-test")
         index = IndexPayload.model_validate(submitter.submit.call_args.args[1])

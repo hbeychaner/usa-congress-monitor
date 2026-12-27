@@ -44,7 +44,10 @@ class JobDispatcher:
                     JobKind.PERSPECTIVES,
                 )
             },
-            JobKind.INGEST: (TaskName.RUN_INGEST, queues.celery_ingest_queue),
+            JobKind.INGEST: (
+                TaskName.RUN_INGEST,
+                queues.celery_ingest_dispatch_queue or queues.celery_ingest_queue,
+            ),
             JobKind.INDEX: (TaskName.RUN_INDEX, queues.celery_index_queue),
             JobKind.GOVINFO_BULK: (
                 TaskName.RUN_GOVINFO_BULK,

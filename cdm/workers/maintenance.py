@@ -13,7 +13,7 @@ from redis import Redis
 
 from cdm.config.app_config import GovInfoConfig, LedgerConfig, QueueConfig
 from cdm.ingest.govinfo import GovInfoDiscovery
-from cdm.jobs.payloads import GovInfoPackagePayload
+from cdm.jobs.payloads import GovInfoPackagePayload, IngestMode
 from cdm.jobs.store import JobKind, JobRow, JobStatus, JobStore, PrunedJob
 from cdm.utils.archive_sweeper import OrphanArchiveSweeper
 from cdm.workers.dispatch import JobDispatcher, JobSubmitter
@@ -66,6 +66,7 @@ class ActiveJobProbe:
 
 class RecoveryResult(BaseModel):
     recovered: list[str]
+    superseded: list[str] | None = None
     skipped: str | None = None
 
 
@@ -84,6 +85,7 @@ class JobRecoveryService:
     # Redispatching an already-QUEUED job is a rare safety net for messages
     # lost to broker hiccups, not a routine driver of work.
     CRASH_CUTOFF = timedelta(minutes=15)
+    SUPERSEDED_REASON = "superseded by the daily GovInfo bulk refresh"
     ORPHAN_CUTOFF = timedelta(minutes=60)
     INGEST_ORPHAN_CUTOFF = timedelta(days=1)
     ORPHAN_BATCH_LIMIT = 25
@@ -139,9 +141,40 @@ class JobRecoveryService:
         if not lock.acquire():
             return RecoveryResult(recovered=[], skipped="already_running")
         try:
-            return RecoveryResult(recovered=self._requeue(self._candidates()))
+            candidates = self._candidates()
+            superseded = self._cancel_superseded(candidates)
+            return RecoveryResult(
+                recovered=self._requeue(
+                    [
+                        job
+                        for job in candidates
+                        if job["id"] not in superseded and self._may_resume(job)
+                    ]
+                ),
+                superseded=superseded or None,
+            )
         finally:
             lock.release()
+
+    def _may_resume(self, job: JobRow) -> bool:
+        """Leave API backfills alone when they would occupy the shared local worker."""
+        if job["kind"] != JobKind.INGEST:
+            return True
+        if not self._queues.celery_ingest_dispatch_queue:
+            return True
+        return job["payload"].get("mode") == IngestMode.BILL_REPAIR
+
+    def _cancel_superseded(self, candidates: list[JobRow]) -> list[str]:
+        """Close old daily API bill refreshes that the GovInfo refresh replaced."""
+        superseded: list[str] = []
+        for job in candidates:
+            if job["kind"] != JobKind.INGEST or job["id"] in superseded:
+                continue
+            refresh_stale = job["payload"].get("refresh_stale")
+            if refresh_stale and job["payload"].get("schedule_date"):
+                self._store.cancel(job["id"], self.SUPERSEDED_REASON)
+                superseded.append(job["id"])
+        return superseded
 
     def _candidates(self) -> list[JobRow]:
         now = datetime.now(UTC)
@@ -306,6 +339,21 @@ class RetentionService:
             vacuumed=vacuumed,
             protected=sorted(protected),
         )
+
+    def release_streams(self) -> int:
+        """Delete only the streams of settled jobs; ledger and archives stay."""
+        protected = self._protected_job_ids()
+        settled = self._store.ids_with_status(
+            (JobStatus.SUCCEEDED.value, JobStatus.CANCELLED.value)
+        )
+        deleted = 0
+        for key in self._redis.scan_iter(match=f"{self.STREAM_PREFIX}*", count=1000):
+            name = key.decode() if isinstance(key, bytes) else str(key)
+            source_id = self.stream_source_job_id(name)
+            if source_id in settled and source_id not in protected:
+                self._redis.delete(key)
+                deleted += 1
+        return deleted
 
     def _protected_job_ids(self) -> set[str]:
         protected: set[str] = set()

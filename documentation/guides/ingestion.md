@@ -269,44 +269,42 @@ Date parameters are sent only for catalog-supported resources.
 When congress is supplied, the runner selects congress-list variants where
 registered, including a dedicated bill list.
 
-The existing daily scheduler also submits a current-Congress bill pass without
-a date window, using `refresh_stale=True`. Discovery scans the current list;
-item hydration is limited to new bills, newer source versions and unhydrated
-skeletons. This catches updates older than the incremental two-day overlap.
-Each day's distinct job retains its fetched records and uses the existing
-shared API limiter, ledger, retry and indexing pipeline. Aware source timestamps
-are compared in full, including same-day changes; date-only timestamps retain
-day-level precision. Bill state includes law projections with canonical bill
-identities. Coverage-gap bill jobs explicitly enable item hydration.
+Bills are the exception to these date windows. The daily GovInfo refresh supplies
+them, so neither the daily incremental job nor coverage-gap jobs request bills from
+Congress.gov ([recurring ZIP refresh](#recurring-zip-refresh)).
 
-These are configured scheduler capabilities, not proof that acquisition is
-running or that every available detail/text endpoint succeeds. The controlled
-`operations` profile still excludes Beat and acquisition workers. The GovInfo
-package scheduler revalidates every bulk ZIP of the current Congress once per
-UTC day ([recurring ZIP refresh](#recurring-zip-refresh)); it does not perform
-recurring Congress API refresh.
+The Compose `scheduler` profile sets `CELERY_BILL_REFRESH_ONLY=true`. Beat then
+publishes only the entries named in `BILL_REFRESH_SCHEDULE`, taken from the full
+schedule: the GovInfo refresh at 10:00 UTC, recovery of interrupted jobs every five
+minutes, and hourly release of finished Redis streams. It enables no retention,
+analytics, static or vote schedules, and the restricted Beat process does not
+import worker/NLP implementations. `make local` starts it together with the
+operations worker, which plans the refresh, processes the ZIPs and drains the
+index jobs one at a time.
 
-The Compose `scheduler` profile sets `CELERY_BILL_REFRESH_ONLY=true`: Beat
-publishes only the 02:00 UTC bill-refresh task to the existing maintenance
-queue. The operations worker runs that acquisition serially using the existing
-shared API limiter, then drains the resulting index work. It does not consume
-the general ingest queue or enable retention, analytics, static, vote or GovInfo
-schedules. Completed daily refresh jobs are not dispatched again. The restricted
-Beat process does not import worker/NLP implementations.
+### Repairing bills through the API
 
-After queue review and capacity admission, `make local` starts this scoped
-recurrence together with the operations worker. Bill updates preserve an existing law
-discriminator and do not erase nonempty full text with an empty fetch.
+[`repair_bills.py`](../../scripts/repair_bills.py), run by
+`make repair-bills CONGRESS=119 [BILLS="hr1 s2"]`, fetches bills that the bulk files
+do not supply. Named bills are always fetched. Without names, `refresh_stale=True`
+scans the Congress's list and fetches only bills that are missing from the index,
+newer upstream, or never hydrated. Aware source timestamps are compared in full;
+date-only timestamps retain day-level precision. Full text is optional in a
+repair: details are saved when congress.gov fails to serve the text. Bill updates
+preserve an existing law discriminator and do not erase nonempty full text.
 
-Accept a catch-up only after comparing the captured list's identities and
-versions with serving state, verifying archived bodies/relationships and
-checking child index jobs plus Redis pending/lag. A succeeded ingest resource
-can still have logged item failures; its status alone is not acceptance.
-The stale/skeleton policy is not an all-field freshness audit. In particular,
-`source_checked_at` is stripped at projection, and a hydrated timestamp is
-not a certificate for every listed text version. Preserve failed attempts and
-source-specific pagination errors rather than stamping success or relaxing
-count/identity checks.
+On 26 December 2026 the API listed 21,059 bills of the 119th Congress and the
+BILLSTATUS ZIPs held 21,040. A list `updateDate` later than the BILLSTATUS
+`updateDate` usually reflects newer bill text (`updateDateIncludingText`), not a
+missing change. BILLSTATUS files carry the same actions, titles, sponsors,
+committees, related bills, summaries and laws as the API. They do not carry API URLs,
+so newly added members and committees have none.
+
+A repair that names bills fails when one was not saved. A scan of the whole
+Congress can succeed with logged item failures; check the worker log.
+The stale/skeleton policy is not an all-field freshness audit: `source_checked_at`
+is stripped at projection, and a hydrated timestamp is not a certificate for every
+listed text version.
 
 ## Endpoint specs and HTTP boundary
 
@@ -653,9 +651,10 @@ not a global automatic cache-invalidation system.
 
 `GovInfoRefreshScheduler` puts the UTC date in each package payload
 (`refresh_date`), so every ZIP is queued once per day and a second run on the
-same day queues nothing. Jobs without `refresh_date`, including those from
+same day queues nothing. Jobs without `refresh_date`, the default for
 `scripts/queue_govinfo_bulk.py`, keep their identity and always process the
-whole package in their own job directory.
+whole package in their own job directory; its `--refresh` option queues dated jobs
+instead, for example to reprocess an earlier Congress after a parser change.
 
 Dated jobs share one
 [`GovInfoRefreshWorkspace`](../../cdm/ingest/govinfo_refresh.py) per package at
@@ -665,9 +664,10 @@ each XML file. A refresh then:
 
 1. revalidates the ZIP with a conditional request (HTTP 304 downloads nothing);
 2. parses only files whose content or parser version changed;
-3. creates one index job for those bills, or none when nothing changed;
-4. records the files as processed only after that index job is durable, so an
-   earlier failure is retried without losing the change.
+3. creates one index job per 500 bills (`GOVINFO_INDEX_BATCH_RECORDS`), or none when
+   nothing changed;
+4. records each part's files as processed only after its index job is durable, so an
+   earlier failure is retried without losing the change or repeating finished parts.
 
 A file that cannot be parsed does not block the others: they are queued, the
 job fails naming the rejected files, and only those are tried again.
@@ -677,18 +677,19 @@ the whole ZIP. Deleting a package's workspace directory while no refresh is
 running forces the same full pass. The workspace is not part of job retention
 and takes about one ZIP of disk space per package.
 
-Files removed from a ZIP upstream are not deleted from the search index. The
-default Compose `scheduler` profile does not enable this schedule.
+Files removed from a ZIP upstream are not deleted from the search index.
 
 ### XML adapters and worker stages
 
 [`GovInfoPackageRunner`](../../cdm/workers/govinfo_runner.py) claims a package,
 downloads it, chooses an adapter, marks the manifest parsed, archives the
 normalized record(s) using **package ID** within an immutable artifact/parser/check
-snapshot directory, publishes them to the job's Redis stream, creates
-an index job with `expected_count` matching the parsed record count (1 for
-single XML packages, or the constituent XML count for bulk `.zip` archives),
-and marks acquisition succeeded.
+snapshot directory, publishes them to a Redis stream, creates
+an index job with `expected_count` matching the published record count,
+and marks acquisition succeeded. A ZIP is read one member at a time and split into
+parts of at most `GOVINFO_INDEX_BATCH_RECORDS` records; each part has its own
+snapshot subdirectory, stream and index job. A file that cannot be parsed is
+reported after the others are queued.
 Its index payload includes source attempt so re-parsing does not collide
 with another source attempt's index job.
 The index job points to that snapshot only; retained snapshots and package

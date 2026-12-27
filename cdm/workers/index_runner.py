@@ -93,16 +93,22 @@ class IndexJobRunner:
 
     def _claim_batch(self, job_id: str, payload: IndexPayload) -> list[JobRow]:
         extra = self._indexing.index_batch_jobs - 1
-        if extra <= 0:
+        if extra <= 0 or not self._is_small(payload):
             return []
+
+        def accept(other: JobRow) -> bool:
+            candidate = IndexPayload.model_validate(other["payload"])
+            return self._is_small(candidate) and payload.shares_batch_with(candidate)
+
         return self._store.claim_queued(
             JobKind.INDEX.value,
-            lambda other: payload.shares_batch_with(
-                IndexPayload.model_validate(other["payload"])
-            ),
+            accept,
             extra,
             exclude={job_id},
         )
+
+    def _is_small(self, payload: IndexPayload) -> bool:
+        return (payload.expected_count or 0) <= self._indexing.index_shared_records_max
 
     def _index(
         self, payload: IndexPayload, jobs: dict[str, IndexPayload]

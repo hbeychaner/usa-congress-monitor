@@ -22,7 +22,7 @@ class FakeStore:
 def test_coverage_gap_payloads_only_returns_stale_resources(monkeypatch):
     now = datetime(2026, 8, 25, 12, tzinfo=UTC)
     rows = {
-            "bill": [
+            "treaty": [
                 {
                     "status": JobStatus.SUCCEEDED.value,
                     "window_end": "2026-08-23T11:59:59Z",
@@ -39,7 +39,7 @@ def test_coverage_gap_payloads_only_returns_stale_resources(monkeypatch):
         "cdm.workers.planners.date_windowed",
         lambda: [
             SimpleNamespace(
-                resource=SimpleNamespace(value="bill"), fetch_items_default=False
+                resource=SimpleNamespace(value="treaty"), fetch_items_default=False
             ),
             SimpleNamespace(
                 resource=SimpleNamespace(value="member"), fetch_items_default=False
@@ -52,12 +52,11 @@ def test_coverage_gap_payloads_only_returns_stale_resources(monkeypatch):
     assert payloads == [
         {
             "outdir": "data/daily",
-            "resources": ["bill"],
+            "resources": ["treaty"],
             "from_date": "2026-08-23T11:59:59Z",
             "to_date": "2026-08-25T12:00:00Z",
             "congress": 119,
-            "fetch_items": True,
-            "item_resources": ["bill"],
+            "fetch_items": False,
             "index": True,
             "concurrency": 4,
             "index_batch_size": 500,
@@ -69,7 +68,7 @@ def test_coverage_gap_payloads_only_returns_stale_resources(monkeypatch):
 def test_coverage_gap_payloads_handle_mixed_naive_and_aware_window_ends(monkeypatch):
     now = datetime(2026, 8, 25, 12, tzinfo=UTC)
     rows = {
-            "bill": [
+            "treaty": [
                 {
                     "status": JobStatus.SUCCEEDED.value,
                     "window_end": "2026-08-20T00:00:00",
@@ -84,7 +83,7 @@ def test_coverage_gap_payloads_handle_mixed_naive_and_aware_window_ends(monkeypa
         "cdm.workers.planners.date_windowed",
         lambda: [
             SimpleNamespace(
-                resource=SimpleNamespace(value="bill"), fetch_items_default=False
+                resource=SimpleNamespace(value="treaty"), fetch_items_default=False
             ),
         ],
     )
@@ -98,7 +97,7 @@ def test_coverage_gap_payloads_handle_mixed_naive_and_aware_window_ends(monkeypa
 def test_coverage_gap_payloads_ignore_incomplete_windows(monkeypatch):
     now = datetime(2026, 8, 25, 12, tzinfo=UTC)
     rows = {
-            "bill": [
+            "treaty": [
                 {
                     "status": JobStatus.FAILED.value,
                     "window_end": "2026-08-20T00:00:00Z",
@@ -109,7 +108,7 @@ def test_coverage_gap_payloads_ignore_incomplete_windows(monkeypatch):
         "cdm.workers.planners.date_windowed",
         lambda: [
             SimpleNamespace(
-                resource=SimpleNamespace(value="bill"), fetch_items_default=True
+                resource=SimpleNamespace(value="treaty"), fetch_items_default=True
             )
         ],
     )
@@ -123,12 +122,12 @@ def test_pending_windows_are_not_replanned(monkeypatch):
         "cdm.workers.planners.date_windowed",
         lambda: [
             SimpleNamespace(
-                resource=SimpleNamespace(value="bill"), fetch_items_default=False
+                resource=SimpleNamespace(value="treaty"), fetch_items_default=False
             )
         ],
     )
     rows = {
-        "bill": [
+        "treaty": [
             {"status": JobStatus.SUCCEEDED.value, "window_end": "2026-08-20T00:00:00Z"},
             {
                 "status": JobStatus.QUEUED.value,
@@ -139,5 +138,20 @@ def test_pending_windows_are_not_replanned(monkeypatch):
     }
 
     assert _payloads(rows, now) == []
-    rows["bill"][1]["status"] = JobStatus.FAILED.value
+    rows["treaty"][1]["status"] = JobStatus.FAILED.value
     assert len(_payloads(rows, now)) == 1
+
+
+def test_bills_are_left_to_the_govinfo_refresh():
+    rows = {
+        resource: [
+            {"status": JobStatus.SUCCEEDED.value, "window_end": "2026-08-20T00:00:00Z"}
+        ]
+        for resource in ("bill", "treaty")
+    }
+    planned = {
+        resource
+        for payload in _payloads(rows, datetime(2026, 8, 25, tzinfo=UTC))
+        for resource in payload["resources"]
+    }
+    assert planned == {"treaty"}

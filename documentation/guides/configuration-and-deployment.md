@@ -49,14 +49,14 @@ and `ApiConfig.cors_origins_csv` uses `CORS_ORIGINS`.
 | `elastic` | `STAGING_INDEX`, `ANALYSIS_INDEX`, `EMBEDDINGS_INDEX`, `METASUBJECT_OVERRIDES_INDEX` | Explicit derived/staging destinations |
 | `congress_api` | `CONGRESS_API_KEY`, `CONGRESS_API_URL`, `TIMEOUT_SECS` | Upstream authentication, endpoint and request timeout |
 | `congress_api` | `INGEST_RATE_LIMIT_PER_HOUR`, `INGEST_RATE_LIMIT_KEY` | API request budget and shared Redis coordination key |
-| `queue` | `RABBITMQ_URL`, `CELERY_INGEST_QUEUE`, `CELERY_BULK_QUEUE`, `CELERY_INDEX_QUEUE`, `CELERY_MAINTENANCE_QUEUE` | Broker and work routing |
+| `queue` | `RABBITMQ_URL`, `CELERY_INGEST_QUEUE`, `CELERY_BULK_QUEUE`, `CELERY_INDEX_QUEUE`, `CELERY_MAINTENANCE_QUEUE`, `CELERY_INGEST_DISPATCH_QUEUE` | Broker and work routing |
 | `queue` | `INGEST_MAX_CONCURRENT_JOBS`, `INGEST_DEFER_SECONDS` | Bound active ingest work; defer excess jobs |
 | `queue` | `CELERY_RETRY_MAX`, `CELERY_RETRY_BACKOFF_MAX`, task time limits | Retry/backoff and task execution bounds |
 | `queue` | `JOB_HEARTBEAT_SECONDS` | Running-job heartbeat frequency |
 | `redis` | `REDIS_URL`, `REDIS_STREAM_MAXLEN`, `REDIS_CONSUMER_GROUP` | Record handoff and consumer coordination |
 | `ledger` | `JOB_DB_PATH`, `RETENTION_DAYS`, `COVERAGE_LOOKBACK_DAYS`, `RECORD_LIBRARY_ROOT` | Durable ledger, retention and latest-record library |
-| `govinfo` | `GOVINFO_RATE_LIMIT_PER_HOUR`, `GOVINFO_ARCHIVE_ROOT` | Local bulk-download pacing and archive location |
-| `indexing` | `INDEX_BATCH_JOBS`, `INDEX_BATCH_DOCS`, `INGEST_PARTIAL_INDEX_EVERY` | Bounded indexing batches and incremental dispatch; managed operations overrides the bulk/prefetch bound to 32 documents |
+| `govinfo` | `GOVINFO_RATE_LIMIT_PER_HOUR`, `GOVINFO_INDEX_BATCH_RECORDS`, `GOVINFO_ARCHIVE_ROOT` | Local bulk-download pacing, bills per index job and archive location |
+| `indexing` | `INDEX_BATCH_JOBS`, `INDEX_SHARED_RECORDS_MAX`, `INDEX_BATCH_DOCS`, `INGEST_PARTIAL_INDEX_EVERY` | Bounded indexing batches and incremental dispatch; managed operations overrides the bulk/prefetch bound to 32 documents |
 | `lemmatization` | `SPACY_MODEL`, `LEMMA_MAX_CHARS`, `LEMMA_CHUNK_CHARS`, `LEMMA_BATCH_SIZE`, `LEMMA_EXCLUDED_COMPONENTS` | Defaults: `en_core_web_md`, 200,000-character total allowance, 8,192-character inference chunks, one chunk per microbatch, excluded `parser`/`ner`; each chunk owns a serialized memory zone |
 | `embedding` | `EMBEDDING_MODEL`, `EMBEDDING_BATCH_DOCS` | Vector model identity and batching |
 | `metasubject` | `METASUBJECT_TARGET_GROUPS`, matching/confidence settings | Group construction and identity carry-over |
@@ -147,8 +147,8 @@ always run together:
 | Profile | Services/capability | Make stack |
 |---|---|---|
 | Always enabled | API (`api` image target), React/Vite; search, broker, Redis | On |
-| `operations` | One `api`-image prefork worker, concurrency 1; index + maintenance queues | On |
-| `scheduler` | 96 MiB Beat, restricted to current-Congress bill refresh | On |
+| `operations` | One `api`-image prefork worker, concurrency 1; index + maintenance + bulk queues | On |
+| `scheduler` | 96 MiB Beat, restricted to the GovInfo bill refresh, job recovery and stream release | On |
 | `acquisition` | Ingest worker and bulk/default-queue worker | Not started |
 | `dedicated` | Separate index and maintenance workers, instead of `operations` | Not started |
 | `analytics` | Full-image bounded analytics worker | Not started |
@@ -161,9 +161,11 @@ queues, durable jobs, due schedules and source credentials first. Direct
 profile changes are an **approved** scope change, not commands to run blindly
 against retained queues. Use `make down` to stop the managed stack.
 
-The scoped scheduler sends bill-refresh work through the existing maintenance
-queue, not the general acquisition queue. It preserves serial operations-worker
-execution and disables unrelated periodic jobs. Frontend cold dependency
+The scoped scheduler plans the refresh on the maintenance queue; its package jobs
+use the bulk queue, which the operations worker also reads. The general ingest
+queue has no consumer here, so `CELERY_INGEST_DISPATCH_QUEUE` sends manual repairs
+to the maintenance queue. Execution stays serial and unrelated periodic jobs are
+disabled. Frontend cold dependency
 optimization is bounded by `GOMAXPROCS=1`, `GOMEMLIMIT=64MiB` and a 96 MiB Node
 old-space limit within the unchanged 256 MiB container limit.
 

@@ -146,7 +146,7 @@ flowchart TB
     subgraph local["Local - controlled Compose runtime"]
         vite["React / Vite :5173"]
         fastapi["FastAPI :8000"]
-        operations["Celery operations worker<br/>Index + maintenance queues / one slot"]
+        operations["Celery operations worker<br/>Index + maintenance + bulk queues / one slot"]
         infra["Retained Docker infrastructure<br/>Elasticsearch, RabbitMQ, Redis"]
         ollama["Native host Ollama :11434<br/>Verified at startup"]
         disk[("Repository data / models / logs")]

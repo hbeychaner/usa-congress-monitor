@@ -111,7 +111,7 @@ Generated from declarations; see the catalogue scope in the index.
 
 [Source](../../../scripts/queue_govinfo_bulk.py)
 
-- function: [`main() -> None`](../../../scripts/queue_govinfo_bulk.py#L19)
+- function: [`main() -> None`](../../../scripts/queue_govinfo_bulk.py#L20)
 
 ## scripts/reconcile_govinfo_bulk.py
 
@@ -124,6 +124,14 @@ Generated from declarations; see the catalogue scope in the index.
 [Source](../../../scripts/repair_bill_lists.py)
 
 - function: [`main() -> None`](../../../scripts/repair_bill_lists.py#L22)
+
+## scripts/repair_bills.py
+
+[Source](../../../scripts/repair_bills.py)
+
+- class: [`BillReference()`](../../../scripts/repair_bills.py#L20)
+- function: [`BillReference.canonical_id(cls, congress: int, name: str) -> str`](../../../scripts/repair_bills.py#L26)
+- function: [`main() -> None`](../../../scripts/repair_bills.py#L33)
 
 ## scripts/repair_graph_sources.py
 

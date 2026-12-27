@@ -7,7 +7,6 @@ import json
 import os
 import re
 import xml.etree.ElementTree as ET
-import zipfile
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from html.parser import HTMLParser
@@ -21,7 +20,9 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import DatabaseError
 
 from cdm.config.source_policy import SourcePolicy
+from cdm.ingest.billstatus_details import BillStatusDetails
 from cdm.ingest.source_contract import BillStatusEvidence
+from cdm.utils.json_types import JsonObject
 
 
 class GovInfoHttpSession(Protocol):
@@ -358,21 +359,8 @@ class GovInfoBillStatusParser:
         return ""
 
     @classmethod
-    def _actions(cls, root: ET.Element) -> list[dict[str, str]]:
-        actions = []
-        # Direct children only: amendments carry their own nested actions.
-        elements = (
-            item
-            for container in root
-            if cls._local_name(container.tag) == "actions"
-            for item in container
-        )
-        for element in elements:
-            date = cls._first_text(element, "actionDate")
-            text = cls._first_text(element, "text")
-            if date or text:
-                actions.append({"action_date": date, "text": text})
-        return actions
+    def _actions(cls, root: ET.Element) -> list[JsonObject]:
+        return [action.to_record() for action in BillStatusDetails(root).actions()]
 
     @classmethod
     def _sponsors(cls, root: ET.Element) -> list[dict[str, str]]:
@@ -422,6 +410,7 @@ class GovInfoBillStatusParser:
                     ("district", "district"),
                     ("sponsorshipDate", "sponsorship_date"),
                     ("isOriginalCosponsor", "is_original_cosponsor"),
+                    ("isByRequest", "is_by_request"),
                     ("sponsorshipWithdrawnDate", "sponsorship_withdrawn_date"),
                 )
             }
@@ -518,6 +507,7 @@ class GovInfoBillStatusParser:
                 "type": cls._first_text(element, "type"),
                 "title": cls._first_text(element, "title"),
             }
+            latest_action = cls._recorded_latest_action(element)
             if values["congress"] and values["number"] and values["type"]:
                 values["id"] = (
                     f"bill:{values['congress']}:{values['type'].lower()}:{values['number']}"
@@ -525,6 +515,8 @@ class GovInfoBillStatusParser:
                 result: dict[str, Any] = {
                     key: value for key, value in values.items() if value
                 }
+                if latest_action:
+                    result["latest_action"] = latest_action
                 details = cls._relationship_details(element)
                 if details:
                     result["relationship_details"] = details
@@ -644,24 +636,8 @@ class GovInfoBillStatusParser:
         return laws
 
     @classmethod
-    def _titles(cls, root: ET.Element) -> list[dict[str, str]]:
-        """Alternate titles: <titles><item><titleType>/<title>/...</item>."""
-        container = next(cls._elements(root, "titles"), None)
-        titles: list[dict[str, str]] = []
-        if container is None:
-            return titles
-        for element in container:
-            if cls._local_name(element.tag) != "item":
-                continue
-            values = {
-                "type": cls._first_text(element, "titleType"),
-                "title": cls._first_text(element, "title"),
-                "chamber": cls._first_text(element, "chamberName"),
-                "version_code": cls._first_text(element, "billTextVersionCode"),
-            }
-            if values["title"]:
-                titles.append({key: value for key, value in values.items() if value})
-        return titles
+    def _titles(cls, root: ET.Element) -> list[JsonObject]:
+        return [title.to_record() for title in BillStatusDetails(root).titles()]
 
     @classmethod
     def _amendments(cls, root: ET.Element) -> list[dict[str, str]]:
@@ -719,22 +695,27 @@ class GovInfoBillStatusParser:
         return reports
 
     @classmethod
-    def _latest_action(cls, root: ET.Element) -> dict[str, str] | None:
-        container = next(
-            (
-                element
-                for element in root
-                if cls._local_name(element.tag) == "latestAction"
-            ),
-            None,
-        )
-        if container is not None:
-            date = cls._first_text(container, "actionDate")
-            text = cls._first_text(container, "text")
-            if date or text:
-                return {"action_date": date, "text": text}
-        actions = cls._actions(root)
-        return actions[-1] if actions else None
+    def _recorded_latest_action(cls, root: ET.Element) -> JsonObject | None:
+        for container in root:
+            if cls._local_name(container.tag) == "latestAction":
+                date = cls._first_text(container, "actionDate")
+                text = cls._first_text(container, "text")
+                if date or text:
+                    return {"action_date": date, "text": text}
+        return None
+
+    @classmethod
+    def _latest_action(cls, root: ET.Element) -> JsonObject | None:
+        recorded = cls._recorded_latest_action(root)
+        if recorded is not None:
+            return recorded
+        actions = BillStatusDetails(root).actions()
+        if not actions:
+            return None
+        return {
+            "action_date": actions[-1].action_date or "",
+            "text": actions[-1].text or "",
+        }
 
 
 class GovInfoBillsParser:
@@ -1345,21 +1326,6 @@ class GovInfoDownloader:
         }
         self._save_manifest(manifest)
         self._record_manifest(package, manifest[key])
-        return destination
-
-    def extract_zip(self, package: GovInfoPackage, archive: Path) -> Path:
-        """Safely extract a downloaded collection ZIP beneath its artifact root."""
-        destination = self.root / package.collection / package.package_id
-        destination.mkdir(parents=True, exist_ok=True)
-        root = destination.resolve()
-        with zipfile.ZipFile(archive) as handle:
-            for member in handle.infolist():
-                target = (destination / member.filename).resolve()
-                if target != root and root not in target.parents:
-                    raise GovInfoDownloadError(
-                        f"Unsafe path in GovInfo ZIP {package.package_id}: {member.filename}"
-                    )
-            handle.extractall(destination)
         return destination
 
     def _record_manifest(self, package: GovInfoPackage, record: dict[str, Any]) -> None:

@@ -60,41 +60,85 @@ def test_denormalized_summaries_are_not_queued_for_direct_indexing():
     assert IngestJobRunner.should_queue_index_job("bill")
 
 
-def test_daily_scheduler_submits_existing_pipeline_bill_catchup(monkeypatch):
+def test_daily_scheduler_submits_no_api_bill_refresh(monkeypatch):
     submitter = Mock()
-    submitter.submit.side_effect = [
-        {"id": "incremental", "status": "queued"},
-        {"id": "bill-refresh", "status": "queued"},
-    ]
+    submitter.submit.return_value = {"id": "incremental", "status": "queued"}
     _install(monkeypatch, job_submitter=submitter)
-    result = tasks.schedule_daily_ingest.run()
-    assert result["job_id"] == "incremental"
-    assert result["bill_refresh_job_id"] == "bill-refresh"
-    call = submitter.submit.call_args_list[1]
-    assert call.args[0] == JobKind.INGEST.value
-    assert call.args[1]["resources"] == ["bill"]
-    assert call.args[1]["from_date"] is None
-    assert call.args[1]["refresh_stale"] is True
-    assert call.kwargs == {"dispatch_existing": False}
+    assert tasks.schedule_daily_ingest.run() == {
+        "job_id": "incremental", "status": "queued",
+    }
+    submitter.submit.assert_called_once()
+    assert "bill" not in submitter.submit.call_args.args[1]["resources"]
 
 
-@pytest.mark.parametrize("status", ["queued", "failed", "running", "succeeded"])
-def test_scoped_bill_scheduler_uses_existing_operations_queue(monkeypatch, status):
-    submitter = Mock()
-    submitter.submit.return_value = {"id": "bill-refresh", "status": status}
-    container = _install(monkeypatch, job_submitter=submitter)
-    send = Mock()
-    monkeypatch.setattr(tasks.celery_app, "send_task", send)
-    result = tasks.schedule_bill_refresh.run()
-    assert result == {"job_id": "bill-refresh", "status": status}
-    assert submitter.submit.call_args.kwargs == {"dispatch": False}
-    if status in ("queued", "failed"):
-        send.assert_called_once_with(
-            "cdm.workers.tasks.run_ingest_job", args=["bill-refresh"],
-            queue=container.config.queue.celery_maintenance_queue,
-        )
-    else:
-        send.assert_not_called()
+def test_ingest_jobs_can_use_the_queue_of_the_only_running_worker():
+    dispatched = []
+    queues = get_config().queue.model_copy(
+        update={"celery_ingest_dispatch_queue": "congress-maintenance"}
+    )
+    JobDispatcher(cast(Any, FakeCeleryApp(dispatched)), queues).dispatch(
+        JobKind.INGEST.value, "ingest:repair"
+    )
+    assert dispatched == [
+        ("cdm.workers.tasks.run_ingest_job", ["ingest:repair"], "congress-maintenance")
+    ]
+
+
+@pytest.mark.parametrize("status", [JobStatus.RUNNING, JobStatus.QUEUED])
+def test_recovery_closes_an_interrupted_daily_api_refresh(monkeypatch, status):
+    refresh = {
+        "id": "ingest:old-refresh",
+        "kind": JobKind.INGEST.value,
+        "status": status.value,
+        "payload": {"refresh_stale": True, "schedule_date": "2026-12-14"},
+    }
+    repair = {
+        "id": "ingest:repair",
+        "kind": JobKind.INGEST.value,
+        "status": status.value,
+        "payload": {"refresh_stale": True, "requested_at": "2026-12-14T00:00:00Z"},
+    }
+    store = FakeStore(active=[refresh, repair])
+    store.cancel = Mock()
+    dispatched = []
+    _install(
+        monkeypatch, dispatched, job_store=store,
+        redis_client=FakeRedis(FakeLock(acquired=True)),
+    )
+    assert cast(Any, tasks.recover_failed_ingest_jobs).run() == {
+        "recovered": ["ingest:repair"], "superseded": ["ingest:old-refresh"],
+    }
+    store.cancel.assert_called_once_with(
+        "ingest:old-refresh", JobRecoveryService.SUPERSEDED_REASON
+    )
+    assert [args for _, args, _ in dispatched] == [["ingest:repair"]]
+
+
+def test_local_recovery_never_restarts_an_api_backfill(monkeypatch):
+    def failed(job_id, payload):
+        return {
+            "id": job_id, "kind": JobKind.INGEST.value, "payload": payload,
+            "status": JobStatus.FAILED.value, "last_error": "Connection refused",
+        }
+
+    jobs = [
+        failed("ingest:backfill", {"congress": 94, "resources": ["bill"]}),
+        failed("ingest:repair", {"congress": 119, "mode": "bill_repair"}),
+    ]
+    container = _install(
+        monkeypatch, job_store=FakeStore(failed=jobs),
+        redis_client=FakeRedis(FakeLock(acquired=True)),
+    )
+    recover = cast(Any, tasks.recover_failed_ingest_jobs).run
+    # A stack with its own ingest worker resumes both.
+    assert recover() == {"recovered": ["ingest:backfill", "ingest:repair"]}
+    monkeypatch.setattr(
+        container.recovery_service, "_queues",
+        container.config.queue.model_copy(
+            update={"celery_ingest_dispatch_queue": "congress-maintenance"}
+        ),
+    )
+    assert recover() == {"recovered": ["ingest:repair"]}
 
 
 def test_soft_time_limit_failures_are_retryable():

@@ -79,6 +79,8 @@ class QueueConfig(_Section):
     celery_ingest_queue: str = "congress-ingest"
     # Bulk fan-out gets its own queue so it cannot starve operational traffic.
     celery_bulk_queue: str = "congress-bulk"
+    # Where ingest jobs are sent when the stack runs no dedicated ingest worker.
+    celery_ingest_dispatch_queue: str = ""
     celery_index_queue: str = "congress-index"
     # Light periodic upkeep gets its own queue so busy ingest workers cannot starve it.
     celery_maintenance_queue: str = "congress-maintenance"
@@ -119,6 +121,8 @@ class LedgerConfig(_Section):
 class GovInfoConfig(_Section):
     # Per-worker-process download pacing; unpaced parallel downloads get throttled.
     govinfo_rate_limit_per_hour: int = 1200
+    # Bills parsed, archived and indexed together from one ZIP.
+    govinfo_index_batch_records: int = Field(default=500, gt=0)
     govinfo_archive_root: Path = Path("data/full_history/govinfo")
     govinfo_billstatus_dir: str = "BILLSTATUS"
     govinfo_billstatus_suffix: str = ".xml"
@@ -129,6 +133,8 @@ class GovInfoConfig(_Section):
 class IndexingConfig(_Section):
     index_batch_jobs: int = 25
     index_batch_docs: int = 1000
+    # Larger index jobs run alone, so one task stays within its time limit.
+    index_shared_records_max: int = 100
     # Running ingest jobs queue an index job after this many new records.
     ingest_partial_index_every: int = 100
 

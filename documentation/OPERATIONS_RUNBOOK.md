@@ -36,15 +36,21 @@ bounds. NLP processes 8,192-character chunks within a 200,000-character derived
 lemma limit; stored full source text remains intact.
 
 Capacity admission is required for acquisition and analytics. The daily
-current-Congress bill refresh at 02:00 UTC is part of the stack that
-`make local` starts:
+current-Congress bill refresh from GovInfo bulk ZIPs at 10:00 UTC is part of the
+stack that `make local` starts:
 
 ```sh
 make local
 ```
 
-Refresh runs through the serial operations worker
-and shared request budget. Readiness does not certify source freshness,
+Refresh runs through the serial operations worker and makes no Congress.gov
+requests. The same scheduler recovers interrupted jobs every five minutes and
+releases the Redis streams of finished jobs every hour. Without a dedicated ingest
+worker, recovery resumes only bill repairs among the Congress.gov jobs; an old
+backfill stays failed instead of occupying the shared worker. It does not run
+`run_retention_maintenance`: that task also deletes archive directories which the
+stack's own ledger does not list, including archives made with another ledger.
+Readiness does not certify source freshness,
 complete content, uninterrupted operation or disaster recovery.
 
 ## Restart
@@ -137,13 +143,44 @@ Use the single-flight, rate-limited recovery task for stale worker messages and
 transient failures. Do not bulk requeue vendor 4xx, malformed XML, validation,
 disk-I/O or expected non-indexed failures. Do not reset successful jobs.
 
+### Fetching bills that GovInfo does not supply
+
+A few bills listed by Congress.gov can be missing from the bulk files. With the
+stack running, fetch them through the rate-limited API:
+
+```sh
+make repair-bills CONGRESS=119 BILLS="hr1234 sjres5"   # Named bills
+make repair-bills CONGRESS=119                         # Every missing or outdated bill
+```
+
+The command prints a ledger job id and returns; the operations worker does the
+work. It lists the whole Congress first (about 85 requests), then uses about ten
+requests per fetched bill. Details are saved even when congress.gov does not serve
+the bill's text; the GovInfo text ZIPs supply that later. The job fails, naming how
+many bills were saved, when a named bill was not found or could not be fetched.
+Every run is a new job, so a failed repair can simply be repeated.
+
+### Reprocessing an earlier Congress
+
+The daily refresh covers only the current Congress. After a parser change, queue
+earlier ones from inside the stack so that they use its ledger:
+
+```sh
+docker compose -f docker-compose.fullstack.yml exec worker-operations \
+  python scripts/queue_govinfo_bulk.py --congress 118 \
+  --collections BILLSTATUS --refresh --queue
+```
+
+`--refresh` skips files the current parser has already processed, so an interrupted
+run can be queued again on another day without repeating finished work.
+
 ### Recovery ownership
 
 | State/boundary | Owner and action | Guard/evidence |
 |---|---|---|
 | Broker delivery/worker loss | Celery redelivery; `JobStore.mark_running` claims the job. | Duplicate active/terminal claims skip. |
 | Raised task failure | `TaskRetrier` records it; `FailureClassifier` schedules transient retries. | Permanent rejection leaves affected jobs failed, entries unacknowledged and archives intact. |
-| Silent running/retrying row | `JobRecoveryService` checks heartbeat and worker liveness under a Redis lock. | Live jobs are touched; analytics attempts are bounded. |
+| Silent running/retrying row | `JobRecoveryService` checks heartbeat and worker liveness under a Redis lock. | Live jobs are touched; analytics attempts are bounded; an old daily API bill refresh is cancelled as superseded. |
 | Orphan queued row | The recovery sweep redispatches stale jobs. | Age, batch, queue-depth and active-package ownership guards apply. |
 | Redis pending entry | `RedisRecordStream` reclaims with `XAUTOCLAIM`; `StreamIndexer` retries failed buffers. | A bulk rejection raises before acknowledgement. |
 | Missing/trimmed stream body | `IndexJobRunner` invokes `ArchiveReplayer` when pending count is zero and stream count is insufficient. | Archive replay must independently satisfy the expected snapshot count; overlapping counts cannot be added. |

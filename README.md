@@ -76,7 +76,8 @@ All backend endpoints live under `/api/v1`.
 A fresh installation starts with an empty search index—starting the app does
 not automatically download historical data or train machine-learning models. By
 default, `make local` runs the web UI, the FastAPI backend, one lightweight
-ingest/indexing/maintenance worker and the daily bill-refresh scheduler.
+ingest/indexing/maintenance worker and the scheduler that refreshes the current
+Congress's bills from GovInfo bulk files once a day.
 
 When you are ready to load legislative records:
 1. Follow the [ingestion guide](documentation/guides/ingestion.md) and prefer
@@ -113,7 +114,15 @@ make down                                 # Stop containers while preserving dat
 make local                                # Start everything (alias: make up)
 ```
 
-The stack always includes the daily bill-refresh scheduler.
+The stack always includes the daily bill refresh. It downloads GovInfo bulk ZIPs at
+10:00 UTC, indexes only the bills that changed, and makes no Congress.gov
+requests. The first refresh processes the whole current Congress and can take
+several hours. For the few bills GovInfo does not publish, fetch them from
+Congress.gov while the stack is running:
+
+```bash
+make repair-bills CONGRESS=119 BILLS="hr1 s2"   # Omit BILLS for all missing or outdated bills
+```
 
 For frontend dependency changes, run `npm run audit`, `npm run contracts:check`,
 `npm test`, and `npm run build` from `frontend/app`; the audit gate is

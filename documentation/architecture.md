@@ -37,7 +37,7 @@ separates four responsibilities:
 | Component | Primary responsibility | What it does not own |
 |---|---|---|
 | Operator CLIs (`scripts/`) | Plan and submit jobs, inspect status, run imports/rebuilds | Serving live web traffic |
-| Celery Beat | Enqueue the scoped daily bill-refresh task (the `scheduler` profile, always on in the Make stack) | Job state history |
+| Celery Beat | Enqueue the scoped daily GovInfo bill refresh, job recovery and stream release (the `scheduler` profile, always on in the Make stack) | Job state history |
 | RabbitMQ | Deliver Celery task messages to worker queues | Permanent job history |
 | Celery workers | Run acquisition, indexing, maintenance, and analytics jobs | HTTP API request handling |
 | SQLite job ledger | Track job identity, status, heartbeats, retries, and date coverage | Full-text search |

@@ -74,6 +74,8 @@ class PipelineConfig:
     progress_sink: Callable[[str, CoverageStage, dict], None] | None = None
     # Restricts item fetches to listed items the filter accepts
     item_filter: ItemFilter | None = None
+    # Keep bill details when only the full text cannot be downloaded
+    bill_text_optional: bool = False
     # API auth
     api_key: str | None = None
     # Whether to continue past errors in individual resources
@@ -197,6 +199,7 @@ class Pipeline:
                 validation_failure_sink=self.config.validation_failure_sink,
                 progress_sink=self.config.progress_sink,
                 item_filter=self.config.item_filter,
+                bill_text_optional=self.config.bill_text_optional,
             )
             counts = runner.run()
             result.list_count = int(counts["list_count"])
