@@ -118,7 +118,8 @@ def test_local_recovery_never_restarts_an_api_backfill(monkeypatch):
     def failed(job_id, payload):
         return {
             "id": job_id, "kind": JobKind.INGEST.value, "payload": payload,
-            "status": JobStatus.FAILED.value, "last_error": "Connection refused",
+            "status": JobStatus.FAILED.value,
+            "last_error": "Connection closed by server.",
         }
 
     jobs = [
