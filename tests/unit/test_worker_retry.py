@@ -1,7 +1,9 @@
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
+import redis
 import requests
+from kombu.exceptions import OperationalError as BrokerError
 
 from cdm.contracts.hydration import FullTextDownloadError
 from cdm.workers.failures import FailureClassifier
@@ -108,3 +110,24 @@ class TestFullTextFailureClassification:
         error = RuntimeError("Parsing failure")
         error.__cause__ = requests.ConnectionError("remote disconnected")
         assert not FailureClassifier().is_transient(error)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        redis.exceptions.ConnectionError(
+            "Error 101 connecting to host.docker.internal:6379. Network is unreachable."
+        ),
+        redis.exceptions.TimeoutError("Timeout reading from socket"),
+        BrokerError("[Errno 111] Connection refused"),
+        ConnectionResetError("Connection reset by peer"),
+    ],
+)
+def test_lost_queue_and_stream_connections_are_retried(error: Exception) -> None:
+    assert CLASSIFIER.is_transient(error)
+
+
+def test_recovery_recognises_a_redis_outage_in_the_ledger() -> None:
+    assert _is_retryable_error(
+        "Error 101 connecting to host.docker.internal:6379. Network is unreachable."
+    )

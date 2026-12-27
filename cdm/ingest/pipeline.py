@@ -88,6 +88,7 @@ class ResourceResult:
     success: bool
     list_count: int = 0
     item_count: int = 0
+    failed_count: int = 0
     published_count: int = 0
     error: str | None = None
     outdir: Path | None = None
@@ -204,6 +205,7 @@ class Pipeline:
             counts = runner.run()
             result.list_count = int(counts["list_count"])
             result.item_count = int(counts["item_count"])
+            result.failed_count = int(counts.get("failed_count", 0))
             result.published_count = (
                 result.item_count if fetch_items else result.list_count
             )
@@ -218,6 +220,7 @@ class Pipeline:
                 "fetch_items": fetch_items,
                 "list_count": result.list_count,
                 "item_count": result.item_count,
+                "failed_count": result.failed_count,
                 "run_at": datetime.now(UTC).isoformat(),
             }
             (outdir / "meta.json").write_text(
@@ -248,6 +251,7 @@ class Pipeline:
                     "success": r.success,
                     "list_count": r.list_count,
                     "item_count": r.item_count,
+                    "failed_count": r.failed_count,
                     "error": r.error,
                 }
                 for r in results
