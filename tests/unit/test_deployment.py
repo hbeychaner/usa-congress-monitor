@@ -390,7 +390,7 @@ class TestComposeOperations:
         )["services"]
         beat = compose["beat"]
         assert "cdm.workers.beat:beat_app" in beat["command"]
-        assert beat["mem_limit"] == "96m"
+        assert beat["mem_limit"] == "128m"
         # No ingest worker runs here, so repairs must reach the operations worker.
         dispatch = compose["worker-operations"]["environment"]
         assert "congress-maintenance" in dispatch["CELERY_INGEST_DISPATCH_QUEUE"]

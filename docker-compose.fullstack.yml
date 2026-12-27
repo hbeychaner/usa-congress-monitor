@@ -90,7 +90,7 @@ services:
     profiles: [scheduler]
     command: ["celery", "-A", "cdm.workers.beat:beat_app", "beat", "--loglevel=INFO", "--schedule=data/celerybeat-schedule"]
     cpus: 0.25
-    mem_limit: 96m
+    mem_limit: 128m
     mem_reservation: 80m
 
   worker-operations:

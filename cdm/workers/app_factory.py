@@ -31,7 +31,7 @@ class CeleryAppFactory:
         self._scheduler = scheduler
 
     def build(self, *, load_tasks: bool) -> Celery:
-        """Beat only sends messages; without the tasks it stays within 96 MB."""
+        """Beat only sends messages; without the tasks it needs about 70 MB."""
         queues = self._queues
         app = Celery(self.APP_NAME, broker=queues.rabbitmq_url)
         app.conf.update(

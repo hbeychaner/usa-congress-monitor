@@ -17,6 +17,9 @@
 - Start the analytics worker with the local stack. The startup check now compares
   measured normal memory use plus the largest single peak with Docker's memory (#22).
 
+- Raise the local scheduler's memory limit from 96 MB to 128 MB; it reached the old
+  limit while starting (#22).
+
 - Keep downloaded archives during retention unless `RETENTION_DELETE_ARCHIVES=true`
   (#22).
 
