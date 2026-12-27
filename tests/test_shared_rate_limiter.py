@@ -11,7 +11,7 @@ from cdm.utils.rate_limiter import SharedTokenBucket
 
 @pytest.fixture
 def redis_client() -> Redis:
-    client = Redis.from_url("redis://localhost:6379/15")
+    client = Redis.from_url("redis://localhost:6390/15")
     try:
         client.ping()
     except RedisError:

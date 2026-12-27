@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import ClassVar
+from typing import ClassVar, Self
 
 from pydantic import BaseModel, Field, HttpUrl, model_validator
 
@@ -21,21 +21,39 @@ class CommunicationTypeInfo(BaseModel):
     name: str
 
 
-class _ChamberCommunication(EntityBase):
-    """Detailed communication fields that both chambers publish."""
+class _NumberedCommunication(EntityBase):
+    """Identity shared by the listed and the detailed form of a communication."""
 
     id_prefix: ClassVar[str]
-    api_path: ClassVar[str]
 
     congress: int | None = None
     number: int | None = None
     chamber: str | None = None
+    communication_type: CommunicationTypeInfo | None = Field(
+        default=None, alias="communicationType"
+    )
+
+    def build_id(self) -> str:
+        """Include the type, because each type is numbered from 1."""
+        if self.congress is None or self.number is None or not self.communication_type:
+            raise ValueError("a communication needs a Congress, a type and a number")
+        code = self.communication_type.code.lower()
+        return f"{self.id_prefix}:{self.congress}:{self.chamber}:{code}:{self.number}"
+
+    @model_validator(mode="after")
+    def _assign_id(self) -> Self:
+        self.id = self.build_id()
+        return self
+
+
+class _ChamberCommunication(_NumberedCommunication):
+    """Detailed communication fields that both chambers publish."""
+
+    api_path: ClassVar[str]
+
     type: str | None = None
     abstract: str | None = Field(default=None, alias="abstract")
     committees: list[dict] | None = Field(default=None, alias="committees")
-    communicationType: CommunicationTypeInfo | None = Field(
-        default=None, alias="communicationType"
-    )
     congressional_record_date: datetime | None = Field(
         default=None, alias="congressionalRecordDate"
     )
@@ -93,17 +111,6 @@ class _ChamberCommunication(EntityBase):
                     if c.get("system_code") and not c.get("systemCode"):
                         c["systemCode"] = c["system_code"]
 
-        if not values.get("id"):
-            congress = values.get("congress")
-            number = values.get("number")
-            chamber = values.get("chamber")
-            if congress is not None and number is not None:
-                values["id"] = (
-                    f"{cls.id_prefix}:{congress}:{chamber}:{number}"
-                    if chamber
-                    else f"{cls.id_prefix}:{congress}:{number}"
-                )
-
         if not values.get("url"):
             congress = values.get("congress")
             number = values.get("number")
@@ -155,29 +162,22 @@ class HouseRequirement(EntityBase):
     url: HttpUrl | None = None
 
 
-class _ChamberCommunicationListItem(EntityBase, RecordTypeBase):
-    """Shared list-level communication fields for House and Senate."""
+class HouseCommunicationListItem(_NumberedCommunication, RecordTypeBase):
+    """List-level House communication entry."""
 
-    chamber: str
-    number: int
-    communication_type: CommunicationTypeInfo | None = Field(
-        default=None, alias="communicationType"
-    )
-    congress: int | None = None
+    id_prefix = "house_communications"
+    recordType: str = "congress-house-communications"
     url: HttpUrl | None = None
     update_date: datetime | None = Field(default=None, alias="updateDate")
 
 
-class HouseCommunicationListItem(_ChamberCommunicationListItem):
-    """List-level House communication entry."""
-
-    recordType: str = "congress-house-communications"
-
-
-class SenateCommunicationListItem(_ChamberCommunicationListItem):
+class SenateCommunicationListItem(_NumberedCommunication, RecordTypeBase):
     """List-level Senate communication entry."""
 
+    id_prefix = "senate_communications"
     recordType: str = "congress-senate-communications"
+    url: HttpUrl | None = None
+    update_date: datetime | None = Field(default=None, alias="updateDate")
 
 
 class HouseRequirementListItem(EntityBase, RecordTypeBase):

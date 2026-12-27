@@ -43,7 +43,7 @@ jobs:
       redis:
         image: redis:7-alpine
         ports:
-          - 6379:6379
+          - 6390:6379
         options: >-
           --cpus=0.5 --memory=192m
           --health-cmd="redis-cli ping"
@@ -126,6 +126,7 @@ jobs:
           tests/unit/test_source_refresh.py
           tests/unit/test_vote_refresh.py
           tests/unit/test_schedules.py
+          tests/unit/test_communication_ids.py
           tests/unit/test_govinfo_refresh.py
           tests/unit/test_worker_retry.py
           tests/unit/test_job_store_batching.py
@@ -147,7 +148,7 @@ jobs:
         env:
           RUN_INTEGRATION_TESTS: "1"
           PIPELINE_TEST_SEARCH_URL: http://127.0.0.1:9200
-          PIPELINE_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+          PIPELINE_TEST_REDIS_URL: redis://127.0.0.1:6390/0
           INDEXING_TEST_URL: http://127.0.0.1:9200
           TOPIC_PUBLICATION_TEST_URL: http://127.0.0.1:9200
           GRAPH_PUBLICATION_TEST_URL: http://127.0.0.1:9200

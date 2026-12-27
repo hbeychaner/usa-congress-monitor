@@ -4,6 +4,10 @@
 
 ### Changed
 
+- Publish the local Redis on port 6390 instead of 6379, which other local projects often
+  use; `REDIS_PORT` changes it. Run `make restart` once after updating. Host processes
+  use the same default (#22).
+
 - Run every refresh by default instead of the bill refresh alone. `make local` now
   also refreshes votes, all Congress.gov sources, topics, the member graph and party
   perspectives, and trims logs. `DISABLED_SCHEDULES` replaces
@@ -57,6 +61,11 @@
   Congress in the same way as the daily refresh (#21).
 
 ### Fixed
+
+- Keep communications of different types apart. Each type is numbered from 1, but the id
+  left the type out, so an executive communication and a petition with the same number
+  replaced each other. Ids now read `senate_communications:118:Senate:ec:552`. A
+  communication without a Congress, type or number is rejected (#64).
 
 - Fail and retry an ingest job when more than 1% of its records could not be fetched
   (`INGEST_MAX_FAILED_SHARE`). Such jobs counted as successful, even with every record
