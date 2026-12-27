@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
+from typing import ClassVar
 
 from pydantic import BaseModel, Field, HttpUrl, model_validator
 
@@ -20,8 +21,11 @@ class CommunicationTypeInfo(BaseModel):
     name: str
 
 
-class HouseCommunication(EntityBase):
-    """House communication record with sender, recipient, and subject."""
+class _ChamberCommunication(EntityBase):
+    """Detailed communication fields that both chambers publish."""
+
+    id_prefix: ClassVar[str]
+    api_path: ClassVar[str]
 
     congress: int | None = None
     number: int | None = None
@@ -52,7 +56,7 @@ class HouseCommunication(EntityBase):
         return values
 
     @model_validator(mode="before")
-    def _normalize_house_communication(cls, values: dict):
+    def _normalize_communication(cls, values: dict):
         abstract = values.get("abstract")
         if abstract and not values.get("subject"):
             subj = {"name": abstract}
@@ -95,9 +99,9 @@ class HouseCommunication(EntityBase):
             chamber = values.get("chamber")
             if congress is not None and number is not None:
                 values["id"] = (
-                    f"house_communications:{congress}:{chamber}:{number}"
+                    f"{cls.id_prefix}:{congress}:{chamber}:{number}"
                     if chamber
-                    else f"house_communications:{congress}:{number}"
+                    else f"{cls.id_prefix}:{congress}:{number}"
                 )
 
         if not values.get("url"):
@@ -107,7 +111,7 @@ class HouseCommunication(EntityBase):
             comm_type = (ct.get("code") or ct.get("name")) if isinstance(ct, dict) else None
             if congress is not None and number is not None and comm_type:
                 values["url"] = (
-                    f"https://api.congress.gov/v3/house-communication/{congress}/{str(comm_type).lower()}/{number}?format=json"
+                    f"https://api.congress.gov/v3/{cls.api_path}/{congress}/{str(comm_type).lower()}/{number}?format=json"
                 )
 
         for camel, snake in (
@@ -128,6 +132,20 @@ class HouseCommunication(EntityBase):
         return values
 
 
+class HouseCommunication(_ChamberCommunication):
+    """House communication record with sender, recipient, and subject."""
+
+    id_prefix = "house_communications"
+    api_path = "house-communication"
+
+
+class SenateCommunication(_ChamberCommunication):
+    """Senate communication record with sender, recipient, and subject."""
+
+    id_prefix = "senate_communications"
+    api_path = "senate-communication"
+
+
 class HouseRequirement(EntityBase):
     """House requirement record describing a required submission or report."""
 
@@ -135,24 +153,6 @@ class HouseRequirement(EntityBase):
     description: str | None = None
     date: datetime | None = None
     url: HttpUrl | None = None
-
-
-class SenateCommunication(EntityBase):
-    """Senate communication record with sender, recipient, and subject."""
-
-    type: str | None = None
-    date: datetime | None = None
-    url: HttpUrl | None = None
-    subject: Subject | None = None
-    sender: str | None = None
-    recipient: str | None = None
-
-    @model_validator(mode="before")
-    def _populate_type_from_comm_type(cls, values: dict):
-        ct = values.get("communicationType")
-        if (not values.get("type")) and isinstance(ct, dict):
-            values["type"] = ct.get("name") or ct.get("code")
-        return values
 
 
 class _ChamberCommunicationListItem(EntityBase, RecordTypeBase):

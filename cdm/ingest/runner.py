@@ -75,11 +75,16 @@ class IngestCancelledError(Exception):
     """
 
 
+class IncompleteIngestError(RuntimeError):
+    """Raised when too many listed records could not be fetched; a retry resumes."""
+
+
 class IngestCounts(TypedDict):
     """Counts and records returned by an ingest run."""
 
     list_count: int
     item_count: int
+    failed_count: NotRequired[int]
     records: NotRequired[list[dict]]
 
 
@@ -873,7 +878,10 @@ class IngestRunner:
                 "Fix the CDM model and re-run with --resume."
             )
         return IngestCounts(
-            list_count=len(all_models), item_count=successes[0], records=records
+            list_count=len(all_models),
+            item_count=successes[0],
+            failed_count=failures[0],
+            records=records,
         )
 
     @staticmethod

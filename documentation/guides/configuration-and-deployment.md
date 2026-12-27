@@ -51,6 +51,7 @@ and `ApiConfig.cors_origins_csv` uses `CORS_ORIGINS`.
 | `congress_api` | `INGEST_RATE_LIMIT_PER_HOUR`, `INGEST_RATE_LIMIT_KEY` | API request budget and shared Redis coordination key |
 | `queue` | `RABBITMQ_URL`, `CELERY_INGEST_QUEUE`, `CELERY_BULK_QUEUE`, `CELERY_INDEX_QUEUE`, `CELERY_MAINTENANCE_QUEUE`, `CELERY_INGEST_DISPATCH_QUEUE` | Broker and work routing |
 | `queue` | `INGEST_MAX_CONCURRENT_JOBS`, `INGEST_DEFER_SECONDS` | Bound active ingest work; defer excess jobs |
+| `queue` | `INGEST_MAX_FAILED_SHARE` | Share of records a job may miss (default 0.01) before it fails and is retried |
 | `queue` | `CELERY_RETRY_MAX`, `CELERY_RETRY_BACKOFF_MAX`, task time limits | Retry/backoff and task execution bounds |
 | `queue` | `JOB_HEARTBEAT_SECONDS` | Running-job heartbeat frequency |
 | `redis` | `REDIS_URL`, `REDIS_STREAM_MAXLEN`, `REDIS_CONSUMER_GROUP` | Record handoff and consumer coordination |

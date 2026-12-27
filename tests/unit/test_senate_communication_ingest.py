@@ -1,64 +1,83 @@
 import json
 from pathlib import Path
+from typing import Any
+
+import pytest
+import requests
+
+from cdm.data_collection.client import get_client
+from cdm.ingest.runner import IngestRunner, Resource
+from cdm.models.communications import SenateCommunication, SenateCommunicationListItem
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "senate_communication"
+DETAIL = {
+    "abstract": "A communication from the Secretary of the Treasury",
+    "chamber": "Senate",
+    "committees": [{"name": "Banking Committee", "systemCode": "ssbk00"}],
+    "communicationType": {"code": "EC", "name": "Executive Communication"},
+    "congress": 119,
+    "congressionalRecordDate": "2025-06-03",
+    "number": 1000,
+    "sessionNumber": 1,
+}
 
 
-def test_ingest_senate_communication(tmp_path, monkeypatch):
-    repo = Path(__file__).resolve().parents[2]
-    fixtures = repo / "tests" / "fixtures" / "senate_communication"
-    raw_list_p = fixtures / "raw_list.json"
-    raw_items_p = fixtures / "raw_items.json"
-    assert raw_list_p.exists()
-    assert raw_items_p.exists()
+class ResponseStub:
+    headers = {"content-type": "application/json"}
+    status_code = 200
 
-    raw_list = json.loads(raw_list_p.read_text(encoding="utf-8"))
-    raw_items = json.loads(raw_items_p.read_text(encoding="utf-8"))
+    def __init__(self, body: Any) -> None:
+        self._body = body
 
-    from cdm.data_collection.client import get_client as real_get_client
+    def json(self) -> Any:
+        return self._body
 
-    client = real_get_client(api_key="test")
+    def raise_for_status(self) -> None:
+        return None
 
-    if isinstance(raw_list, list):
-        list_resp = {"data": raw_list}
-    else:
-        list_resp = raw_list
-    responses = [list_resp, list_resp] + list(raw_items)
 
-    class ResponseStub:
-        def __init__(self, obj):
-            self._obj = obj
-            self.headers = {"content-type": "application/json"}
-            self.status_code = 200
+@pytest.fixture
+def runner(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> IngestRunner:
+    """Serve the listed records, then a detail for every item except number 3."""
+    raw_list = json.loads((FIXTURES / "raw_list.json").read_text(encoding="utf-8"))
+    listing = {"data": raw_list} if isinstance(raw_list, list) else raw_list
+    client = get_client(api_key="test")
+    numbers = iter(range(1, 21))
 
-        def json(self):
-            return self._obj
+    def respond(url: str, *args: Any, **kwargs: Any) -> ResponseStub:
+        if url.rstrip("/").endswith("senate-communication"):
+            return ResponseStub(listing)
+        number = next(numbers)
+        if number == 3:
+            raise requests.ConnectionError("network is unreachable")
+        return ResponseStub({"senateCommunication": {**DETAIL, "number": number}})
 
-        def raise_for_status(self):
-            return None
-
-    seq = iter(responses)
-
-    def _request_with_backoff(url, params=None, timeout=10, **kwargs):
-        try:
-            obj = next(seq)
-        except StopIteration:
-            raise RuntimeError("No more canned responses available for test")
-        return ResponseStub(obj)
-
-    client._request_with_backoff = _request_with_backoff
-    monkeypatch.setattr(
-        "cdm.ingest.runner.get_client", lambda api_key=None, **k: client
-    )
-
-    from cdm.ingest.runner import IngestRunner, Resource
-
-    runner = IngestRunner(
+    monkeypatch.setattr(client, "_request_with_backoff", respond)
+    monkeypatch.setattr("cdm.ingest.runner.get_client", lambda **kwargs: client)
+    return IngestRunner(
         outdir=tmp_path,
         resource=Resource.SENATE_COMMUNICATION,
         fetch_items=True,
-        max_pages=2,
+        max_pages=1,
         max_items=20,
     )
-    result = runner.run()
 
-    actual = result["records"]
-    assert len(actual) <= len(raw_items)
+
+def test_every_detail_is_saved_and_failures_are_counted(runner: IngestRunner) -> None:
+    counts = runner.run()
+
+    records = counts["records"]
+    assert counts["item_count"] == len({record["id"] for record in records}) == 19
+    assert counts["failed_count"] == 1
+    assert all(record["abstract"] == DETAIL["abstract"] for record in records)
+
+
+def test_detail_keeps_the_id_and_content_of_its_listed_record() -> None:
+    listed = SenateCommunicationListItem.model_validate(
+        {key: DETAIL[key] for key in ("chamber", "number", "congress", "communicationType")}
+    )
+    detail = SenateCommunication.model_validate(DETAIL)
+
+    assert detail.build_id() == listed.build_id()
+    assert detail.recipient == "Banking Committee"
+    assert detail.congressional_record_date is not None

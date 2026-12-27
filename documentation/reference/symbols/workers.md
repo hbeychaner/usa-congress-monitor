@@ -80,9 +80,9 @@ No declarations in this module.
 
 [Source](../../../cdm/workers/failures.py)
 
-- class: [`FailureClassifier()`](../../../cdm/workers/failures.py#L11)
-- function: [`FailureClassifier.is_transient(self, exc: BaseException) -> bool`](../../../cdm/workers/failures.py#L60)
-- function: [`FailureClassifier.is_retryable_error(self, error: str \| None) -> bool`](../../../cdm/workers/failures.py#L80)
+- class: [`FailureClassifier()`](../../../cdm/workers/failures.py#L12)
+- function: [`FailureClassifier.is_transient(self, exc: BaseException) -> bool`](../../../cdm/workers/failures.py#L61)
+- function: [`FailureClassifier.is_retryable_error(self, error: str \| None) -> bool`](../../../cdm/workers/failures.py#L83)
 
 ## cdm/workers/govinfo_runner.py
 
@@ -157,25 +157,26 @@ No declarations in this module.
 
 [Source](../../../cdm/workers/ingest_runner.py)
 
-- class: [`IngestSession()`](../../../cdm/workers/ingest_runner.py#L36)
-- function: [`IngestSession.__init__(self, job_id: str, store: JobStore, redis_client: Redis, redis_config: RedisConfig, archive: JsonlRecordArchive, quarantine: SQLiteQuarantineArchive, library: LatestRecordArchive \| None=None, flush_every: int=100, on_flush: Callable[[str, int], str \| None] \| None=None) -> None`](../../../cdm/workers/ingest_runner.py#L42)
-- function: [`IngestSession.archive_record(self, resource: str, record: JsonObject) -> None`](../../../cdm/workers/ingest_runner.py#L68)
-- function: [`IngestSession.publish_record(self, resource: str, record: JsonObject) -> None`](../../../cdm/workers/ingest_runner.py#L73)
-- function: [`IngestSession.flush_resource(self, resource: str) -> None`](../../../cdm/workers/ingest_runner.py#L83)
-- function: [`IngestSession.flush_all(self) -> None`](../../../cdm/workers/ingest_runner.py#L93)
-- function: [`IngestSession.update_progress(self, resource: str, stage: CoverageStage, values: dict[str, int \| str \| None]) -> None`](../../../cdm/workers/ingest_runner.py#L97)
-- function: [`IngestSession.quarantine_validation_failure(self, resource: str, record: JsonObject, error: str, source_url: str \| None) -> None`](../../../cdm/workers/ingest_runner.py#L109)
-- class: [`IngestJobRunner()`](../../../cdm/workers/ingest_runner.py#L126)
-- function: [`IngestJobRunner.__init__(self, store: JobStore, redis_client: Redis, submitter: JobSubmitter, redis_config: RedisConfig, congress_api: CongressApiConfig, bill_states: IndexedBillStateReader, library: RecordLibrary, rate_limiter: TokenBucket, partial_index_every: int, dispatcher: JobDispatcher, queues: QueueConfig) -> None`](../../../cdm/workers/ingest_runner.py#L130)
-- function: [`IngestJobRunner.should_queue_index_job(cls, resource: str) -> bool`](../../../cdm/workers/ingest_runner.py#L157)
-- function: [`IngestJobRunner.run(self, job_id: str) -> JobResult`](../../../cdm/workers/ingest_runner.py#L160)
-- function: [`IngestJobRunner._check_selected(payload: IngestPayload, results: list[ResourceResult]) -> None`](../../../cdm/workers/ingest_runner.py#L206)
-- function: [`IngestJobRunner._library_archive(self, payload: IngestPayload) -> LatestRecordArchive \| None`](../../../cdm/workers/ingest_runner.py#L217)
-- function: [`IngestJobRunner._item_filter(self, payload: IngestPayload) -> ItemFilter \| None`](../../../cdm/workers/ingest_runner.py#L225)
-- function: [`IngestJobRunner._run_pipeline(self, payload: IngestPayload, job_outdir: Path, session: IngestSession) -> list[ResourceResult]`](../../../cdm/workers/ingest_runner.py#L232)
-- function: [`IngestJobRunner._queue_index_jobs(self, job_id: str, payload: IngestPayload, job_outdir: Path, results: list[ResourceResult], session: IngestSession) -> list[str]`](../../../cdm/workers/ingest_runner.py#L269)
-- function: [`IngestJobRunner._flush_index(self, job_id: str, payload: IngestPayload, job_outdir: Path, resource: str, attempt: int, part: int) -> str \| None`](../../../cdm/workers/ingest_runner.py#L293)
-- function: [`IngestJobRunner._submit_index(self, job_id: str, payload: IngestPayload, job_outdir: Path, resource: str, expected_count: int \| None, *, attempt: int \| None=None, part: int \| None=None) -> str`](../../../cdm/workers/ingest_runner.py#L308)
+- class: [`IngestSession()`](../../../cdm/workers/ingest_runner.py#L40)
+- function: [`IngestSession.__init__(self, job_id: str, store: JobStore, redis_client: Redis, redis_config: RedisConfig, archive: JsonlRecordArchive, quarantine: SQLiteQuarantineArchive, library: LatestRecordArchive \| None=None, flush_every: int=100, on_flush: Callable[[str, int], str \| None] \| None=None) -> None`](../../../cdm/workers/ingest_runner.py#L46)
+- function: [`IngestSession.archive_record(self, resource: str, record: JsonObject) -> None`](../../../cdm/workers/ingest_runner.py#L72)
+- function: [`IngestSession.publish_record(self, resource: str, record: JsonObject) -> None`](../../../cdm/workers/ingest_runner.py#L77)
+- function: [`IngestSession.flush_resource(self, resource: str) -> None`](../../../cdm/workers/ingest_runner.py#L87)
+- function: [`IngestSession.flush_all(self) -> None`](../../../cdm/workers/ingest_runner.py#L97)
+- function: [`IngestSession.update_progress(self, resource: str, stage: CoverageStage, values: dict[str, int \| str \| None]) -> None`](../../../cdm/workers/ingest_runner.py#L101)
+- function: [`IngestSession.quarantine_validation_failure(self, resource: str, record: JsonObject, error: str, source_url: str \| None) -> None`](../../../cdm/workers/ingest_runner.py#L113)
+- class: [`IngestJobRunner()`](../../../cdm/workers/ingest_runner.py#L130)
+- function: [`IngestJobRunner.__init__(self, store: JobStore, redis_client: Redis, submitter: JobSubmitter, redis_config: RedisConfig, congress_api: CongressApiConfig, bill_states: IndexedBillStateReader, library: RecordLibrary, rate_limiter: TokenBucket, partial_index_every: int, dispatcher: JobDispatcher, queues: QueueConfig) -> None`](../../../cdm/workers/ingest_runner.py#L134)
+- function: [`IngestJobRunner.should_queue_index_job(cls, resource: str) -> bool`](../../../cdm/workers/ingest_runner.py#L161)
+- function: [`IngestJobRunner.run(self, job_id: str) -> JobResult`](../../../cdm/workers/ingest_runner.py#L164)
+- function: [`IngestJobRunner._check_complete(self, payload: IngestPayload, results: list[ResourceResult]) -> None`](../../../cdm/workers/ingest_runner.py#L210)
+- function: [`IngestJobRunner._check_selected(payload: IngestPayload, results: list[ResourceResult]) -> None`](../../../cdm/workers/ingest_runner.py#L225)
+- function: [`IngestJobRunner._library_archive(self, payload: IngestPayload) -> LatestRecordArchive \| None`](../../../cdm/workers/ingest_runner.py#L236)
+- function: [`IngestJobRunner._item_filter(self, payload: IngestPayload) -> ItemFilter \| None`](../../../cdm/workers/ingest_runner.py#L244)
+- function: [`IngestJobRunner._run_pipeline(self, payload: IngestPayload, job_outdir: Path, session: IngestSession) -> list[ResourceResult]`](../../../cdm/workers/ingest_runner.py#L251)
+- function: [`IngestJobRunner._queue_index_jobs(self, job_id: str, payload: IngestPayload, job_outdir: Path, results: list[ResourceResult], session: IngestSession) -> list[str]`](../../../cdm/workers/ingest_runner.py#L288)
+- function: [`IngestJobRunner._flush_index(self, job_id: str, payload: IngestPayload, job_outdir: Path, resource: str, attempt: int, part: int) -> str \| None`](../../../cdm/workers/ingest_runner.py#L312)
+- function: [`IngestJobRunner._submit_index(self, job_id: str, payload: IngestPayload, job_outdir: Path, resource: str, expected_count: int \| None, *, attempt: int \| None=None, part: int \| None=None) -> str`](../../../cdm/workers/ingest_runner.py#L327)
 
 ## cdm/workers/maintenance.py
 

@@ -18,7 +18,11 @@ from cdm.ingest.archive import (
 from cdm.ingest.pipeline import Pipeline, PipelineConfig, ResourceResult
 from cdm.ingest.record_library import RecordLibrary
 from cdm.ingest.redis_stream import RedisRecordStream
-from cdm.ingest.runner import IngestCancelledError, Resource
+from cdm.ingest.runner import (
+    IncompleteIngestError,
+    IngestCancelledError,
+    Resource,
+)
 from cdm.ingest.stale_bills import (
     IndexedBillStateReader,
     ItemFilter,
@@ -188,6 +192,7 @@ class IngestJobRunner:
         )
         try:
             results = self._run_pipeline(payload, job_outdir, session)
+            self._check_complete(payload, results)
             index_jobs = self._queue_index_jobs(
                 job_id, payload, job_outdir, results, session
             )
@@ -201,6 +206,20 @@ class IngestJobRunner:
         self._check_selected(payload, results)
         self._store.mark_succeeded(job_id)
         return JobResult(job_id=job_id, index_jobs=index_jobs)
+
+    def _check_complete(
+        self, payload: IngestPayload, results: list[ResourceResult]
+    ) -> None:
+        """Fail when too many records are missing, so the source does not look current."""
+        if payload.bill_ids:
+            return  # _check_selected requires every named bill.
+        for result in results:
+            attempted = result.item_count + result.failed_count
+            if result.failed_count > attempted * self._queues.ingest_max_failed_share:
+                raise IncompleteIngestError(
+                    f"{result.failed_count} of {attempted} {result.resource.value} "
+                    "records could not be fetched; the worker log names each one"
+                )
 
     @staticmethod
     def _check_selected(payload: IngestPayload, results: list[ResourceResult]) -> None:

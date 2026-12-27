@@ -58,6 +58,14 @@
 
 ### Fixed
 
+- Fail and retry an ingest job when more than 1% of its records could not be fetched
+  (`INGEST_MAX_FAILED_SHARE`). Such jobs counted as successful, even with every record
+  missing, so their source looked current. Fetched records are still indexed, and a retry
+  requests only the missing ones (#22).
+
+- Keep the content of Senate communications. All details shared one made-up id and
+  replaced each other, so the abstract, committees and dates were never stored (#22).
+
 - Make two browser tests wait until a dropdown has returned focus. They could fail on a
   slow machine without a fault in the app (#22).
 

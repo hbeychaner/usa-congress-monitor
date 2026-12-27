@@ -6,6 +6,7 @@ import requests
 
 from cdm.contracts.hydration import FullTextDownloadError
 from cdm.ingest.govinfo import GovInfoDownloadError
+from cdm.ingest.runner import IncompleteIngestError
 
 
 class FailureClassifier:
@@ -58,6 +59,8 @@ class FailureClassifier:
     )
 
     def is_transient(self, exc: BaseException) -> bool:
+        if isinstance(exc, IncompleteIngestError):
+            return True
         if isinstance(exc, FullTextDownloadError):
             return isinstance(
                 exc.__cause__, requests.RequestException
