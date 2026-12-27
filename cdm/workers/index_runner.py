@@ -78,6 +78,10 @@ class IndexJobRunner:
         if job is None:
             return SkippedClaim(self._store).result(job_id)
         payload = IndexPayload.model_validate(job["payload"])
+        if payload.archive_only:
+            return self._finalize(
+                job_id, {job_id: payload}, {job_id: self._index_archive(payload)}
+            )
         claimed = self._claim_batch(job_id, payload)
         jobs = {job_id: payload} | {
             str(other["id"]): IndexPayload.model_validate(other["payload"])
@@ -98,7 +102,11 @@ class IndexJobRunner:
 
         def accept(other: JobRow) -> bool:
             candidate = IndexPayload.model_validate(other["payload"])
-            return self._is_small(candidate) and payload.shares_batch_with(candidate)
+            return (
+                not candidate.archive_only
+                and self._is_small(candidate)
+                and payload.shares_batch_with(candidate)
+            )
 
         return self._store.claim_queued(
             JobKind.INDEX.value,
@@ -110,9 +118,23 @@ class IndexJobRunner:
     def _is_small(self, payload: IndexPayload) -> bool:
         return (payload.expected_count or 0) <= self._indexing.index_shared_records_max
 
-    def _index(
-        self, payload: IndexPayload, jobs: dict[str, IndexPayload]
-    ) -> dict[str, IndexOutcome | Exception]:
+    def _index_archive(self, payload: IndexPayload) -> IndexOutcome:
+        self._prepare_target(payload)
+        batch_size = min(payload.batch_size, self._indexing.index_batch_docs)
+        indexed = self._replayer.replay(
+            payload.model_copy(update={"batch_size": batch_size})
+        )
+        return IndexOutcome(
+            stream=payload.stream,
+            resource=payload.resource,
+            indexed=indexed,
+            batches=-(-indexed // batch_size),
+            pending=0,
+            stream_length=0,
+        )
+
+    def _prepare_target(self, payload: IndexPayload) -> str | None:
+        """Check an explicit target, or make sure the default index exists."""
         target, _ = resource_target(payload.resource)
         target_index = payload.target_index
         if target_index is not None and (
@@ -122,10 +144,15 @@ class IndexJobRunner:
             raise ValueError(f"Explicit index target does not exist: {target_index!r}")
         if target_index is None:
             IndexManager(self._client).create(target, exists_ok=True)
+        return target_index
+
+    def _index(
+        self, payload: IndexPayload, jobs: dict[str, IndexPayload]
+    ) -> dict[str, IndexOutcome | Exception]:
         return self._indexer.index(
             jobs,
             resource=payload.resource,
-            target_index=target_index,
+            target_index=self._prepare_target(payload),
             replace=payload.replace,
             preserve_raw=payload.preserve_raw,
         )

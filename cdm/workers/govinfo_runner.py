@@ -337,7 +337,7 @@ class GovInfoPackageRunner:
         *,
         part: int | None = None,
     ) -> str:
-        """Archive and publish records, then create their durable index job."""
+        """Archive records, publish single packages, and create the index job."""
         job_id, attempt = job["id"], int(job["attempts"])
         snapshot_root = Path(payload.outdir) / (
             f"{job_id}:{evidence.artifact_hash}:{spec.parser_version}"
@@ -345,22 +345,18 @@ class GovInfoPackageRunner:
         )
         stream_name = RedisRecordStream.stream_name(job_id, spec.resource)
         if part is not None:
-            # Each part needs its own stream and archive to verify its own count.
+            # Each part needs its own archive to verify its own count.
             snapshot_root /= f"attempt-{attempt}-part-{part}"
             stream_name = f"{stream_name}.{attempt}.{part}"
         archive = JsonlRecordArchive(snapshot_root, attempt)
-        stream = RedisRecordStream(
-            self._redis, stream_name, maxlen=self._redis_config.redis_stream_maxlen
-        )
-        if len(records) == 1:
-            record_id, record = records[0]
-            archive.write(spec.resource, record, record_id=record_id)
-            stream.publish(spec.resource, record)
+        if part is not None:
+            archive.write_many(spec.resource, [record for _, record in records])
         else:
-            archive.write_many(
-                spec.resource, [record for _, record in records]
+            stream = RedisRecordStream(
+                self._redis, stream_name, maxlen=self._redis_config.redis_stream_maxlen
             )
-            for _, record in records:
+            for record_id, record in records:
+                archive.write(spec.resource, record, record_id=record_id)
                 stream.publish(spec.resource, record)
         expected_count = len(records)
         index_payload = IndexPayload(
@@ -377,7 +373,9 @@ class GovInfoPackageRunner:
             source_attempt=attempt,
         )
         if part is not None:
+            # A full ZIP refresh would otherwise fill Redis with archived records.
             index_payload.part = part
+            index_payload.archive_only = True
         index_job = self._submitter.submit(
             JobKind.INDEX, index_payload.to_json(), dispatch=False
         )

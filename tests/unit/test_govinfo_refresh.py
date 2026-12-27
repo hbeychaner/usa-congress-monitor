@@ -103,11 +103,12 @@ class RefreshHarness:
         self.upstream = upstream
         self.store = JobStore(root / "jobs.sqlite3")
         self.dispatcher = Mock(spec=JobDispatcher)
+        self.redis = Mock(spec=Redis)
         self.submitter = JobSubmitter(self.store, self.dispatcher)
         self.scheduler = GovInfoRefreshScheduler(self.submitter, OneZipDiscovery())
         self.scheduler.OUTDIR = str(root / "govinfo")
         self.runner = GovInfoPackageRunner(
-            self.store, Mock(spec=Redis), self.submitter, self.dispatcher,
+            self.store, self.redis, self.submitter, self.dispatcher,
             RedisConfig(), upstream, Mock(spec=TokenBucket),
             batch_records,
         )
@@ -271,7 +272,7 @@ class TestBoundedBatches:
             tmp_path, Upstream(StatusZip.build(titles)), batch_records=2
         )
 
-    def test_each_part_has_its_own_stream_archive_and_count(
+    def test_each_part_has_its_own_archive_and_count(
         self, batched: RefreshHarness
     ) -> None:
         result = batched.refresh(0)
@@ -284,7 +285,9 @@ class TestBoundedBatches:
             for job in result.index_jobs
         ]
         assert [payload.part for payload in payloads] == [1, 2, 3]
+        assert all(payload.archive_only for payload in payloads)
         assert len({payload.stream for payload in payloads}) == 3
+        assert not batched.redis.method_calls
         # Retention finds the owning job from the stream name.
         assert {
             RetentionService.stream_source_job_id(payload.stream)

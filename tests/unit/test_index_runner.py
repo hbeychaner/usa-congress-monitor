@@ -6,6 +6,7 @@ from elasticsearch import Elasticsearch
 from redis import Redis
 
 from cdm.config.app_config import IndexingConfig
+from cdm.ingest.archive import SQLiteRecordArchive
 from cdm.ingest.redis_stream import StreamEntry
 from cdm.jobs.payloads import IndexPayload
 from cdm.jobs.store import JobKind, JobStore
@@ -221,3 +222,56 @@ class TestReplayCompleteness:
             else:
                 runner._check_complete(payload, outcome)
         assert outcome.replayed_from_archive == replayed
+
+
+class TestArchiveOnlyJobs:
+    @staticmethod
+    def job(store: JobStore, root: Path, name: str, records: int, expected: int) -> str:
+        archive = SQLiteRecordArchive(root / name, 1)
+        archive.write_many(
+            "bill",
+            [
+                {"id": f"bill:119:hr:{number}", "congress": 119, "type": "hr"}
+                for number in range(1, records + 1)
+            ],
+        )
+        archive.engine.dispose()
+        payload = IndexPayload(
+            stream=f"unpublished-{name}", resource="bill", batch_size=500,
+            expected_count=expected, archive_root=str(root / name), archive_only=True,
+        )
+        return store.create(JobKind.INDEX, name, payload.to_json())["id"]
+
+    @staticmethod
+    def runner(store: JobStore, redis: Mock) -> IndexJobRunner:
+        client = Mock(spec=Elasticsearch, indices=Mock())
+        client.indices.exists.return_value = True
+        return IndexJobRunner(
+            store, redis, client, IndexingConfig(index_batch_docs=2),
+            default_group="indexers",
+        )
+
+    def test_records_come_from_the_archive_in_bounded_writes(
+        self, tmp_path: Path
+    ) -> None:
+        store = JobStore(tmp_path / "jobs.sqlite3", repair=False)
+        first = self.job(store, tmp_path, "first", 5, 5)
+        other = self.job(store, tmp_path, "other", 1, 1)
+        redis = Mock(spec=Redis)
+        with patch("cdm.workers.index_runner.bulk_upsert") as write:
+            result = self.runner(store, redis).run(first)
+        assert [len(call.args[2]) for call in write.call_args_list] == [2, 2, 1]
+        assert result.indexed == 5
+        assert store.get(first)["status"] == "succeeded"
+        assert store.get(other)["status"] == "queued"
+        assert not redis.method_calls
+
+    def test_an_incomplete_archive_does_not_succeed(self, tmp_path: Path) -> None:
+        store = JobStore(tmp_path / "jobs.sqlite3", repair=False)
+        job = self.job(store, tmp_path, "short", 1, 2)
+        with (
+            patch("cdm.workers.index_runner.bulk_upsert"),
+            pytest.raises(RuntimeError, match="expected at least 2"),
+        ):
+            self.runner(store, Mock(spec=Redis)).run(job)
+        assert store.get(job)["status"] != "succeeded"

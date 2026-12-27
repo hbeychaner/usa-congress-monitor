@@ -23,13 +23,13 @@ remain authoritative in source. Follow the narrative chapters for intent.
 | [frontend](frontend.md) | 51 | 2122 |
 | [graph](graph.md) | 11 | 432 |
 | [ingest](ingest.md) | 21 | 821 |
-| [jobs](jobs.md) | 4 | 167 |
+| [jobs](jobs.md) | 4 | 168 |
 | [perspectives](perspectives.md) | 13 | 190 |
 | [scripts](scripts.md) | 22 | 72 |
 | [store](store.md) | 17 | 343 |
 | [tools](tools.md) | 2 | 104 |
 | [topics](topics.md) | 4 | 100 |
 | [utils](utils.md) | 15 | 216 |
-| [workers](workers.md) | 16 | 242 |
+| [workers](workers.md) | 16 | 244 |
 
-Total: 262 source files; 6272 declarations.
+Total: 262 source files; 6275 declarations.

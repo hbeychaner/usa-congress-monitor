@@ -684,11 +684,13 @@ Files removed from a ZIP upstream are not deleted from the search index.
 [`GovInfoPackageRunner`](../../cdm/workers/govinfo_runner.py) claims a package,
 downloads it, chooses an adapter, marks the manifest parsed, archives the
 normalized record(s) using **package ID** within an immutable artifact/parser/check
-snapshot directory, publishes them to a Redis stream, creates
-an index job with `expected_count` matching the published record count,
+snapshot directory, creates
+an index job with `expected_count` matching the archived record count,
 and marks acquisition succeeded. A ZIP is read one member at a time and split into
 parts of at most `GOVINFO_INDEX_BATCH_RECORDS` records; each part has its own
-snapshot subdirectory, stream and index job. A file that cannot be parsed is
+snapshot subdirectory and index job. Those jobs set `archive_only` and read the
+snapshot directly, so a full Congress is never copied into Redis; only a
+single-XML package is published to a stream. A file that cannot be parsed is
 reported after the others are queued.
 Its index payload includes source attempt so re-parsing does not collide
 with another source attempt's index job.

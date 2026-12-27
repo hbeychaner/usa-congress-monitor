@@ -72,6 +72,8 @@ class IndexPayload(JobPayload):
     replace: bool = False
     source_attempt: int | None = None
     part: int | None = None
+    # Read the records from the archive; they were never published to the stream.
+    archive_only: bool = False
 
     def shares_batch_with(self, other: IndexPayload) -> bool:
         return (

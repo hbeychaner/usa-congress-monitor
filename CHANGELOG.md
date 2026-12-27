@@ -13,8 +13,9 @@
   Congress.gov jobs no longer request bills in any deployment (#21).
 
 - Index ZIPs in parts of at most 500 bills (`GOVINFO_INDEX_BATCH_RECORDS`), each
-  with its own stream, archive and index job. Memory no longer grows with the ZIP,
-  and an interrupted refresh repeats only its unfinished parts. Index jobs larger
+  with its own archive and index job. Memory no longer grows with the ZIP, index
+  jobs read the archive instead of a second copy in Redis (about 420 MB for a full
+  Congress), and an interrupted refresh repeats only its unfinished parts. Index jobs larger
   than `INDEX_SHARED_RECORDS_MAX` run alone, so one task cannot collect hours of
   work (#21).
 
