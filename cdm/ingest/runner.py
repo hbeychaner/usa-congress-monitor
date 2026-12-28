@@ -209,6 +209,8 @@ _LISTS_WITH_REPEATED_ROWS = frozenset({Resource.BOUND_CONGRESSIONAL_RECORD})
 @dataclass
 class IngestRunner:
     _LIST_PAGE_FALLBACK_LIMITS = (100, 50, 25, 10, 1)
+    # Congress.gov often needs 5 to 10 seconds for a full page.
+    _LIST_PAGE_TIMEOUT_SECONDS = 30
 
     outdir: Path
     resource: Resource = Resource.CONGRESS
@@ -451,7 +453,7 @@ class IngestRunner:
         params: dict,
         configured_limit: int,
     ) -> tuple[requests.Response, int]:
-        """Fetch a list page, shrinking the page only after an HTTP 5xx."""
+        """Fetch a list page, shrinking the page only after an HTTP 5xx or a timeout."""
         limits = [configured_limit]
         limits.extend(
             limit
@@ -466,7 +468,17 @@ class IngestRunner:
                 response = client._request_with_backoff(
                     list_url,
                     params={k: str(v) for k, v in request_params.items()},
+                    timeout=self._LIST_PAGE_TIMEOUT_SECONDS,
                 )
+            except requests.Timeout as exc:
+                last_error = exc
+                logger.warning(
+                    "List page timed out at offset %s with limit %s; "
+                    "retrying with a smaller limit",
+                    params.get("offset"),
+                    page_limit,
+                )
+                continue
             except requests.HTTPError as exc:
                 response = getattr(exc, "response", None)
                 if response is None or response.status_code < 500:
