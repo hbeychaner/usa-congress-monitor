@@ -47,6 +47,7 @@ class FailureClassifier:
         BrokerError,
         requests.ConnectionError,
         requests.Timeout,
+        requests.exceptions.ChunkedEncodingError,
     )
     _RETRYABLE_PREFIXES = (
         "server error: 5",
@@ -59,6 +60,7 @@ class FailureClassifier:
         "connection aborted",
         "connection closed by server",
         "connection refused",
+        "response ended prematurely",
         "network is unreachable",
         "database is locked",
         "disk i/o error",
