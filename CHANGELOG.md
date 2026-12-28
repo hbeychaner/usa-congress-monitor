@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.2.0 (2026-12-28)
+
+First tagged release.
+
 ### Changed
 
 - Publish the local Redis on port 6390 instead of 6379, which other local projects often

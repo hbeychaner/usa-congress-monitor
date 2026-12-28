@@ -18,7 +18,7 @@ from cdm.store.client import IncompleteSearchError, SearchConfigurationError
 app = FastAPI(
     title="Congress Tracker API",
     description="Backend APIs for state/member timelines and profiles.",
-    version="0.1.0",
+    version="0.2.0",
     responses={
         503: {
             "model": AnalysisErrorResponse,
