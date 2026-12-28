@@ -106,6 +106,8 @@ First tagged release.
   missing, so their source looked current. Fetched records are still indexed, and a retry
   requests only the missing ones (#22).
 
+- Include vote refreshes in the release check, which failed on the unknown job kind (#22).
+
 - Fetch the details of each part of a split nomination. Every part got the citation and dates
   of the undivided nomination, because the part was missing from the request (#66).
 
