@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+import requests
 
 from cdm.config import get_config
 from cdm.data_collection.client import get_client
@@ -195,3 +196,12 @@ def test_a_job_fails_when_too_many_listed_records_are_missing(
         return
     with pytest.raises(IncompleteIngestError, match="10 of 510 treaty"):
         runner._check_complete(payload, [result])
+
+
+def test_a_page_that_times_out_is_requested_again_in_smaller_size(tmp_path: Path) -> None:
+    served = Mock(status_code=200)
+    client = Mock()
+    client._request_with_backoff.side_effect = [requests.ReadTimeout("slow"), served]
+    runner = IngestRunner(outdir=tmp_path, resource=Resource.HEARING)
+    page = runner._request_list_page(client, f"{API}/hearing/109", {"offset": 0}, 250)
+    assert page == (served, IngestRunner._LIST_PAGE_FALLBACK_LIMITS[0])
