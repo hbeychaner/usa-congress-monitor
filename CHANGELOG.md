@@ -107,6 +107,9 @@
 
 - Keep the copy with content when Congress.gov publishes a committee report twice (#66).
 
+- Wait up to 30 seconds for a list page and ask for a smaller one after a timeout. Slow
+  answers from Congress.gov stopped long lists (#66).
+
 - Let `scripts/submit_ingest.py` pass over records that Congress.gov lists but cannot serve
   (`--max-skipped-list-pages`), as the scheduled jobs do (#66).
 
