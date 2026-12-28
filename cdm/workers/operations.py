@@ -1,6 +1,7 @@
 """Composition root for ingestion, indexing and maintenance workers."""
 
-from functools import cached_property
+from datetime import UTC, datetime
+from functools import cached_property, partial
 
 import requests
 from redis import Redis
@@ -8,6 +9,11 @@ from redis import Redis
 from cdm.config.sources import SourceCatalog
 from cdm.container import Container
 from cdm.graph.store import GraphStore
+from cdm.ingest.changed_records import (
+    ChangedRecordSelector,
+    IndexedMarkerReader,
+    RecheckSchedule,
+)
 from cdm.ingest.govinfo import GovInfoDiscovery
 from cdm.ingest.record_library import RecordLibrary
 from cdm.ingest.stale_bills import IndexedBillStateReader
@@ -94,12 +100,20 @@ class OperationsContainer(Container):
     def congress_rate_limiter(self) -> TokenBucket:
         return SharedTokenBucket(
             self.redis_client, self.config.congress_api.ingest_rate_limit_key,
-            rate_per_hour=self.config.congress_api.ingest_rate_limit_per_hour,
+            rate=self.config.congress_api.request_rate,
         )
 
     @cached_property
     def bill_state_reader(self) -> IndexedBillStateReader:
         return IndexedBillStateReader(self.elastic_client, read_alias("bill"))
+
+    @cached_property
+    def changed_record_selector(self) -> ChangedRecordSelector:
+        return ChangedRecordSelector(
+            IndexedMarkerReader(self.elastic_client),
+            RecheckSchedule(self.config.congress_api.detail_recheck_weeks),
+            partial(datetime.now, UTC),
+        )
 
     @cached_property
     def record_library(self) -> RecordLibrary:
@@ -110,7 +124,7 @@ class OperationsContainer(Container):
         return IngestJobRunner(
             self.job_store, self.redis_client, self.job_submitter,
             self.config.redis, self.config.congress_api, self.bill_state_reader,
-            self.record_library, self.congress_rate_limiter,
+            self.changed_record_selector, self.record_library, self.congress_rate_limiter,
             self.config.indexing.ingest_partial_index_every,
             self.job_dispatcher, self.config.queue,
         )

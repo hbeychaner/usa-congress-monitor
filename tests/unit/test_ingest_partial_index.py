@@ -33,6 +33,7 @@ def _runner(submitter: RecordingSubmitter) -> IngestJobRunner:
         unused,
         unused,
         unused,
+        unused,
         100,
         unused,
         QueueConfig(),

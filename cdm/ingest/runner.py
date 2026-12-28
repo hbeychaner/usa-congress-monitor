@@ -32,6 +32,7 @@ from cdm.data_collection.specs.bill_specs import BILL_ITEM_SPEC
 from cdm.data_collection.specs.congress_list_specs import FIRST_LISTED_CONGRESS
 from cdm.data_collection.utils import PaginationResolver
 from cdm.ingest.archive import SQLiteListCache
+from cdm.ingest.changed_records import ListedRecord
 from cdm.ingest.listing import ListCoverage, ListPass, ListScope, PassPlanner
 from cdm.ingest.stale_bills import ItemFilter
 from cdm.jobs.store import CoverageStage
@@ -436,6 +437,10 @@ class IngestRunner:
                 item_data["id"] = CanonicalIdBuilder().build(item)
             except (AttributeError, TypeError, ValueError) as exc:
                 logger.warning("Could not derive canonical identity for %s: %s", self.resource.value, exc)
+
+        if self.resource not in (Resource.BILL, Resource.LAW):
+            marker = ListedRecord.model_validate(meta_mapping).marker(datetime.now(UTC))
+            item_data |= marker.model_dump(mode="json", exclude_none=True)
 
         if not item_data.get("referenceId"):
             try:

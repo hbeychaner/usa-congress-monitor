@@ -115,5 +115,6 @@ Generated from declarations; see the catalogue scope in the index.
 - function: [`ReleaseProbe.run(self, arguments: ProbeArguments) -> ProbeReply`](../../../tools/release_smoke_probe.py#L117)
 - field: [`ReleaseProbe.runtime_source: str`](../../../tools/release_smoke_probe.py#L156)
 - function: [`ReleaseProbe.http(url: HttpUrl) -> HttpReply \| ProbeUnavailable`](../../../tools/release_smoke_probe.py#L187)
-- function: [`ReleaseProbe.routing(self) -> RoutingReply`](../../../tools/release_smoke_probe.py#L205)
-- field: [`ReleaseProbe.routing.deliveries: list[DeliveredJob]`](../../../tools/release_smoke_probe.py#L208)
+- function: [`ReleaseProbe.expected_queues(self) -> dict[JobKind, str]`](../../../tools/release_smoke_probe.py#L205)
+- function: [`ReleaseProbe.routing(self) -> RoutingReply`](../../../tools/release_smoke_probe.py#L219)
+- field: [`ReleaseProbe.routing.deliveries: list[DeliveredJob]`](../../../tools/release_smoke_probe.py#L223)

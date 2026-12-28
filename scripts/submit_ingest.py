@@ -40,6 +40,11 @@ def parse_args() -> argparse.Namespace:
         help="Fetch only bills that are new, newer upstream, or still skeletons",
     )
     parser.add_argument(
+        "--changed-only",
+        action="store_true",
+        help="Fetch details only for records that changed or are due for a regular check",
+    )
+    parser.add_argument(
         "--retain-records",
         action="store_true",
         help="Keep each fetched record in the durable record library",
@@ -69,6 +74,7 @@ def main() -> None:
         "index_batch_size": args.index_batch_size,
         "preserve_raw": args.preserve_raw,
         "refresh_stale": args.refresh_stale,
+        "changed_only": args.changed_only,
         "retain_records": args.retain_records,
     }
     job = OperationsContainer(get_config()).job_submitter.submit(JobKind.INGEST.value, payload)

@@ -177,7 +177,7 @@ Generated from declarations; see the catalogue scope in the index.
 [Source](../../../scripts/submit_ingest.py)
 
 - function: [`parse_args() -> argparse.Namespace`](../../../scripts/submit_ingest.py#L16)
-- function: [`main() -> None`](../../../scripts/submit_ingest.py#L44)
+- function: [`main() -> None`](../../../scripts/submit_ingest.py#L55)
 
 ## scripts/train_topic_model.py
 

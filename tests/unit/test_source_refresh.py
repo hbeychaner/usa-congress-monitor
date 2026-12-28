@@ -176,6 +176,7 @@ def test_weekly_groups_hydrate_only_open_congresses() -> None:
     assert {payload.schedule_week for payload in payloads} == {"2026-W51"}
     hydrated = [p for p in payloads if p.mode is IngestMode.STATIC_REFRESH_CONGRESS]
     assert {p.congress for p in hydrated} == {119}
+    assert all(p.changed_only for p in hydrated)
     assert {Resource((p.resources or [""])[0]) for p in hydrated} <= WEEKLY_DETAIL_RESOURCES
     assert not any(
         p.fetch_items for p in payloads if p.mode is IngestMode.STATIC_REFRESH

@@ -47,6 +47,8 @@ class IngestPayload(JobPayload):
     preserve_raw: bool = False
     # Hydrate only bills that are new, newer upstream, or still skeletons.
     refresh_stale: bool = False
+    # Fetch details only for records that changed or are due for their regular check.
+    changed_only: bool = False
     # Hydrate only these canonical bill ids, whatever their indexed state.
     bill_ids: list[str] | None = None
     # Save a bill's details even when congress.gov does not serve its text.

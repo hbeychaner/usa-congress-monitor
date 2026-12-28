@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, computed_field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from cdm.config.query_reads import QueryReadConfig
+from cdm.config.request_rate import RequestRate
 from cdm.config.schedules import ScheduleCatalog, ScheduleName
 from cdm.config.topic_analysis import GraphRepairConfig
 
@@ -50,10 +51,20 @@ class CongressApiConfig(_Section):
     congress_api_url: str = ""
     congress_strict_field_check: bool = True
     timeout_secs: int = 30
-    # Shared per-ingest-job request budget.
-    ingest_rate_limit_per_hour: int = 4800
+    # A fixed request budget; unset, a share of the source's stated allowance is used.
+    ingest_rate_limit_per_hour: int | None = Field(default=None, gt=0)
+    ingest_rate_limit_share: float = Field(default=0.8, gt=0, le=1)
+    # Every weekly record is fetched at least once in this many weeks.
+    detail_recheck_weeks: int = Field(default=4, gt=0)
     # Redis key holding the budget shared by every worker process.
     ingest_rate_limit_key: str = "congress:api:rate"
+
+    @property
+    def request_rate(self) -> RequestRate:
+        return RequestRate(
+            fixed_per_hour=self.ingest_rate_limit_per_hour,
+            share=self.ingest_rate_limit_share,
+        )
 
 
 class OpenAIConfig(_Section):
