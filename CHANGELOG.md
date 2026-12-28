@@ -102,6 +102,9 @@
   missing, so their source looked current. Fetched records are still indexed, and a retry
   requests only the missing ones (#22).
 
+- Retry jobs when the source cuts off a response. One such response failed a long list for
+  good (#66).
+
 - Retry jobs that lose their Redis or RabbitMQ connection. A short outage failed them for
   good, which could cost a weekly source its refresh (#22).
 
