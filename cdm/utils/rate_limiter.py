@@ -22,6 +22,8 @@ from typing import cast
 
 from redis import Redis
 
+from cdm.config.request_rate import RequestRate
+
 
 class TokenBucket:
     """Thread-safe token bucket rate limiter.
@@ -63,15 +65,18 @@ class TokenBucket:
     def rate_per_hour(self) -> float:
         return self.rate_per_sec * 3600.0
 
+    def observe_allowance(self, per_hour: int) -> None:
+        """Take note of the hourly allowance stated by the source."""
+
 
 class SharedTokenBucket(TokenBucket):
     """Token bucket whose state lives in Redis so every worker process shares one budget."""
 
     _SCRIPT = """
 local now = tonumber(redis.call('TIME')[1]) + tonumber(redis.call('TIME')[2]) / 1e6
-local rate = tonumber(ARGV[1])
-local capacity = tonumber(ARGV[2])
-local state = redis.call('HMGET', KEYS[1], 'tokens', 'ts')
+local state = redis.call('HMGET', KEYS[1], 'tokens', 'ts', 'rate')
+local rate = tonumber(state[3]) or tonumber(ARGV[1])
+local capacity = math.max(1, rate)
 local tokens = tonumber(state[1]) or capacity
 local ts = tonumber(state[2]) or now
 tokens = math.min(capacity, tokens + math.max(0, now - ts) * rate)
@@ -87,9 +92,11 @@ return wait
 """
 
     def __init__(
-        self, redis_client: Redis, key: str, rate_per_hour: float = 4800.0
+        self, redis_client: Redis, key: str, rate: RequestRate
     ) -> None:
-        super().__init__(rate_per_hour)
+        super().__init__(rate.fixed_per_hour or rate.initial_per_hour)
+        self._rate = rate
+        self._redis = redis_client
         self._key = key
         self._acquire_script = redis_client.register_script(self._SCRIPT)
 
@@ -99,10 +106,21 @@ return wait
                 cast(
                     str | int,
                     self._acquire_script(
-                        keys=[self._key], args=[self.rate_per_sec, self._capacity]
+                        keys=[self._key], args=[self.rate_per_sec]
                     ),
                 )
             )
             if wait_ms <= 0:
                 return
             time.sleep(min(wait_ms / 1000.0 + 0.01, 1.0))
+
+    @property
+    def rate_per_hour(self) -> float:
+        shared = self._redis.hget(self._key, "rate")
+        return float(cast(bytes, shared)) * 3600.0 if shared else super().rate_per_hour
+
+    def observe_allowance(self, per_hour: int) -> None:
+        if self._rate.fixed_per_hour is None:
+            # Kept beside the budget: with different rates, the faster process takes all.
+            per_second = per_hour * self._rate.share / 3600.0
+            self._redis.hset(self._key, "rate", str(per_second))

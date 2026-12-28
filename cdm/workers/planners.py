@@ -224,7 +224,7 @@ class CoverageGapPlanner:
 class StaticRefreshPlanner:
     """Weekly refresh of static list endpoints, which ignore date filters.
 
-    A cheap list-only pass over everything plus full hydration of the current
+    A cheap list-only pass over everything, then the changed details of the current
     Congress, and of the previous one while its records settle.
     """
 
@@ -269,6 +269,7 @@ class StaticRefreshPlanner:
                     update={
                         "congress": congress,
                         "fetch_items": True,
+                        "changed_only": True,
                         "mode": IngestMode.STATIC_REFRESH_CONGRESS,
                     }
                 )

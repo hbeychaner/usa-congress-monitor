@@ -130,6 +130,7 @@ jobs:
           tests/unit/test_record_ids.py
           tests/unit/test_complete_lists.py
           tests/unit/test_release_probe.py
+          tests/unit/test_changed_records.py
           tests/unit/test_member_lookup.py
           tests/unit/test_govinfo_refresh.py
           tests/unit/test_worker_retry.py

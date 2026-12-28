@@ -15,6 +15,7 @@ from cdm.ingest.archive import (
     LatestRecordArchive,
     SQLiteQuarantineArchive,
 )
+from cdm.ingest.changed_records import ChangedRecordFilter, ChangedRecordSelector
 from cdm.ingest.pipeline import Pipeline, PipelineConfig, ResourceResult
 from cdm.ingest.record_library import RecordLibrary
 from cdm.ingest.redis_stream import RedisRecordStream
@@ -32,9 +33,12 @@ from cdm.ingest.stale_bills import (
 from cdm.jobs.payloads import IndexPayload, IngestPayload
 from cdm.jobs.store import CoverageStage, JobKind, JobSlotsBusy, JobStatus, JobStore
 from cdm.utils.json_types import JsonObject
+from cdm.utils.logger import get_logger
 from cdm.utils.rate_limiter import TokenBucket
 from cdm.workers.dispatch import JobDispatcher, JobSubmitter
 from cdm.workers.results import JobResult, SkippedClaim
+
+logger = get_logger(__name__)
 
 
 class IngestSession:
@@ -139,6 +143,7 @@ class IngestJobRunner:
         redis_config: RedisConfig,
         congress_api: CongressApiConfig,
         bill_states: IndexedBillStateReader,
+        changed_records: ChangedRecordSelector,
         library: RecordLibrary,
         rate_limiter: TokenBucket,
         partial_index_every: int,
@@ -154,6 +159,7 @@ class IngestJobRunner:
         self._redis_config = redis_config
         self._congress_api = congress_api
         self._bill_states = bill_states
+        self._changed_records = changed_records
         self._library = library
         self._rate_limiter = rate_limiter
 
@@ -214,10 +220,13 @@ class IngestJobRunner:
         if payload.bill_ids:
             return  # _check_selected requires every named bill.
         for result in results:
-            attempted = result.item_count + result.failed_count
-            if result.failed_count > attempted * self._queues.ingest_max_failed_share:
+            expected = result.item_count + result.failed_count
+            if payload.changed_only:
+                # Skipped records are current, so one bad record must not fail the run.
+                expected = max(expected, result.list_count)
+            if result.failed_count > expected * self._queues.ingest_max_failed_share:
                 raise IncompleteIngestError(
-                    f"{result.failed_count} of {attempted} {result.resource.value} "
+                    f"{result.failed_count} of {expected} {result.resource.value} "
                     "records could not be fetched; the worker log names each one"
                 )
             listed = result.list_count + result.missing_count
@@ -250,6 +259,10 @@ class IngestJobRunner:
     def _item_filter(self, payload: IngestPayload) -> ItemFilter | None:
         if payload.bill_ids:
             return SelectedBillFilter(payload.bill_ids)
+        if payload.changed_only:
+            return self._changed_records.select(
+                payload.resources or (), payload.congress
+            )
         if not payload.refresh_stale or payload.congress is None:
             return None
         return StaleBillFilter(self._bill_states.read(payload.congress))
@@ -257,6 +270,7 @@ class IngestJobRunner:
     def _run_pipeline(
         self, payload: IngestPayload, job_outdir: Path, session: IngestSession
     ) -> list[ResourceResult]:
+        item_filter = self._item_filter(payload)
         config = PipelineConfig(
             outdir=job_outdir,
             from_date=payload.from_date,
@@ -277,12 +291,18 @@ class IngestJobRunner:
             record_archive_sink=session.archive_record,
             validation_failure_sink=session.quarantine_validation_failure,
             progress_sink=session.update_progress,
-            item_filter=self._item_filter(payload),
+            item_filter=item_filter,
             bill_text_optional=payload.bill_text_optional,
         )
         selected = [Resource(name) for name in payload.resources or ()]
         pipeline = Pipeline(config)
         results = pipeline.run(selected) if selected else pipeline.run_all()
+        if isinstance(item_filter, ChangedRecordFilter):
+            logger.info(
+                "Listed records of %s: %s",
+                ", ".join(payload.resources or ()),
+                ", ".join(f"{n} {why}" for why, n in item_filter.reasons.most_common()),
+            )
         failed = [result for result in results if not result.success]
         if failed:
             raise RuntimeError(

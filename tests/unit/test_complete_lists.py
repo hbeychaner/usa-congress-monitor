@@ -205,3 +205,24 @@ def test_a_page_that_times_out_is_requested_again_in_smaller_size(tmp_path: Path
     runner = IngestRunner(outdir=tmp_path, resource=Resource.HEARING)
     page = runner._request_list_page(client, f"{API}/hearing/109", {"offset": 0}, 250)
     assert page == (served, IngestRunner._LIST_PAGE_FALLBACK_LIMITS[0])
+
+
+@pytest.mark.parametrize(("changed_only", "failed", "fails"), [
+    (True, 1, False),
+    (True, 20, True),
+    (False, 1, True),
+])
+def test_skipped_records_count_as_current(
+    changed_only: bool, failed: int, fails: bool
+) -> None:
+    runner = IngestJobRunner.__new__(IngestJobRunner)
+    runner._queues = get_config().queue
+    result = ResourceResult(
+        Resource.HEARING, success=True, list_count=1000, failed_count=failed
+    )
+    payload = IngestPayload(outdir="x", changed_only=changed_only)
+    if not fails:
+        runner._check_complete(payload, [result])
+        return
+    with pytest.raises(IncompleteIngestError):
+        runner._check_complete(payload, [result])

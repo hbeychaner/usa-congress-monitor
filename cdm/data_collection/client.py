@@ -25,6 +25,7 @@ from cdm.utils.rate_limiter import TokenBucket
 
 # Default request rate when no shared limiter is injected.
 DEFAULT_RATE_PER_HOUR = 5000.0
+ALLOWANCE_HEADER = "X-Ratelimit-Limit"
 
 logger = get_logger(__name__)
 
@@ -190,6 +191,7 @@ class CDGClient:
             try:
                 req_params = {k: str(v) for k, v in (params or {}).items()}
                 resp = self._session.get(url, params=req_params, timeout=timeout)
+                self._observe_allowance(resp)
                 if getattr(resp, "status_code", None) == 429:
                     rate_limit_attempts += 1
                     if rate_limit_attempts > max_rate_limit_attempts:
@@ -632,6 +634,11 @@ class CDGClient:
             return [dict_vals[0]]
 
         return []
+
+    def _observe_allowance(self, response: requests.Response) -> None:
+        stated = getattr(response, "headers", {}).get(ALLOWANCE_HEADER)
+        if isinstance(stated, str) and stated.isdigit() and int(stated):
+            self._rate_limiter.observe_allowance(int(stated))
 
     def _rate_limited(self) -> None:
         """Enforce client-wide rate limiting between HTTP calls.

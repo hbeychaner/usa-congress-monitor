@@ -329,6 +329,13 @@ These schedules keep the system itself in order:
   again. One group runs per night: the one refreshed longest ago. A computer that is
   often off therefore still reaches every group, and a failed group runs again in the
   same week.
+- **Changed details.** Details are fetched only for new records and for records whose
+  date in the list differs from `details_update_date`, the date their stored details are
+  based on. The list date misses a few changes, so a quarter of the records is also
+  fetched each week without a visible change (`DETAIL_RECHECK_WEEKS`, default 4). The
+  worker log states how many records were new, changed, checked and unchanged.
+  `scripts/submit_ingest.py --fetch-items --changed-only` does the same by hand; without
+  `--changed-only` everything is fetched.
 - **Votes.** Voteview republishes its files about once a day. A refresh reloads both
   chambers and takes a few seconds. New roll calls appear in search on the day
   Voteview publishes them.
@@ -391,7 +398,10 @@ strategy. `SpecRegistry` and module helpers register and resolve those definitio
 
 Non-JSON responses and unexpected object shapes are errors, not byte fallbacks.
 The client uses a token bucket; worker runners inject a shared limiter so
-per-thread HTTP sessions do not each consume a separate full API budget.
+per-thread HTTP sessions do not each consume a separate full API budget. Workers use
+80% of the hourly allowance in Congress.gov's `X-Ratelimit-Limit` header, and 4,800
+requests per hour until the first response. The rate is kept in Redis beside the
+budget, so all processes use the same one.
 Without an injected limiter, clients have their own default 5,000/hour bucket.
 The runner caches clients per thread, key, factory, and limiter.
 

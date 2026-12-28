@@ -220,13 +220,16 @@ No declarations in this module.
 
 [Source](../../../cdm/utils/rate_limiter.py)
 
-- class: [`TokenBucket()`](../../../cdm/utils/rate_limiter.py#L26)
-- function: [`TokenBucket.__init__(self, rate_per_hour: float=4800.0) -> None`](../../../cdm/utils/rate_limiter.py#L36)
-- function: [`TokenBucket.acquire(self) -> None`](../../../cdm/utils/rate_limiter.py#L44)
-- function: [`TokenBucket.rate_per_hour(self) -> float`](../../../cdm/utils/rate_limiter.py#L63)
-- class: [`SharedTokenBucket(TokenBucket)`](../../../cdm/utils/rate_limiter.py#L67)
-- function: [`SharedTokenBucket.__init__(self, redis_client: Redis, key: str, rate_per_hour: float=4800.0) -> None`](../../../cdm/utils/rate_limiter.py#L89)
-- function: [`SharedTokenBucket.acquire(self) -> None`](../../../cdm/utils/rate_limiter.py#L96)
+- class: [`TokenBucket()`](../../../cdm/utils/rate_limiter.py#L28)
+- function: [`TokenBucket.__init__(self, rate_per_hour: float=4800.0) -> None`](../../../cdm/utils/rate_limiter.py#L38)
+- function: [`TokenBucket.acquire(self) -> None`](../../../cdm/utils/rate_limiter.py#L46)
+- function: [`TokenBucket.rate_per_hour(self) -> float`](../../../cdm/utils/rate_limiter.py#L65)
+- function: [`TokenBucket.observe_allowance(self, per_hour: int) -> None`](../../../cdm/utils/rate_limiter.py#L68)
+- class: [`SharedTokenBucket(TokenBucket)`](../../../cdm/utils/rate_limiter.py#L72)
+- function: [`SharedTokenBucket.__init__(self, redis_client: Redis, key: str, rate: RequestRate) -> None`](../../../cdm/utils/rate_limiter.py#L94)
+- function: [`SharedTokenBucket.acquire(self) -> None`](../../../cdm/utils/rate_limiter.py#L103)
+- function: [`SharedTokenBucket.rate_per_hour(self) -> float`](../../../cdm/utils/rate_limiter.py#L118)
+- function: [`SharedTokenBucket.observe_allowance(self, per_hour: int) -> None`](../../../cdm/utils/rate_limiter.py#L122)
 
 ## cdm/utils/topic_labeler.py
 

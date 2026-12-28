@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Changed
+
+- Fetch details of the weekly Congress.gov lists only for new and changed records, plus a
+  quarter of the others, so that every record is checked within four weeks
+  (`DETAIL_RECHECK_WEEKS`). Every record of the current Congress was fetched each week,
+  about 21,000 requests. The first run of each list still fetches everything once (#62).
+
+- Follow the hourly allowance that Congress.gov states instead of a fixed 4,800 requests.
+  All workers now use the same rate, so a faster job no longer holds back the others.
+  `INGEST_RATE_LIMIT_PER_HOUR` still sets a fixed limit; `INGEST_RATE_LIMIT_SHARE`
+  (default 0.8) sets the share of the allowance to use (#62).
+
 ## 0.2.0 (2026-12-28)
 
 First tagged release.
