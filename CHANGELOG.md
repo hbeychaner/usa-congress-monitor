@@ -105,6 +105,8 @@
 - Fetch the details of each part of a split nomination. Every part got the citation and dates
   of the undivided nomination, because the part was missing from the request (#66).
 
+- Keep the copy with content when Congress.gov publishes a committee report twice (#66).
+
 - Let `scripts/submit_ingest.py` pass over records that Congress.gov lists but cannot serve
   (`--max-skipped-list-pages`), as the scheduled jobs do (#66).
 
