@@ -24,6 +24,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--item-resources", help="Comma-separated resources to hydrate (bills need this)")
     parser.add_argument("--max-pages", type=int)
     parser.add_argument("--max-items", type=int)
+    parser.add_argument(
+        "--max-skipped-list-pages",
+        type=int,
+        default=0,
+        help="How many listed records the source may fail to serve before the job stops",
+    )
     parser.add_argument("--concurrency", type=int, default=4)
     parser.add_argument("--index-batch-size", type=int, default=500)
     parser.add_argument("--no-index", action="store_true")
@@ -57,6 +63,7 @@ def main() -> None:
         else None,
         "max_pages": args.max_pages,
         "max_items": args.max_items,
+        "max_skipped_list_pages": args.max_skipped_list_pages,
         "concurrency": args.concurrency,
         "index": not args.no_index,
         "index_batch_size": args.index_batch_size,

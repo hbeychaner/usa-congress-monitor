@@ -181,6 +181,15 @@ def test_every_part_of_a_report_is_stored(
     ]
 
 
+def test_the_filled_copy_of_a_report_is_kept() -> None:
+    empty = REPORT | {"part": 1, "citation": "H. Rept. 118-9"}
+    filled = empty | {"title": "Water Resources Development Act"}
+    listed = CommitteeReportListItem.model_validate(empty)
+    for copies in ([empty, filled], [filled, empty]):
+        details = [CommitteeReport.model_validate(copy) for copy in copies]
+        assert CommitteeReport.from_details(details, listed).title == filled["title"]
+
+
 def test_an_errata_edition_does_not_replace_its_report() -> None:
     report = REPORT | {"part": 1}
     ids = [

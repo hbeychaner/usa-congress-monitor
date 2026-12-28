@@ -55,8 +55,11 @@ class IdentifiedRecord(EntityBase):
     @classmethod
     def from_details(cls, details: Sequence[Self], listed: EntityBase) -> Self:
         """Choose the detail that belongs to ``listed`` from one API response."""
-        return next(
-            (detail for detail in details if detail.id == listed.id), details[0]
+        matching = [detail for detail in details if detail.id == listed.id]
+        # Some reports are published twice, once without their content.
+        return max(
+            matching or details[:1],
+            key=lambda detail: len(detail.model_dump(exclude_none=True)),
         )
 
 

@@ -1,3 +1,6 @@
+import pytest
+
+from cdm.data_collection.client import CDGClient
 from cdm.data_collection.endpoint_registry import get_spec
 from cdm.models.other_models import BillListItem as _BillListItem
 from cdm.models.other_models import (
@@ -37,3 +40,22 @@ def test_nomination_specs_registered():
     assert n_list is not None
     assert n_item is not None
     assert n_list.response_model is NominationListItem
+
+
+@pytest.mark.parametrize("address", ["111/64-3", "111/1035"])
+def test_nomination_details_come_from_the_listed_address(address: str) -> None:
+    congress, number = address.split("/")
+    url = f"https://api.congress.gov/v3/nomination/{address}"
+    listed = NominationListItem.model_validate(
+        {
+            "congress": int(congress),
+            "number": int(number.split("-")[0]),
+            "url": f"{url}?format=json",
+        }
+    )
+    spec = get_spec("nomination_item")
+    client = CDGClient(api_key="test")
+    params = client.resolve_runtime_params_from_record(
+        spec, listed.model_dump(mode="json")
+    )
+    assert spec.render_path("https://api.congress.gov/v3", params) == url
