@@ -202,23 +202,28 @@ print(json.dumps({
         finally:
             connection.close()
 
+    def expected_queues(self) -> dict[JobKind, str]:
+        return {
+            JobKind.INGEST: self.queues.celery_ingest_queue,
+            JobKind.INDEX: self.queues.celery_index_queue,
+            JobKind.RECONCILE: self.queues.celery_index_queue,
+            JobKind.GOVINFO_BULK: self.queues.celery_bulk_queue,
+            JobKind.GOVINFO_BULK_BATCH: self.queues.celery_bulk_queue,
+            JobKind.TOPIC_TRAINING: self.queues.celery_analytics_queue,
+            JobKind.MEMBER_GRAPH: self.queues.celery_analytics_queue,
+            JobKind.PERSPECTIVES: self.queues.celery_analytics_queue,
+            JobKind.ANALYTICS_CLEANUP: self.queues.celery_maintenance_queue,
+            JobKind.VOTE_REFRESH: self.queues.celery_maintenance_queue,
+        }
+
     def routing(self) -> RoutingReply:
         # Consume envelopes before starting a worker: no source task is executed.
         dispatcher = JobDispatcher(self.app, self.queues)
+        expected_queues = self.expected_queues()
         deliveries: list[DeliveredJob] = []
         with self.app.connection_for_read() as connection:
             for kind in JobKind:
-                expected_queue = {
-                    JobKind.INGEST: self.queues.celery_ingest_queue,
-                    JobKind.INDEX: self.queues.celery_index_queue,
-                    JobKind.RECONCILE: self.queues.celery_index_queue,
-                    JobKind.GOVINFO_BULK: self.queues.celery_bulk_queue,
-                    JobKind.GOVINFO_BULK_BATCH: self.queues.celery_bulk_queue,
-                    JobKind.TOPIC_TRAINING: self.queues.celery_analytics_queue,
-                    JobKind.MEMBER_GRAPH: self.queues.celery_analytics_queue,
-                    JobKind.PERSPECTIVES: self.queues.celery_analytics_queue,
-                    JobKind.ANALYTICS_CLEANUP: self.queues.celery_maintenance_queue,
-                }[kind]
+                expected_queue = expected_queues[kind]
                 queue = connection.SimpleQueue(self.app.amqp.queues[expected_queue])
                 try:
                     dispatcher.dispatch(kind, f"synthetic-{kind}")
