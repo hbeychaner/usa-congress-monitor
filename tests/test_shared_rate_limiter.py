@@ -47,6 +47,7 @@ def test_the_stated_allowance_applies_to_every_process(redis_client: Redis) -> N
     other = SharedTokenBucket(redis_client, "test:rate", slow)
     informed.acquire()
     informed.observe_allowance(3600 * 100)
+    assert other.rate_per_hour == 3600 * 50
     # 20 requests take about 19s at the initial rate and 0.4s at 50 per second.
     assert _seconds_for(other, 20) < 3
     redis_client.delete("test:rate")

@@ -170,13 +170,13 @@ No declarations in this module.
 - function: [`IngestJobRunner.should_queue_index_job(cls, resource: str) -> bool`](../../../cdm/workers/ingest_runner.py#L167)
 - function: [`IngestJobRunner.run(self, job_id: str) -> JobResult`](../../../cdm/workers/ingest_runner.py#L170)
 - function: [`IngestJobRunner._check_complete(self, payload: IngestPayload, results: list[ResourceResult]) -> None`](../../../cdm/workers/ingest_runner.py#L216)
-- function: [`IngestJobRunner._check_selected(payload: IngestPayload, results: list[ResourceResult]) -> None`](../../../cdm/workers/ingest_runner.py#L237)
-- function: [`IngestJobRunner._library_archive(self, payload: IngestPayload) -> LatestRecordArchive \| None`](../../../cdm/workers/ingest_runner.py#L248)
-- function: [`IngestJobRunner._item_filter(self, payload: IngestPayload) -> ItemFilter \| None`](../../../cdm/workers/ingest_runner.py#L256)
-- function: [`IngestJobRunner._run_pipeline(self, payload: IngestPayload, job_outdir: Path, session: IngestSession) -> list[ResourceResult]`](../../../cdm/workers/ingest_runner.py#L267)
-- function: [`IngestJobRunner._queue_index_jobs(self, job_id: str, payload: IngestPayload, job_outdir: Path, results: list[ResourceResult], session: IngestSession) -> list[str]`](../../../cdm/workers/ingest_runner.py#L311)
-- function: [`IngestJobRunner._flush_index(self, job_id: str, payload: IngestPayload, job_outdir: Path, resource: str, attempt: int, part: int) -> str \| None`](../../../cdm/workers/ingest_runner.py#L335)
-- function: [`IngestJobRunner._submit_index(self, job_id: str, payload: IngestPayload, job_outdir: Path, resource: str, expected_count: int \| None, *, attempt: int \| None=None, part: int \| None=None) -> str`](../../../cdm/workers/ingest_runner.py#L350)
+- function: [`IngestJobRunner._check_selected(payload: IngestPayload, results: list[ResourceResult]) -> None`](../../../cdm/workers/ingest_runner.py#L240)
+- function: [`IngestJobRunner._library_archive(self, payload: IngestPayload) -> LatestRecordArchive \| None`](../../../cdm/workers/ingest_runner.py#L251)
+- function: [`IngestJobRunner._item_filter(self, payload: IngestPayload) -> ItemFilter \| None`](../../../cdm/workers/ingest_runner.py#L259)
+- function: [`IngestJobRunner._run_pipeline(self, payload: IngestPayload, job_outdir: Path, session: IngestSession) -> list[ResourceResult]`](../../../cdm/workers/ingest_runner.py#L270)
+- function: [`IngestJobRunner._queue_index_jobs(self, job_id: str, payload: IngestPayload, job_outdir: Path, results: list[ResourceResult], session: IngestSession) -> list[str]`](../../../cdm/workers/ingest_runner.py#L314)
+- function: [`IngestJobRunner._flush_index(self, job_id: str, payload: IngestPayload, job_outdir: Path, resource: str, attempt: int, part: int) -> str \| None`](../../../cdm/workers/ingest_runner.py#L338)
+- function: [`IngestJobRunner._submit_index(self, job_id: str, payload: IngestPayload, job_outdir: Path, resource: str, expected_count: int \| None, *, attempt: int \| None=None, part: int \| None=None) -> str`](../../../cdm/workers/ingest_runner.py#L353)
 
 ## cdm/workers/maintenance.py
 

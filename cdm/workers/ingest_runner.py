@@ -220,10 +220,13 @@ class IngestJobRunner:
         if payload.bill_ids:
             return  # _check_selected requires every named bill.
         for result in results:
-            attempted = result.item_count + result.failed_count
-            if result.failed_count > attempted * self._queues.ingest_max_failed_share:
+            expected = result.item_count + result.failed_count
+            if payload.changed_only:
+                # Skipped records are current, so one bad record must not fail the run.
+                expected = max(expected, result.list_count)
+            if result.failed_count > expected * self._queues.ingest_max_failed_share:
                 raise IncompleteIngestError(
-                    f"{result.failed_count} of {attempted} {result.resource.value} "
+                    f"{result.failed_count} of {expected} {result.resource.value} "
                     "records could not be fetched; the worker log names each one"
                 )
             listed = result.list_count + result.missing_count

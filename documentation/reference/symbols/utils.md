@@ -228,7 +228,8 @@ No declarations in this module.
 - class: [`SharedTokenBucket(TokenBucket)`](../../../cdm/utils/rate_limiter.py#L72)
 - function: [`SharedTokenBucket.__init__(self, redis_client: Redis, key: str, rate: RequestRate) -> None`](../../../cdm/utils/rate_limiter.py#L94)
 - function: [`SharedTokenBucket.acquire(self) -> None`](../../../cdm/utils/rate_limiter.py#L103)
-- function: [`SharedTokenBucket.observe_allowance(self, per_hour: int) -> None`](../../../cdm/utils/rate_limiter.py#L117)
+- function: [`SharedTokenBucket.rate_per_hour(self) -> float`](../../../cdm/utils/rate_limiter.py#L118)
+- function: [`SharedTokenBucket.observe_allowance(self, per_hour: int) -> None`](../../../cdm/utils/rate_limiter.py#L122)
 
 ## cdm/utils/topic_labeler.py
 

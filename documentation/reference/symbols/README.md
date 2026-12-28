@@ -30,7 +30,7 @@ remain authoritative in source. Follow the narrative chapters for intent.
 | [store](store.md) | 17 | 346 |
 | [tools](tools.md) | 2 | 105 |
 | [topics](topics.md) | 4 | 101 |
-| [utils](utils.md) | 16 | 224 |
+| [utils](utils.md) | 16 | 225 |
 | [workers](workers.md) | 20 | 282 |
 
-Total: 290 source files; 7365 declarations.
+Total: 290 source files; 7366 declarations.

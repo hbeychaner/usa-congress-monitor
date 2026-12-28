@@ -114,6 +114,11 @@ return wait
                 return
             time.sleep(min(wait_ms / 1000.0 + 0.01, 1.0))
 
+    @property
+    def rate_per_hour(self) -> float:
+        shared = self._redis.hget(self._key, "rate")
+        return float(cast(bytes, shared)) * 3600.0 if shared else super().rate_per_hour
+
     def observe_allowance(self, per_hour: int) -> None:
         if self._rate.fixed_per_hour is None:
             # Kept beside the budget: with different rates, the faster process takes all.
