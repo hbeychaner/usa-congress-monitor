@@ -102,6 +102,12 @@
   missing, so their source looked current. Fetched records are still indexed, and a retry
   requests only the missing ones (#22).
 
+- Fetch the details of each part of a split nomination. Every part got the citation and dates
+  of the undivided nomination, because the part was missing from the request (#66).
+
+- Let `scripts/submit_ingest.py` pass over records that Congress.gov lists but cannot serve
+  (`--max-skipped-list-pages`), as the scheduled jobs do (#66).
+
 - Retry jobs when the source cuts off a response. One such response failed a long list for
   good (#66).
 

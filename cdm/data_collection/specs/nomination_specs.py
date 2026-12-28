@@ -17,19 +17,13 @@ list_spec = EndpointSpec(
 
 item_spec = EndpointSpec(
     name="nomination_item",
-    path_template="/nomination/{congress}/{nomination_number}",
+    path_template="/nomination/{path_tail}",
     param_specs=[
+        # Only the URL names the part of a split nomination, as in 111/64-3.
         ParamSpec(
-            name="congress",
+            name="path_tail",
             location=ParamLocation.PATH,
             required=True,
-            source_field="congress",
-        ),
-        ParamSpec(
-            name="nomination_number",
-            location=ParamLocation.PATH,
-            required=True,
-            source_field="number",
             extract_from_url_segment="nomination",
         ),
     ],
