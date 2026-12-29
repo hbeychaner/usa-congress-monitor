@@ -336,6 +336,8 @@ These schedules keep the system itself in order:
   worker log states how many records were new, changed, checked and unchanged.
   `scripts/submit_ingest.py --fetch-items --changed-only` does the same by hand; without
   `--changed-only` everything is fetched.
+- **Storing first.** A fetch job waits five minutes at a time while records of the same
+  source, or more than `INGEST_MAX_PENDING_INDEX_JOBS` index jobs, are still to be stored.
 - **Votes.** Voteview republishes its files about once a day. A refresh reloads both
   chambers and takes a few seconds. New roll calls appear in search on the day
   Voteview publishes them.

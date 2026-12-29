@@ -9,6 +9,11 @@
   (`DETAIL_RECHECK_WEEKS`). Every record of the current Congress was fetched each week,
   about 21,000 requests. The first run of each list still fetches everything once (#62).
 
+- Store fetched records before fetching more. On the local worker, long fetch jobs kept
+  results waiting for hours, and the next run fetched them again. A fetch job now waits
+  while its source has unfinished index jobs or more than 25 are pending
+  (`INGEST_MAX_PENDING_INDEX_JOBS`) (#62).
+
 - Follow the hourly allowance that Congress.gov states instead of a fixed 4,800 requests.
   All workers now use the same rate, so a faster job no longer holds back the others.
   `INGEST_RATE_LIMIT_PER_HOUR` still sets a fixed limit; `INGEST_RATE_LIMIT_SHARE`
