@@ -169,11 +169,12 @@ class IngestJobRunner:
 
     def run(self, job_id: str) -> JobResult:
         try:
+            self._require_stored_results(job_id)
             job = self._store.mark_running(
                 job_id, max_active=self._queues.ingest_max_concurrent_jobs
             )
         except JobSlotsBusy:
-            # Wait for a running job to finish rather than splitting the API budget.
+            # Wait for other jobs rather than splitting the API budget or outrunning them.
             self._dispatcher.dispatch(
                 JobKind.INGEST, job_id, countdown=self._queues.ingest_defer_seconds
             )
@@ -212,6 +213,18 @@ class IngestJobRunner:
         self._check_selected(payload, results)
         self._store.mark_succeeded(job_id)
         return JobResult(job_id=job_id, index_jobs=index_jobs)
+
+    def _require_stored_results(self, job_id: str) -> None:
+        """Let index jobs go first; on a shared worker, fetching would hold them up."""
+        payload = IngestPayload.model_validate(self._store.get(job_id)["payload"])
+        pending = [
+            IndexPayload.model_validate(job["payload"]).resource
+            for job in self._store.pending(JobKind.INDEX)
+        ]
+        # A run compares with stored records, so its own source must be up to date.
+        own = set(payload.resources or ()) & set(pending)
+        if own or len(pending) > self._queues.ingest_max_pending_index_jobs:
+            raise JobSlotsBusy(job_id)
 
     def _check_complete(
         self, payload: IngestPayload, results: list[ResourceResult]

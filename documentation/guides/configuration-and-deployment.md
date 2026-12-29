@@ -50,7 +50,7 @@ and `ApiConfig.cors_origins_csv` uses `CORS_ORIGINS`.
 | `congress_api` | `CONGRESS_API_KEY`, `CONGRESS_API_URL`, `TIMEOUT_SECS` | Upstream authentication, endpoint and request timeout |
 | `congress_api` | `INGEST_RATE_LIMIT_PER_HOUR`, `INGEST_RATE_LIMIT_SHARE`, `INGEST_RATE_LIMIT_KEY`, `DETAIL_RECHECK_WEEKS` | Fixed API request budget (unset: a share of the source's stated allowance), shared Redis coordination key, and weeks in which every weekly record is fetched once |
 | `queue` | `RABBITMQ_URL`, `CELERY_INGEST_QUEUE`, `CELERY_BULK_QUEUE`, `CELERY_INDEX_QUEUE`, `CELERY_MAINTENANCE_QUEUE`, `CELERY_INGEST_DISPATCH_QUEUE` | Broker and work routing |
-| `queue` | `INGEST_MAX_CONCURRENT_JOBS`, `INGEST_DEFER_SECONDS` | Bound active ingest work; defer excess jobs |
+| `queue` | `INGEST_MAX_CONCURRENT_JOBS`, `INGEST_MAX_PENDING_INDEX_JOBS`, `INGEST_DEFER_SECONDS` | Bound active ingest work; defer excess jobs, and jobs that would outrun indexing |
 | `queue` | `INGEST_MAX_FAILED_SHARE` | Share of records a job may miss (default 0.01) before it fails and is retried |
 | `queue` | `CELERY_RETRY_MAX`, `CELERY_RETRY_BACKOFF_MAX`, task time limits | Retry/backoff and task execution bounds |
 | `queue` | `JOB_HEARTBEAT_SECONDS` | Running-job heartbeat frequency |

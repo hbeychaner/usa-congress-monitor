@@ -805,6 +805,20 @@ class JobStore:
         with self.engine.connect() as connection:
             return connection.execute(statement).first() is not None
 
+    def pending(self, kind: JobKind) -> list[JobRow]:
+        """Return jobs of ``kind`` that are queued, running or retrying."""
+        return self._fetch(
+            select(_JOBS)
+            .where(_JOBS.c.kind == kind.value)
+            .where(
+                _JOBS.c.status.in_([
+                    JobStatus.QUEUED.value,
+                    JobStatus.RUNNING.value,
+                    JobStatus.RETRYING.value,
+                ])
+            )
+        )
+
     def unfinished(self, kind: str | None = None) -> list[JobRow]:
         """Return jobs that are not in a successful/cancelled terminal state."""
         statement = select(_JOBS).where(

@@ -104,6 +104,8 @@ class QueueConfig(_Section):
     # Few ingest jobs at a time so each finishes instead of all crawling together.
     ingest_max_concurrent_jobs: int = 2
     ingest_defer_seconds: int = 300
+    # Fetching waits while more index jobs than this are pending.
+    ingest_max_pending_index_jobs: int = Field(default=25, ge=0)
     # A job that misses more than this share of its records fails and is retried.
     ingest_max_failed_share: float = Field(default=0.01, ge=0, le=1)
     celery_retry_max_transient: int = 24

@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import Any, cast
+from unittest.mock import Mock
 
 import pytest
 from celery.exceptions import SoftTimeLimitExceeded
@@ -9,6 +10,7 @@ from cdm.ingest.pipeline import ResourceResult
 from cdm.ingest.redis_stream import RedisRecordStream
 from cdm.ingest.runner import IncompleteIngestError, Resource
 from cdm.jobs.payloads import IndexPayload, IngestPayload
+from cdm.jobs.store import JobKind, JobStatus, JobStore
 from cdm.workers.failures import FailureClassifier
 from cdm.workers.ingest_runner import IngestJobRunner, IngestSession
 
@@ -110,6 +112,12 @@ class LedgerStub:
         )
         self.succeeded: list[str] = []
 
+    def get(self, job_id: str) -> dict[str, Any]:
+        return {"id": job_id, "payload": self._payload.to_json()}
+
+    def pending(self, _kind: JobKind) -> list[dict[str, Any]]:
+        return []
+
     def mark_running(self, job_id: str, max_active: int) -> dict[str, Any]:
         return {"id": job_id, "payload": self._payload.to_json(), "attempts": 1}
 
@@ -157,3 +165,40 @@ def test_job_with_too_many_missing_records_is_retried_after_indexing_the_rest(
 
     assert bool(ledger.succeeded) is succeeds
     assert bool(submitter.payloads) is bool(saved)
+
+
+@pytest.mark.parametrize(
+    ("waiting", "deferred"),
+    [
+        ([], False),
+        ([Resource.HEARING] * 25, False),
+        ([Resource.HEARING] * 26, True),
+        ([Resource.AMENDMENT], True),
+    ],
+)
+def test_fetching_waits_until_earlier_records_are_stored(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    waiting: list[Resource],
+    deferred: bool,
+) -> None:
+    store = JobStore(tmp_path / "jobs.sqlite3", repair=False)
+    for number, resource in enumerate(waiting):
+        index = IndexPayload(stream=f"s{number}", resource=resource.value)
+        store.create(JobKind.INDEX.value, f"index-{number}", index.to_json())
+    ingest = IngestPayload(outdir=str(tmp_path), resources=[Resource.AMENDMENT.value])
+    store.create(JobKind.INGEST.value, "job", ingest.to_json())
+    runner = _runner(RecordingSubmitter())
+    dispatcher = Mock()
+    runner._store, runner._dispatcher = store, dispatcher
+    monkeypatch.setattr(runner, "_run_pipeline", lambda *_: [])
+
+    assert bool(runner.run("job").deferred) is deferred
+    assert dispatcher.dispatch.called is deferred
+    expected = JobStatus.QUEUED if deferred else JobStatus.SUCCEEDED
+    assert store.get("job")["status"] == expected.value
+
+    for number in range(len(waiting)):
+        store.mark_running(f"index-{number}")
+        store.mark_succeeded(f"index-{number}")
+    assert not runner.run("job").deferred
