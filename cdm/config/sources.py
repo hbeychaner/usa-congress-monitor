@@ -67,6 +67,8 @@ class DataSource(BaseModel):
     key: str
     overdue_after: timedelta
     group: WeeklyGroup | None = None
+    # Earlier Congresses whose details are fetched once; the weekly lists lack them.
+    details_since: int | None = None
 
 
 _DAILY = timedelta(days=2)
@@ -88,12 +90,13 @@ def _daily(name: DataSourceName, title: str, resource: str) -> DataSource:
 
 
 def _weekly(
-    name: DataSourceName, title: str, resource: str, group: WeeklyGroup
+    name: DataSourceName, title: str, resource: str, group: WeeklyGroup,
+    details_since: int | None = None,
 ) -> DataSource:
     return DataSource(
         name=name, title=title, origin=SourceOrigin.CONGRESS_API,
         schedule=ScheduleName.STATIC_REFRESH, key=resource, overdue_after=_WEEKLY,
-        group=group,
+        group=group, details_since=details_since,
     )
 
 
@@ -125,11 +128,11 @@ DATA_SOURCES: tuple[DataSource, ...] = (
     ),
     _weekly(
         DataSourceName.HOUSE_COMMUNICATIONS, "House communications",
-        "house_communication", WeeklyGroup.HOUSE_COMMUNICATIONS,
+        "house_communication", WeeklyGroup.HOUSE_COMMUNICATIONS, details_since=114,
     ),
     _weekly(
         DataSourceName.SENATE_COMMUNICATIONS, "Senate communications",
-        "senate_communication", WeeklyGroup.SENATE_COMMUNICATIONS,
+        "senate_communication", WeeklyGroup.SENATE_COMMUNICATIONS, details_since=96,
     ),
     _weekly(
         DataSourceName.HEARINGS, "Hearings", "hearing", WeeklyGroup.HEARINGS_AND_REPORTS

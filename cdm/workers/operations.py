@@ -63,6 +63,7 @@ from cdm.workers.maintenance import (
 from cdm.workers.planners import (
     CoverageGapPlanner,
     DailyIngestPlanner,
+    DetailBackfillPlanner,
     StaticRefreshPlanner,
     VoteRefreshPlanner,
 )
@@ -246,6 +247,7 @@ class OperationsContainer(Container):
             CoverageGapPlanner(self.job_store, self.config.ledger),
             StaticRefreshPlanner(sources),
             VoteRefreshPlanner(),
+            DetailBackfillPlanner(sources),
         )
 
     @cached_property

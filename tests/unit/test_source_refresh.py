@@ -15,6 +15,7 @@ from cdm.data_collection.endpoint_registry import get_spec
 from cdm.data_collection.specs.congress_list_specs import FIRST_LISTED_CONGRESS
 from cdm.ingest.resource_config import congress_scoped, date_windowed, static_resources
 from cdm.ingest.runner import Resource
+from cdm.jobs.freshness import RefreshHistory
 from cdm.jobs.payloads import IngestMode, IngestPayload
 from cdm.jobs.store import JobKind, JobStatus, JobStore
 from cdm.workers.dispatch import JobDispatcher, JobSubmitter
@@ -23,6 +24,7 @@ from cdm.workers.planners import (
     WEEKLY_DETAIL_RESOURCES,
     CoverageGapPlanner,
     DailyIngestPlanner,
+    DetailBackfillPlanner,
     StaticRefreshPlanner,
     VoteRefreshPlanner,
 )
@@ -44,6 +46,7 @@ class RefreshHarness:
             CoverageGapPlanner(self.store, LedgerConfig()),
             StaticRefreshPlanner(SourceCatalog()),
             VoteRefreshPlanner(),
+            DetailBackfillPlanner(SourceCatalog()),
         )
 
     def payloads(self, job_ids: list[str]) -> list[IngestPayload]:
@@ -226,3 +229,33 @@ def test_gap_jobs_never_request_what_govinfo_supplies(harness: RefreshHarness) -
     jobs = harness.scheduler.submit_gaps(datetime(2026, 12, 28, tzinfo=UTC))
     assert {r for p in harness.payloads(jobs) for r in p.resources or ()} == {"member"}
     assert harness.store.get(jobs[0])["status"] == JobStatus.QUEUED
+
+
+def test_older_details_are_fetched_one_congress_at_a_time_and_only_once(
+    harness: RefreshHarness,
+) -> None:
+    submit = harness.scheduler.submit_older_details
+    order: list[tuple[int | None, str]] = []
+    while queued := submit(MONDAY):
+        assert submit(MONDAY) == []
+        payload = harness.payloads(queued)[0]
+        assert payload.missing_only and payload.changed_only and payload.fetch_items
+        order.append((payload.congress, (payload.resources or [""])[0]))
+        harness.finish(queued)
+    assert order[:2] == [(118, "senate_communication"), (118, "house_communication")]
+    assert order[-1] == (96, "senate_communication")
+    assert len(order) == len(set(order)) == (119 - 96) + (119 - 114)
+
+
+@pytest.mark.parametrize("kind", [JobKind.INGEST, JobKind.INDEX, JobKind.VOTE_REFRESH])
+def test_older_details_wait_for_regular_work(
+    harness: RefreshHarness, kind: JobKind
+) -> None:
+    harness.store.create(kind, "regular", {})
+    assert harness.scheduler.submit_older_details(MONDAY) == []
+
+
+def test_older_details_do_not_make_a_source_look_current(harness: RefreshHarness) -> None:
+    harness.finish(harness.scheduler.submit_older_details(MONDAY))
+    history = RefreshHistory(harness.store.refresh_jobs(""))
+    assert all(not history.of(source) for source in SourceCatalog().sources)

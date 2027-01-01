@@ -276,3 +276,35 @@ class StaticRefreshPlanner:
                 for congress in CongressCalendar.refreshed(today)
             ]
         return payloads
+
+
+class DetailBackfillPlanner:
+    """One job per source and earlier Congress, newest first, for missing details."""
+
+    def __init__(self, sources: SourceCatalog) -> None:
+        self._sources = sources
+
+    def payloads(self, today: date) -> list[IngestPayload]:
+        open_congresses = CongressCalendar.refreshed(today)
+        closed = [
+            (congress, source.key)
+            for source in self._sources.sources
+            if source.details_since is not None
+            for congress in range(source.details_since, min(open_congresses))
+        ]
+        return [
+            IngestPayload(
+                outdir=DATA_DAILY_DIR,
+                resources=[resource],
+                congress=congress,
+                fetch_items=True,
+                changed_only=True,
+                missing_only=True,
+                index=True,
+                concurrency=INGEST_CONCURRENCY,
+                index_batch_size=INDEX_BATCH_SIZE,
+                max_skipped_list_pages=StaticRefreshPlanner.MAX_SKIPPED_LIST_PAGES,
+                mode=IngestMode.DETAIL_BACKFILL,
+            )
+            for congress, resource in sorted(closed, reverse=True)
+        ]
