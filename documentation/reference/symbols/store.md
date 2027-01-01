@@ -11,27 +11,36 @@ Generated from declarations; see the catalogue scope in the index.
 No declarations in this module.
 
 
-## cdm/store/amendment_sponsors.py
+## cdm/store/amendment_links.py
 
-[Source](../../../cdm/store/amendment_sponsors.py)
+[Source](../../../cdm/store/amendment_links.py)
 
-- class: [`_StoredSponsors(BaseModel)`](../../../cdm/store/amendment_sponsors.py#L16)
-- field: [`_StoredSponsors.sponsors: list[JsonObject] \| None`](../../../cdm/store/amendment_sponsors.py#L17)
-- field: [`_StoredSponsors.sponsor_bioguide_ids: list[str] \| None`](../../../cdm/store/amendment_sponsors.py#L18)
-- class: [`_StoredAmendment(BaseModel)`](../../../cdm/store/amendment_sponsors.py#L21)
-- field: [`_StoredAmendment.id: str`](../../../cdm/store/amendment_sponsors.py#L22)
-- field: [`_StoredAmendment.seq_no: int`](../../../cdm/store/amendment_sponsors.py#L23)
-- field: [`_StoredAmendment.primary_term: int`](../../../cdm/store/amendment_sponsors.py#L24)
-- field: [`_StoredAmendment.source: _StoredSponsors`](../../../cdm/store/amendment_sponsors.py#L25)
-- class: [`SponsorRepairReport(BaseModel)`](../../../cdm/store/amendment_sponsors.py#L28)
-- field: [`SponsorRepairReport.checked: int`](../../../cdm/store/amendment_sponsors.py#L29)
-- field: [`SponsorRepairReport.outdated: int`](../../../cdm/store/amendment_sponsors.py#L30)
-- field: [`SponsorRepairReport.updated: int`](../../../cdm/store/amendment_sponsors.py#L31)
-- field: [`SponsorRepairReport.not_updated: int`](../../../cdm/store/amendment_sponsors.py#L33)
-- class: [`AmendmentSponsorRepair()`](../../../cdm/store/amendment_sponsors.py#L36)
-- function: [`AmendmentSponsorRepair.__init__(self, client: Elasticsearch) -> None`](../../../cdm/store/amendment_sponsors.py#L42)
-- function: [`AmendmentSponsorRepair.run(self, *, write: bool) -> SponsorRepairReport`](../../../cdm/store/amendment_sponsors.py#L45)
-- function: [`AmendmentSponsorRepair._updates(self, report: SponsorRepairReport) -> Iterator[JsonObject]`](../../../cdm/store/amendment_sponsors.py#L59)
+- class: [`AmendedBill(BaseModel)`](../../../cdm/store/amendment_links.py#L16)
+- field: [`AmendedBill.id: str \| None`](../../../cdm/store/amendment_links.py#L17)
+- class: [`AmendmentLinks(BaseModel)`](../../../cdm/store/amendment_links.py#L20)
+- field: [`AmendmentLinks.sponsor_bioguide_ids: list[str] \| None`](../../../cdm/store/amendment_links.py#L23)
+- field: [`AmendmentLinks.cosponsor_bioguide_ids: list[str] \| None`](../../../cdm/store/amendment_links.py#L24)
+- field: [`AmendmentLinks.amended_bill_id: str \| None`](../../../cdm/store/amendment_links.py#L25)
+- field: [`AmendmentLinks.amendment_type: str \| None`](../../../cdm/store/amendment_links.py#L26)
+- function: [`AmendmentLinks.of(cls, source: Mapping[str, object]) -> AmendmentLinks`](../../../cdm/store/amendment_links.py#L29)
+- function: [`AmendmentLinks._members(people: object) -> list[str] \| None`](../../../cdm/store/amendment_links.py#L40)
+- function: [`AmendmentLinks.known(self) -> JsonObject`](../../../cdm/store/amendment_links.py#L43)
+- class: [`_StoredAmendment(BaseModel)`](../../../cdm/store/amendment_links.py#L48)
+- field: [`_StoredAmendment.id: str`](../../../cdm/store/amendment_links.py#L49)
+- field: [`_StoredAmendment.seq_no: int`](../../../cdm/store/amendment_links.py#L50)
+- field: [`_StoredAmendment.primary_term: int`](../../../cdm/store/amendment_links.py#L51)
+- field: [`_StoredAmendment.source: JsonObject`](../../../cdm/store/amendment_links.py#L52)
+- function: [`_StoredAmendment.outdated_links(self) -> JsonObject`](../../../cdm/store/amendment_links.py#L54)
+- class: [`LinkRepairReport(BaseModel)`](../../../cdm/store/amendment_links.py#L62)
+- field: [`LinkRepairReport.checked: int`](../../../cdm/store/amendment_links.py#L63)
+- field: [`LinkRepairReport.outdated: int`](../../../cdm/store/amendment_links.py#L64)
+- field: [`LinkRepairReport.updated: int`](../../../cdm/store/amendment_links.py#L65)
+- field: [`LinkRepairReport.not_updated: int`](../../../cdm/store/amendment_links.py#L67)
+- field: [`LinkRepairReport.fields: dict[str, int]`](../../../cdm/store/amendment_links.py#L68)
+- class: [`AmendmentLinkRepair()`](../../../cdm/store/amendment_links.py#L71)
+- function: [`AmendmentLinkRepair.__init__(self, client: Elasticsearch) -> None`](../../../cdm/store/amendment_links.py#L78)
+- function: [`AmendmentLinkRepair.run(self, *, write: bool) -> LinkRepairReport`](../../../cdm/store/amendment_links.py#L81)
+- function: [`AmendmentLinkRepair._updates(self, report: LinkRepairReport) -> Iterator[JsonObject]`](../../../cdm/store/amendment_links.py#L95)
 
 ## cdm/store/batch_indexing.py
 
@@ -370,10 +379,10 @@ No declarations in this module.
 
 [Source](../../../cdm/store/indexer.py)
 
-- function: [`_collect_lemma_targets(container: object, path: tuple[str, ...], targets: list[tuple[dict, str, str]]) -> None`](../../../cdm/store/indexer.py#L27)
-- function: [`_apply_lemmas(doc: dict, target: str) -> None`](../../../cdm/store/indexer.py#L47)
-- field: [`_apply_lemmas.targets: list[tuple[dict, str, str]]`](../../../cdm/store/indexer.py#L49)
-- function: [`to_document(record: dict, resource: str, *, raw_record: dict \| None=None, preserve_raw: bool=False, ingest_metadata: Mapping[str, object] \| None=None) -> dict`](../../../cdm/store/indexer.py#L60)
+- function: [`_collect_lemma_targets(container: object, path: tuple[str, ...], targets: list[tuple[dict, str, str]]) -> None`](../../../cdm/store/indexer.py#L28)
+- function: [`_apply_lemmas(doc: dict, target: str) -> None`](../../../cdm/store/indexer.py#L48)
+- field: [`_apply_lemmas.targets: list[tuple[dict, str, str]]`](../../../cdm/store/indexer.py#L50)
+- function: [`to_document(record: dict, resource: str, *, raw_record: dict \| None=None, preserve_raw: bool=False, ingest_metadata: Mapping[str, object] \| None=None) -> dict`](../../../cdm/store/indexer.py#L61)
 
 ## cdm/store/lemma_refresh.py
 

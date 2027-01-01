@@ -52,9 +52,10 @@
 
 - Store the published text of bills that were first fetched before they had one. The
   blank text stored then was never replaced (#80).
-- Find amendments by sponsor again. Each weekly list refresh erased the searchable sponsor
-  IDs, so only 7,332 of 129,159 amendments had them.
-  `scripts/repair_amendment_sponsors.py` restores them from the stored sponsors (#95).
+- Find amendments by sponsor again, and for the first time by the bill they change. Each
+  weekly list refresh erased the searchable sponsor of every amendment it listed, and the
+  changed bill was stored but never searchable. `scripts/repair_amendment_links.py`
+  restores both from the stored records (#95).
 - Allow background jobs 120 seconds for a search request (`ES_WORKER_TIMEOUT_SECONDS`).
   Writing very long bill texts stopped after 10 seconds when the computer was busy (#80).
 - Replace bill texts from the API when a later version is published. Their version is now

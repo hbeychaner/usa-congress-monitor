@@ -29,10 +29,10 @@ remain authoritative in source. Follow the narrative chapters for intent.
 | [models](models.md) | 16 | 825 |
 | [perspectives](perspectives.md) | 13 | 190 |
 | [scripts](scripts.md) | 27 | 92 |
-| [store](store.md) | 21 | 425 |
+| [store](store.md) | 21 | 434 |
 | [tools](tools.md) | 2 | 105 |
 | [topics](topics.md) | 4 | 101 |
 | [utils](utils.md) | 16 | 225 |
 | [workers](workers.md) | 21 | 307 |
 
-Total: 322 source files; 8018 declarations.
+Total: 322 source files; 8027 declarations.

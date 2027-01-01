@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from cdm.config.source_policy import SourcePolicy
 from cdm.contracts.hydration import HydrationAssessment
 from cdm.data_collection.id_utils import UrlIdParser
+from cdm.store.amendment_links import AmendmentLinks
 from cdm.store.bill_merge import AppliedSnapshot, BillField, CosponsorLinks
 from cdm.store.index_manager import lemma_field_paths
 from cdm.store.opensearch import resource_target
@@ -89,12 +90,7 @@ def to_document(
         doc["reference_id"] = str(reference_id)
 
     if resource == "amendment":
-        # List entries have no sponsors; an empty list would erase the stored IDs.
-        for people, ids in (
-            ("sponsors", BillField.SPONSOR_IDS), ("cosponsors", BillField.COSPONSOR_IDS),
-        ):
-            if isinstance(doc.get(people), list):
-                doc[ids.value] = CosponsorLinks.active(doc[people])
+        doc.update(AmendmentLinks.of(doc).known())
 
     if resource == "bill":
         assessment = HydrationAssessment.from_record(doc)

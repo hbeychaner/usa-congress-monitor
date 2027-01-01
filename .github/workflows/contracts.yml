@@ -117,7 +117,7 @@ jobs:
           tests/unit/test_bill_ingest.py
           tests/unit/test_bill_legacy_recovery.py
           tests/unit/test_bill_response_models.py
-          tests/unit/test_indexer.py tests/unit/test_amendment_sponsors.py
+          tests/unit/test_indexer.py tests/unit/test_amendment_links.py
           tests/unit/test_govinfo.py
           tests/unit/test_billstatus_details.py
           tests/unit/test_bill_repair_command.py
