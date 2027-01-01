@@ -92,7 +92,7 @@
   versions of texts already stored (#80).
 - Rank bill searches properly. Search now also covers summaries and short titles, finds
   citations such as "H.R. 3590", and puts title matches before matches in the text. The
-  expected bill is in the first 10 results for 50 of 53 fixed searches, up from 20. The
+  expected bill is in the first 10 results for 55 of 58 fixed searches; before, 20 of 53. The
   Bills page uses the same search, best match first (#82).
 - Make the whole text of long bills searchable. Only the first 200,000 characters were.
   `scripts/refresh_long_lemmas.py` updates bills stored earlier (#82).

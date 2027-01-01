@@ -336,6 +336,41 @@
   ]
  },
  {
+  "kind": "last_page",
+  "query": "to facilitate the conveyance of such utility system under this",
+  "expected": [
+   "bill:106:s:974"
+  ]
+ },
+ {
+  "kind": "last_page",
+  "query": "promotes the use of medications or other substances to halt",
+  "expected": [
+   "bill:118:hr:8771"
+  ]
+ },
+ {
+  "kind": "last_page",
+  "query": "operated laboratories funded out of funds available to the Department",
+  "expected": [
+   "bill:115:s:2987"
+  ]
+ },
+ {
+  "kind": "last_page",
+  "query": "as part of the selective increase in the capital stock",
+  "expected": [
+   "bill:116:hr:1865"
+  ]
+ },
+ {
+  "kind": "last_page",
+  "query": "TECHNICAL AMENDMENT RELATING TO COOPERATIVE AGREEMENTS BETWEEN STATES AND INDIAN",
+  "expected": [
+   "bill:109:hr:4241"
+  ]
+ },
+ {
   "kind": "subject",
   "query": "congressional tributes",
   "expected_subject": "Congressional tributes"
