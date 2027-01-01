@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, time, timedelta
+from itertools import chain
 
 from pydantic import BaseModel
 
@@ -16,6 +17,7 @@ from cdm.workers.planners import (
     DailyIngestPlanner,
     DetailBackfillPlanner,
     StaticRefreshPlanner,
+    UncheckedBillPlanner,
     VoteRefreshPlanner,
 )
 
@@ -55,6 +57,7 @@ class SourceRefreshScheduler:
         weekly: StaticRefreshPlanner,
         votes: VoteRefreshPlanner,
         older_details: DetailBackfillPlanner,
+        unchecked_bills: UncheckedBillPlanner,
     ) -> None:
         self._store = store
         self._submitter = submitter
@@ -64,6 +67,7 @@ class SourceRefreshScheduler:
         self._weekly = weekly
         self._votes = votes
         self._older_details = older_details
+        self._unchecked_bills = unchecked_bills
 
     def submit_daily(self, today: date) -> list[str]:
         return [self._submit(payload)["id"] for payload in self._daily.payloads(today)]
@@ -100,13 +104,15 @@ class SourceRefreshScheduler:
         return [self._submit(payload)["id"] for payload in chosen.payloads]
 
     def submit_older_details(self, today: date) -> list[str]:
-        """Queue the next Congress only when idle, so regular refreshes never wait long."""
+        """Queue the next job only when idle, so regular refreshes never wait long."""
         if any(
             self._store.has_active(kind)
             for kind in (JobKind.INGEST, JobKind.INDEX, JobKind.VOTE_REFRESH)
         ):
             return []
-        for payload in self._older_details.payloads(today):
+        for payload in chain(
+            self._unchecked_bills.payloads(today), self._older_details.payloads(today)
+        ):
             if not self._submitter.exists(JobKind.INGEST, payload.to_json()):
                 return [self._submit(payload)["id"]]
         return []

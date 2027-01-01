@@ -7,13 +7,14 @@ from unittest.mock import Mock
 
 import pytest
 
+from cdm.config import get_config
 from cdm.ingest.pipeline import ResourceResult
 from cdm.ingest.runner import Resource
 from cdm.ingest.stale_bills import SelectedBillFilter
 from cdm.jobs.payloads import IngestPayload
 from cdm.jobs.store import JobKind
 from cdm.models.bills import BillMetadata
-from cdm.workers.ingest_runner import IngestJobRunner
+from cdm.workers.ingest_runner import IncompleteIngestError, IngestJobRunner
 from scripts import repair_bills
 
 
@@ -49,6 +50,26 @@ class TestRepairSelection:
             IngestJobRunner._check_selected(payload, [result])
         result.item_count = 2
         IngestJobRunner._check_selected(payload, [result])
+
+    @pytest.mark.parametrize(("failed", "fails"), [(1, False), (500, True)])
+    def test_loading_older_bills_tolerates_a_few_failures(
+        self, failed: int, fails: bool
+    ) -> None:
+        runner = IngestJobRunner.__new__(IngestJobRunner)
+        runner._queues = get_config().queue
+        payload = IngestPayload(
+            outdir="x", missing_only=True,
+            bill_ids=[f"bill:94:hr:{number}" for number in range(1000)],
+        )
+        result = ResourceResult(
+            Resource.BILL, success=True, item_count=1000 - failed, failed_count=failed
+        )
+        IngestJobRunner._check_selected(payload, [result])
+        if fails:
+            with pytest.raises(IncompleteIngestError):
+                runner._check_complete(payload, [result])
+        else:
+            runner._check_complete(payload, [result])
 
 
 def test_command_queues_one_ingest_job(

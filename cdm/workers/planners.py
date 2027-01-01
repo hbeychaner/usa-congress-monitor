@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from datetime import UTC, date, datetime, timedelta
+from itertools import batched, groupby
 
 from cdm.config.app_config import LedgerConfig
 from cdm.config.sources import SourceCatalog, WeeklyGroup
 from cdm.ingest.resource_config import RESOURCE_CONFIGS, congress_scoped, date_windowed
 from cdm.ingest.runner import Resource
+from cdm.ingest.unchecked_bills import UncheckedBillReader
 from cdm.jobs.payloads import IngestMode, IngestPayload, VoteRefreshPayload
 from cdm.jobs.store import CoverageRow, JobStatus, JobStore
 from cdm.utils.congress_calendar import CongressCalendar
@@ -308,3 +310,32 @@ class DetailBackfillPlanner:
             )
             for congress, resource in sorted(closed, reverse=True)
         ]
+
+
+class UncheckedBillPlanner:
+    """Small jobs for bills known only from a list, so regular work never waits long."""
+
+    BILLS_PER_JOB = 1000
+
+    def __init__(self, bills: UncheckedBillReader) -> None:
+        self._bills = bills
+
+    def payloads(self, today: date) -> Iterator[IngestPayload]:
+        unchecked = self._bills.before(min(CongressCalendar.refreshed(today)))
+        for congress, bills in groupby(unchecked, key=lambda bill: bill.congress):
+            for batch in batched((bill.id for bill in bills), self.BILLS_PER_JOB):
+                yield IngestPayload(
+                    outdir=DATA_DAILY_DIR,
+                    resources=[Resource.BILL.value],
+                    congress=congress,
+                    fetch_items=True,
+                    item_resources=[Resource.BILL.value],
+                    bill_ids=list(batch),
+                    missing_only=True,
+                    index=True,
+                    concurrency=INGEST_CONCURRENCY,
+                    index_batch_size=INDEX_BATCH_SIZE,
+                    retain_records=True,
+                    bill_text_optional=True,
+                    mode=IngestMode.DETAIL_BACKFILL,
+                )

@@ -12,6 +12,9 @@
   `BACKUP_REMOTE` and `DISABLED_SCHEDULES` (#79).
 - Fetch the abstract, sender and committee of older House and Senate communications, one
   Congress at a time while the worker is idle (`older-details` schedule) (#81).
+- The same schedule fetches the sponsor, actions, subjects and summaries of 26,694 bills
+  of the 94th and 95th Congress (1975 to 1978), which were known only from a list. They
+  were missing from every search and analysis by sponsor or subject (#24).
 - Report how complete the stored records are, for every index and Congress. The Admin page
   and `scripts/report_coverage.py` separate fields that are present, empty at the source,
   missing, and never checked. The system status now lists every index (#23).

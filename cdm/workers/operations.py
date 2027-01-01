@@ -36,6 +36,7 @@ from cdm.ingest.changed_records import (
 from cdm.ingest.govinfo import GovInfoDiscovery
 from cdm.ingest.record_library import RecordLibrary
 from cdm.ingest.stale_bills import IndexedBillStateReader
+from cdm.ingest.unchecked_bills import UncheckedBillReader
 from cdm.ingest.voteview import VoteIngestor, VoteviewClient
 from cdm.jobs.payloads import IndexPayload
 from cdm.jobs.store import JobKind
@@ -65,6 +66,7 @@ from cdm.workers.planners import (
     DailyIngestPlanner,
     DetailBackfillPlanner,
     StaticRefreshPlanner,
+    UncheckedBillPlanner,
     VoteRefreshPlanner,
 )
 from cdm.workers.results import TaskRetrier
@@ -248,6 +250,7 @@ class OperationsContainer(Container):
             StaticRefreshPlanner(sources),
             VoteRefreshPlanner(),
             DetailBackfillPlanner(sources),
+            UncheckedBillPlanner(UncheckedBillReader(self.elastic_client)),
         )
 
     @cached_property

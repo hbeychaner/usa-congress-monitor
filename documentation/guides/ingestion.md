@@ -333,6 +333,10 @@ These schedules keep the system itself in order:
   Congress of one chamber, newest first, and fetches only records that never had details.
   Each is queued once; after that the schedule does nothing. `details_since` in
   `sources.py` sets which sources it covers.
+  Before that, it fetches stored bills that no source ever described in full, 1,000 per
+  job. These are mostly from the 94th and 95th Congress, which GovInfo's bulk files do
+  not cover. Any bill whose `hydration_status` is `unknown` is included until its details
+  arrive; one that the API cannot supply is not requested again and again.
 - **Weekly API lists.** These endpoints ignore date filters, so the whole list is read
   again. One group runs per night: the one refreshed longest ago. A computer that is
   often off therefore still reaches every group, and a failed group runs again in the

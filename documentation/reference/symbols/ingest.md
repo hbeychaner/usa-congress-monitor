@@ -951,6 +951,19 @@ No declarations in this module.
 - function: [`StatuteRecoveryEnricher.__init__(self, settings: StatuteRecoverySettings, projector: LawTextProjector) -> None`](../../../cdm/ingest/statutes_recovery.py#L103)
 - function: [`StatuteRecoveryEnricher.build(self, before: JsonObject, recovered: RecoveredStatuteText) -> JsonObject`](../../../cdm/ingest/statutes_recovery.py#L109)
 
+## cdm/ingest/unchecked_bills.py
+
+[Source](../../../cdm/ingest/unchecked_bills.py)
+
+- class: [`UncheckedBill(BaseModel)`](../../../cdm/ingest/unchecked_bills.py#L14)
+- field: [`UncheckedBill.id: str`](../../../cdm/ingest/unchecked_bills.py#L15)
+- field: [`UncheckedBill.congress: int`](../../../cdm/ingest/unchecked_bills.py#L16)
+- class: [`_UncheckedHit(BaseModel)`](../../../cdm/ingest/unchecked_bills.py#L19)
+- field: [`_UncheckedHit.source: UncheckedBill`](../../../cdm/ingest/unchecked_bills.py#L20)
+- class: [`UncheckedBillReader()`](../../../cdm/ingest/unchecked_bills.py#L23)
+- function: [`UncheckedBillReader.__init__(self, client: Elasticsearch) -> None`](../../../cdm/ingest/unchecked_bills.py#L26)
+- function: [`UncheckedBillReader.before(self, congress: int) -> list[UncheckedBill]`](../../../cdm/ingest/unchecked_bills.py#L29)
+
 ## cdm/ingest/voteview.py
 
 [Source](../../../cdm/ingest/voteview.py)
