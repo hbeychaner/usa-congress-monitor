@@ -109,7 +109,7 @@ and limits are in [BillSearchConfig](../../cdm/config/bill_search.py).
 their expected bills. To run them on a fully loaded index:
 
 ```bash
-SEARCH_QUALITY_TEST=1 uv run pytest -s tests/integration/test_bill_search_integration.py -k fixed
+RUN_INTEGRATION_TESTS=1 SEARCH_QUALITY_TEST=1 uv run pytest -s tests/integration/test_bill_search_integration.py -k fixed
 ```
 
 ### Interactive browsing window
