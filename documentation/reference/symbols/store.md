@@ -11,6 +11,28 @@ Generated from declarations; see the catalogue scope in the index.
 No declarations in this module.
 
 
+## cdm/store/amendment_sponsors.py
+
+[Source](../../../cdm/store/amendment_sponsors.py)
+
+- class: [`_StoredSponsors(BaseModel)`](../../../cdm/store/amendment_sponsors.py#L16)
+- field: [`_StoredSponsors.sponsors: list[JsonObject] \| None`](../../../cdm/store/amendment_sponsors.py#L17)
+- field: [`_StoredSponsors.sponsor_bioguide_ids: list[str] \| None`](../../../cdm/store/amendment_sponsors.py#L18)
+- class: [`_StoredAmendment(BaseModel)`](../../../cdm/store/amendment_sponsors.py#L21)
+- field: [`_StoredAmendment.id: str`](../../../cdm/store/amendment_sponsors.py#L22)
+- field: [`_StoredAmendment.seq_no: int`](../../../cdm/store/amendment_sponsors.py#L23)
+- field: [`_StoredAmendment.primary_term: int`](../../../cdm/store/amendment_sponsors.py#L24)
+- field: [`_StoredAmendment.source: _StoredSponsors`](../../../cdm/store/amendment_sponsors.py#L25)
+- class: [`SponsorRepairReport(BaseModel)`](../../../cdm/store/amendment_sponsors.py#L28)
+- field: [`SponsorRepairReport.checked: int`](../../../cdm/store/amendment_sponsors.py#L29)
+- field: [`SponsorRepairReport.outdated: int`](../../../cdm/store/amendment_sponsors.py#L30)
+- field: [`SponsorRepairReport.updated: int`](../../../cdm/store/amendment_sponsors.py#L31)
+- field: [`SponsorRepairReport.not_updated: int`](../../../cdm/store/amendment_sponsors.py#L33)
+- class: [`AmendmentSponsorRepair()`](../../../cdm/store/amendment_sponsors.py#L36)
+- function: [`AmendmentSponsorRepair.__init__(self, client: Elasticsearch) -> None`](../../../cdm/store/amendment_sponsors.py#L42)
+- function: [`AmendmentSponsorRepair.run(self, *, write: bool) -> SponsorRepairReport`](../../../cdm/store/amendment_sponsors.py#L45)
+- function: [`AmendmentSponsorRepair._updates(self, report: SponsorRepairReport) -> Iterator[JsonObject]`](../../../cdm/store/amendment_sponsors.py#L59)
+
 ## cdm/store/batch_indexing.py
 
 [Source](../../../cdm/store/batch_indexing.py)

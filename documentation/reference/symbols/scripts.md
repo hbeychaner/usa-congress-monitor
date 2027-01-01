@@ -148,6 +148,12 @@ Generated from declarations; see the catalogue scope in the index.
 
 - function: [`main() -> None`](../../../scripts/refresh_long_lemmas.py#L22)
 
+## scripts/repair_amendment_sponsors.py
+
+[Source](../../../scripts/repair_amendment_sponsors.py)
+
+- function: [`main() -> None`](../../../scripts/repair_amendment_sponsors.py#L19)
+
 ## scripts/repair_bill_lists.py
 
 [Source](../../../scripts/repair_bill_lists.py)

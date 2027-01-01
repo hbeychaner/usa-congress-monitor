@@ -89,8 +89,12 @@ def to_document(
         doc["reference_id"] = str(reference_id)
 
     if resource == "amendment":
-        doc["sponsor_bioguide_ids"] = CosponsorLinks.active(doc.get("sponsors"))
-        doc["cosponsor_bioguide_ids"] = CosponsorLinks.active(doc.get("cosponsors"))
+        # List entries have no sponsors; an empty list would erase the stored IDs.
+        for people, ids in (
+            ("sponsors", BillField.SPONSOR_IDS), ("cosponsors", BillField.COSPONSOR_IDS),
+        ):
+            if isinstance(doc.get(people), list):
+                doc[ids.value] = CosponsorLinks.active(doc[people])
 
     if resource == "bill":
         assessment = HydrationAssessment.from_record(doc)
