@@ -65,6 +65,18 @@ def test_why_a_record_is_fetched(
     assert dict(chosen.reasons) == {reason: 1}
 
 
+@pytest.mark.parametrize("fetched_at, needed", [(None, True), (MONDAY, False)])
+def test_a_run_for_missing_details_leaves_fetched_records_alone(
+    fetched_at: datetime | None, needed: bool
+) -> None:
+    marker = DetailMarker(details_update_date="2001-01-01", details_fetched_at=fetched_at)
+    chosen = ChangedRecordFilter(
+        {"hearing:119:house:1": marker}, RecheckSchedule(WEEKS), MONDAY + 9 * WEEK,
+        missing_only=True,
+    )
+    assert chosen.needs_refresh(HearingListItem.model_validate(_hearing())) is needed
+
+
 def test_a_record_that_is_not_stored_is_fetched() -> None:
     assert _filter({}).needs_refresh(HearingListItem.model_validate(_hearing()))
 

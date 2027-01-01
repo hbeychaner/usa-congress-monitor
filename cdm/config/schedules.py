@@ -16,6 +16,7 @@ class ScheduleName(StrEnum):
     GOVINFO_REFRESH = "govinfo-refresh"
     ANALYTICS_REBUILD = "analytics-rebuild"
     WEEKLY_BACKUP = "weekly-backup"
+    DETAIL_BACKFILL = "older-details"
     JOB_RECOVERY = "recover-failed-ingest-jobs"
     STREAM_RELEASE = "release-finished-streams"
     LOG_TRIM = "trim-logs"
@@ -30,6 +31,7 @@ class ScheduledTask(StrEnum):
     GOVINFO_REFRESH = "cdm.workers.tasks.schedule_govinfo_refresh"
     ANALYTICS_REBUILD = "cdm.workers.tasks.schedule_analytics_rebuild"
     WEEKLY_BACKUP = "cdm.workers.tasks.schedule_backup"
+    DETAIL_BACKFILL = "cdm.workers.tasks.schedule_detail_backfill"
     JOB_RECOVERY = "cdm.workers.tasks.recover_failed_ingest_jobs"
     STREAM_RELEASE = "cdm.workers.tasks.release_finished_streams"
     LOG_TRIM = "cdm.workers.tasks.trim_logs"
@@ -109,6 +111,11 @@ SCHEDULES: tuple[Schedule, ...] = (
         name=ScheduleName.COVERAGE_GAPS, task=ScheduledTask.COVERAGE_GAPS,
         at=CronTime(hour="*/6", minute="45"), timing="Every 6 hours",
         expires=timedelta(hours=5),
+    ),
+    Schedule(
+        name=ScheduleName.DETAIL_BACKFILL, task=ScheduledTask.DETAIL_BACKFILL,
+        at=CronTime(minute="*/10"), timing="Every 10 minutes",
+        expires=timedelta(minutes=9),
     ),
     Schedule(
         name=ScheduleName.JOB_RECOVERY, task=ScheduledTask.JOB_RECOVERY,

@@ -315,6 +315,7 @@ These schedules keep the system itself in order:
 | `retention-maintenance` | Every day at 07:30 UTC |
 | `weekly-backup` | Every Monday at 14:00 UTC |
 | `coverage-gap-ingest` | Every 6 hours |
+| `older-details` | Every 10 minutes |
 | `recover-failed-ingest-jobs` | Every 5 minutes |
 | `release-finished-streams` | Every hour |
 | `trim-logs` | Every hour |
@@ -327,6 +328,11 @@ These schedules keep the system itself in order:
   not hold back the others. Bills and summaries are never requested from the API.
 - **Gaps.** Every six hours, dated sources are checked for uncovered periods since
   their last coverage, however long ago that was, and filled seven days at a time.
+- **Older details.** Communications of earlier Congresses were stored without their
+  abstract and committee. While no other work is waiting, `older-details` queues one
+  Congress of one chamber, newest first, and fetches only records that never had details.
+  Each is queued once; after that the schedule does nothing. `details_since` in
+  `sources.py` sets which sources it covers.
 - **Weekly API lists.** These endpoints ignore date filters, so the whole list is read
   again. One group runs per night: the one refreshed longest ago. A computer that is
   often off therefore still reaches every group, and a failed group runs again in the

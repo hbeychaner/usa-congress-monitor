@@ -191,6 +191,13 @@ def schedule_backup() -> JsonObject:
     return _queued([_container().backup_jobs.submit(today, BackupOrigin.SCHEDULED)["id"]])
 
 
+@celery_app.task(name=ScheduledTask.DETAIL_BACKFILL.value)
+def schedule_detail_backfill() -> JsonObject:
+    """Queue one older Congress without details while nothing else is waiting."""
+    today = datetime.now(UTC).date()
+    return _queued(_container().source_refresh_scheduler.submit_older_details(today))
+
+
 @celery_app.task(name=ScheduledTask.JOB_RECOVERY.value)
 def recover_failed_ingest_jobs() -> JsonObject:
     """Requeue jobs stranded by a worker crash and redispatch rare orphaned jobs."""

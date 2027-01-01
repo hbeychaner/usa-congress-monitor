@@ -76,10 +76,13 @@ class ChangedRecordFilter:
         markers: Mapping[str, DetailMarker],
         schedule: RecheckSchedule,
         now: datetime,
+        *,
+        missing_only: bool = False,
     ) -> None:
         self._markers = markers
         self._schedule = schedule
         self._now = now
+        self._missing_only = missing_only
         self.reasons: Counter[FetchReason] = Counter()
 
     def needs_refresh(self, meta: BaseModel) -> bool:
@@ -91,6 +94,8 @@ class ChangedRecordFilter:
         marker = self._markers.get(listed.id or "")
         if marker is None or marker.details_fetched_at is None:
             return FetchReason.NEW
+        if self._missing_only:
+            return FetchReason.UNCHANGED
         if listed.update_date is None:
             return FetchReason.UNDATED
         # The source sometimes moves a date back, so any difference counts.
@@ -135,9 +140,15 @@ class ChangedRecordSelector:
         self._clock = clock
 
     def select(
-        self, resources: Iterable[str], congress: int | None
+        self,
+        resources: Iterable[str],
+        congress: int | None,
+        *,
+        missing_only: bool = False,
     ) -> ChangedRecordFilter:
         stored: dict[str, DetailMarker] = {}
         for resource in resources:
             stored |= self._markers.read(resource, congress)
-        return ChangedRecordFilter(stored, self._schedule, self._clock())
+        return ChangedRecordFilter(
+            stored, self._schedule, self._clock(), missing_only=missing_only
+        )
