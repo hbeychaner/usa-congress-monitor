@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from datetime import UTC, date, datetime, timedelta
 from itertools import batched, groupby
 
@@ -317,11 +317,12 @@ class UncheckedBillPlanner:
 
     BILLS_PER_JOB = 1000
 
-    def __init__(self, bills: UncheckedBillReader) -> None:
+    # A factory, so that schedules without bills also run while search is unavailable.
+    def __init__(self, bills: Callable[[], UncheckedBillReader]) -> None:
         self._bills = bills
 
     def payloads(self, today: date) -> Iterator[IngestPayload]:
-        unchecked = self._bills.before(min(CongressCalendar.refreshed(today)))
+        unchecked = self._bills().before(min(CongressCalendar.refreshed(today)))
         for congress, bills in groupby(unchecked, key=lambda bill: bill.congress):
             for batch in batched((bill.id for bill in bills), self.BILLS_PER_JOB):
                 yield IngestPayload(

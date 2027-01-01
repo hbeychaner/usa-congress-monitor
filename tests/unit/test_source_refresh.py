@@ -51,7 +51,7 @@ class RefreshHarness:
             StaticRefreshPlanner(SourceCatalog()),
             VoteRefreshPlanner(),
             DetailBackfillPlanner(SourceCatalog()),
-            UncheckedBillPlanner(self.bills),
+            UncheckedBillPlanner(lambda: self.bills),
         )
 
     def payloads(self, job_ids: list[str]) -> list[IngestPayload]:
