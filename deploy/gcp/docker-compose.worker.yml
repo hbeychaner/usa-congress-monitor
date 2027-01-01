@@ -72,7 +72,8 @@ services:
     <<: *app
     environment:
       # Every schedule, including the retention that is off by default.
-      DISABLED_SCHEDULES: ""
+      # Cloud backups need their own destination first (issue #50).
+      DISABLED_SCHEDULES: weekly-backup
     command: >
       celery -A cdm.workers.beat:beat_app beat --loglevel=INFO --schedule=/workspace/data/celerybeat-schedule
 

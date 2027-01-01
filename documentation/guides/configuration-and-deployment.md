@@ -56,6 +56,7 @@ and `ApiConfig.cors_origins_csv` uses `CORS_ORIGINS`.
 | `queue` | `JOB_HEARTBEAT_SECONDS` | Running-job heartbeat frequency |
 | `redis` | `REDIS_URL`, `REDIS_STREAM_MAXLEN`, `REDIS_CONSUMER_GROUP` | Record handoff and consumer coordination |
 | `scheduler` | `DISABLED_SCHEDULES` | Schedules this deployment does not run |
+| `backup` | `BACKUP_REMOTE`, `BACKUP_RCLONE_DIR`, `BACKUP_KEEP_WEEKLY`, `BACKUP_KEEP_MONTHLY`, `BACKUP_OVERDUE_DAYS`, `BACKUP_MIN_FREE_BYTES`, `BACKUP_SAMPLE_DOCS` | Backup destination and its rclone settings folder, retention, when a backup counts as late, required free disk space, and records restored from each index as a check |
 | `voteview` | `VOTEVIEW_CACHE_DIR` | Downloaded roll-call files |
 | `ledger` | `JOB_DB_PATH`, `RETENTION_DAYS`, `RETENTION_DELETE_ARCHIVES`, `COVERAGE_LOOKBACK_DAYS`, `RECORD_LIBRARY_ROOT` | Durable ledger, retention and latest-record library |
 | `govinfo` | `GOVINFO_RATE_LIMIT_PER_HOUR`, `GOVINFO_INDEX_BATCH_RECORDS`, `GOVINFO_ARCHIVE_ROOT` | Local bulk-download pacing, bills per index job and archive location |
@@ -143,7 +144,7 @@ the same Compose path. Startup refuses conflicting service registrations without
 stopping them. Keep one process owner per role and inspect any conflict before
 retrying; see [restart procedures](../OPERATIONS_RUNBOOK.md#restart).
 
-The Makefile fixes the stack profiles at `operations,analytics,scheduler`; they
+The Makefile fixes the stack profiles at `operations,analytics,scheduler,backup`; they
 cannot be overridden on the `make` command line, so every scheduled refresh always
 has a worker:
 
@@ -293,7 +294,8 @@ frontend and profiled operations/acquisition/indexing/maintenance/analytics/
 Beat services, on top of the local infrastructure stack. Only the controlled
 profile starts by default. A shared YAML anchor owns Python
 environment/mount/restart policy; the API and operational services select the
-`api` build target. Only `worker-analytics` selects the full `analysis` target;
+`api` build target. `worker-backup` adds rclone in the `backup` target, and only
+`worker-analytics` selects the full `analysis` target;
 ingestion, indexing, maintenance and Beat do not need training dependencies.
 All consumers use the
 configured queue names. The API's `/ready` check gates worker startup; normal

@@ -1,6 +1,7 @@
 import { Badge, Callout, Card, Flex, Grid, Heading, Text } from '@radix-ui/themes';
 import { useEffect, useState } from 'react';
 
+import { formatAge } from '../shared/formatAge';
 import { fetchSourceFreshness, type SourceFreshness, type SourceFreshnessResponse } from '../api/admin';
 
 const REFRESH_MS = 60_000;
@@ -11,12 +12,6 @@ const STATES: Record<SourceFreshness['state'], { label: string; color: 'green' |
   never: { label: 'No refresh yet', color: 'red' },
   disabled: { label: 'Turned off', color: 'gray' },
 };
-
-function formatAge(hours: number): string {
-  if (hours < 1) return 'less than an hour ago';
-  const [count, unit] = hours < 48 ? [Math.round(hours), 'hour'] : [Math.round(hours / 24), 'day'];
-  return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
-}
 
 function needsAttention(source: SourceFreshness): boolean {
   return source.state === 'overdue' || source.state === 'never' || Boolean(source.last_run_failed);

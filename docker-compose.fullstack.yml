@@ -33,7 +33,7 @@ services:
       PYTHONFAULTHANDLER: "1"
     command: ["uvicorn", "cdm.backend.app:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/workspace/cdm"]
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=3).close()"]
       interval: 5s
@@ -80,6 +80,25 @@ services:
       HF_HOME: /workspace/models/huggingface
     command: celery -A cdm.workers.celery_app:celery_app worker --pool=prefork --concurrency=1 --max-tasks-per-child=1 --loglevel=INFO --queues=${CELERY_ANALYTICS_QUEUE:-congress-analytics}
 
+  worker-backup:
+    <<: *worker
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+      target: backup
+    profiles: [backup]
+    cpus: 1
+    mem_limit: ${BACKUP_MEMORY:-1g}
+    environment:
+      <<: *python_environment
+      RCLONE_CONFIG: /etc/congress-backup/rclone.conf
+    volumes:
+      - ledger-data:/var/lib/congress
+      - ./:/workspace
+      # Holds only the backup destination; writable because rclone renews its sign-in there.
+      - ${BACKUP_RCLONE_DIR:-${HOME}/.config/congress-tracker}:/etc/congress-backup
+    command: celery -A cdm.workers.celery_app:celery_app worker --hostname=backup@%h --pool=prefork --concurrency=1 --max-tasks-per-child=1 --loglevel=INFO --queues=${CELERY_BACKUP_QUEUE:-congress-backup}
+
   worker-index:
     <<: *worker
     profiles: [dedicated]
@@ -116,7 +135,7 @@ services:
     ports:
       - "127.0.0.1:5173:5173"
     environment:
-      VITE_API_BASE_URL: http://localhost:8000
+      VITE_API_BASE_URL: http://localhost:${BACKEND_PORT:-8000}
       GOMAXPROCS: "1"
       GOMEMLIMIT: 64MiB
       NODE_OPTIONS: --max-old-space-size=96

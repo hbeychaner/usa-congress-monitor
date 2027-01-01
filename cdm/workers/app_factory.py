@@ -8,7 +8,7 @@ from celery import Celery
 from celery.schedules import crontab
 
 from cdm.config.app_config import QueueConfig, SchedulerConfig
-from cdm.config.schedules import SCHEDULES, CronTime
+from cdm.config.schedules import SCHEDULES, CronTime, ScheduledTask
 from cdm.workers.dispatch import TaskName
 
 
@@ -61,6 +61,9 @@ class CeleryAppFactory:
             TaskName.RUN_ANALYTICS.value: queues.celery_analytics_queue,
             TaskName.RUN_ANALYTICS_CLEANUP.value: queues.celery_maintenance_queue,
             TaskName.RUN_VOTE_REFRESH.value: queues.celery_maintenance_queue,
+            TaskName.RUN_BACKUP.value: queues.celery_backup_queue,
+            # Maintenance may be busy for hours; the backup worker is idle all week.
+            ScheduledTask.WEEKLY_BACKUP.value: queues.celery_backup_queue,
         }
         return {task: {"queue": queue} for task, queue in routes.items()}
 

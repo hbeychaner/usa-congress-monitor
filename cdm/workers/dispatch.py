@@ -22,6 +22,7 @@ class TaskName(StrEnum):
     RUN_GOVINFO_BATCH = "cdm.workers.tasks.run_govinfo_bulk_batch"
     RUN_RECONCILIATION = "cdm.workers.tasks.run_reconciliation_job"
     RUN_VOTE_REFRESH = "cdm.workers.tasks.run_vote_refresh_job"
+    RUN_BACKUP = "cdm.workers.tasks.run_backup_job"
 
 
 class TaskModule(StrEnum):
@@ -62,6 +63,7 @@ class JobDispatcher:
                 TaskName.RUN_RECONCILIATION,
                 queues.celery_index_queue,
             ),
+            JobKind.BACKUP: (TaskName.RUN_BACKUP, queues.celery_backup_queue),
             JobKind.VOTE_REFRESH: (
                 TaskName.RUN_VOTE_REFRESH,
                 queues.celery_maintenance_queue,

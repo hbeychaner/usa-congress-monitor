@@ -297,6 +297,68 @@ offline. For coordinated ledger/archive recovery, pause all writers and back up
 each `records.sqlite3` with the same API. Preserve recorded paths/layout;
 individually consistent databases do not establish cross-store atomicity.
 
+### Weekly backups
+
+The `weekly-backup` schedule runs every Monday at 14:00 UTC in its own worker, so it does
+not hold up the daily refresh. It copies every `congress-*` index with its vectors, the
+raw source folders, official PDFs, topic models and the job history. It leaves out
+credentials, RabbitMQ and Redis contents, and files of jobs that are still running; the
+manifest lists what was left out.
+
+To turn it on:
+
+1. Create an OAuth client for rclone in the Google Cloud console and set the app to
+   **In production**; sign-ins of apps in "Testing" expire after seven days.
+2. Create the folder `~/.config/congress-tracker`, readable only by you, and add the
+   destination there with the `drive.file` permission, which only allows access to files
+   that rclone itself created:
+
+   ```sh
+   RCLONE_CONFIG=~/.config/congress-tracker/rclone.conf rclone config
+   ```
+
+3. In `.env`, set `BACKUP_REMOTE=REMOTE:FOLDER` and remove `weekly-backup` from
+   `DISABLED_SCHEDULES`. Then run `make restart`.
+
+A backup counts only when its folder holds `VERIFIED.json`. That file is written last,
+after every stored file matched the manifest by SHA-256 and a sample of every index was
+restored into a temporary index and compared. The Admin page shows the last verified
+backup, and warns after nine days or when a run failed.
+
+Folders named `auto-…` are made by the schedule. After a new one is verified, older ones
+are deleted except the newest four and the first of each of the last six months. Folders
+without that prefix, such as those made with `create`, are never deleted. Google Drive
+keeps deleted files in its trash for 30 days.
+
+Run the commands in the backup worker:
+
+```sh
+docker compose -f docker-compose.fullstack.yml exec worker-backup \
+  python scripts/backups.py list
+```
+
+| Command | Effect |
+|---|---|
+| `list` | Every backup, and whether it was verified |
+| `create` | Queue a backup now that is never deleted automatically |
+| `verify FOLDER` | Compare every stored file with the manifest |
+| `restore FOLDER --index NAME` | Restore into `restored-NAME`; without `--index`, restore all |
+| `download FOLDER TARGET` | Copy a whole backup to this computer |
+
+`restore` refuses to write into an index that exists.
+
+To rebuild on a new computer:
+
+1. Check out the `source_commit` from `manifest.json`, or a later release, and run
+   `make local`. Set up the backup destination as above.
+2. Stop the workers and the scheduler.
+3. Delete any empty `congress-*` indexes that startup created, then run
+   `restore FOLDER --prefix ''`. This also restores the aliases.
+4. `download` the backup. Unpack `sources/*.tar.gz` and `official-pdfs.tar.gz` into
+   `data/`, and `models.tar.gz` into `models/`.
+5. Unpack `job-history/jobs.sqlite3.gz` to `/var/lib/congress/jobs.sqlite3` in the
+   `ledger-data` volume, then run `make restart`.
+
 ### Independent dated data-only backups
 
 Use a private dedicated cloud folder and a new dated snapshot directory.

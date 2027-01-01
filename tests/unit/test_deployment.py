@@ -180,6 +180,9 @@ class TestDeployment:
             assert build is not None
             assert build.dockerfile == "Dockerfile.python"
             assert build.target == ("analysis" if name == "worker-analytics" else "api")
+        backup = compose.services[ServiceName("worker-backup")].build
+        assert backup is not None
+        assert backup.target == "backup"
 
     @pytest.mark.parametrize(
         "filename",
@@ -296,6 +299,7 @@ class TestJobRouting:
                 TaskName.RUN_VOTE_REFRESH,
                 queues.celery_maintenance_queue,
             ),
+            JobKind.BACKUP: (TaskName.RUN_BACKUP, queues.celery_backup_queue),
             JobKind.TOPIC_TRAINING: (
                 TaskName.RUN_ANALYTICS,
                 queues.celery_analytics_queue,
@@ -380,7 +384,7 @@ class TestComposeOperations:
         assert "--concurrency=1" in worker.command
         assert worker.mem_limit is not None
         assert (
-            "override STACK_PROFILES := operations,analytics,scheduler"
+            "override STACK_PROFILES := operations,analytics,scheduler,backup"
             in (self.root / "Makefile").read_text()
         )
 

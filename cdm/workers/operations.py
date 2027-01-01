@@ -2,10 +2,19 @@
 
 from datetime import UTC, datetime
 from functools import cached_property, partial
+from pathlib import Path
 
 import requests
 from redis import Redis
 
+from cdm.backup.destination import BackupDestination, RcloneDestination
+from cdm.backup.exporters import IndexExporter, LedgerExporter, TreeArchiver
+from cdm.backup.models import BackupError
+from cdm.backup.payload import SecretGuard
+from cdm.backup.restore import IndexRestorer
+from cdm.backup.retention import RetentionPolicy
+from cdm.backup.service import BackupService, RevisionReader
+from cdm.config.app_config import ENV_FILES, REPO_ROOT
 from cdm.config.sources import SourceCatalog
 from cdm.container import Container
 from cdm.graph.store import GraphStore
@@ -22,6 +31,7 @@ from cdm.jobs.store import JobKind
 from cdm.store.opensearch import read_alias
 from cdm.topics.cleanup import AnalyticsCleanup, CleanupRequest
 from cdm.utils.rate_limiter import SharedTokenBucket, TokenBucket
+from cdm.workers.backup_runner import BackupJobs, BackupRunner
 from cdm.workers.celery_app import celery_app
 from cdm.workers.failures import FailureClassifier
 from cdm.workers.govinfo_runner import (
@@ -162,6 +172,39 @@ class OperationsContainer(Container):
     @cached_property
     def vote_refresh_runner(self) -> VoteRefreshRunner:
         return VoteRefreshRunner(self.job_store, self.vote_ingestor)
+
+    @cached_property
+    def backup_destination(self) -> BackupDestination:
+        if not self.config.backup.backup_remote:
+            raise BackupError("BACKUP_REMOTE is not set; see the operations runbook")
+        return RcloneDestination(self.config.backup)
+
+    @cached_property
+    def index_restorer(self) -> IndexRestorer:
+        return IndexRestorer(self.elastic_client)
+
+    @cached_property
+    def backup_service(self) -> BackupService:
+        config = self.config.backup
+        return BackupService(
+            config, self.backup_destination,
+            (
+                IndexExporter(self.elastic_client, config),
+                TreeArchiver(config, self.job_store),
+                LedgerExporter(Path(self.config.ledger.job_db_path)),
+            ),
+            self.index_restorer, RetentionPolicy(config),
+            SecretGuard.from_env_files(ENV_FILES), RevisionReader(REPO_ROOT),
+            lambda: str(self.elastic_client.info()["version"]["number"]),
+        )
+
+    @cached_property
+    def backup_jobs(self) -> BackupJobs:
+        return BackupJobs(self.job_submitter)
+
+    @cached_property
+    def backup_runner(self) -> BackupRunner:
+        return BackupRunner(self.job_store, lambda: self.backup_service)
 
     @cached_property
     def source_refresh_scheduler(self) -> SourceRefreshScheduler:

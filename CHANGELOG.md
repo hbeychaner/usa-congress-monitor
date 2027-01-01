@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- Back up the search indexes, raw source files, topic models, official PDFs and job
+  history every Monday. Each backup goes to a new folder, every stored file is compared
+  by SHA-256, and a sample of each index is restored and compared. The last 4 weekly and
+  6 monthly backups are kept; backups made by hand are never deleted. The Admin page shows
+  the last verified backup and warns when one is late or failed. Turn it on with
+  `BACKUP_REMOTE` and `DISABLED_SCHEDULES` (#79).
+- `BACKEND_PORT` changes the port of the local API, for computers where another program
+  uses 8000.
+- `scripts/backups.py` lists, creates, verifies, downloads and restores backups (#79).
+
 ### Changed
 
 - Fetch details of the weekly Congress.gov lists only for new and changed records, plus a

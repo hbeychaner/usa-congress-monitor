@@ -7,6 +7,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
+from cdm.backup.models import BackupOrigin
 from cdm.utils.json_types import JsonObject
 
 
@@ -107,6 +108,11 @@ class VoteRefreshPayload(JobPayload):
     congress: int
     refresh_date: date
     may_be_unpublished: bool = False
+
+
+class BackupPayload(JobPayload):
+    requested_for: date
+    origin: BackupOrigin = BackupOrigin.SCHEDULED
 
 
 class GovInfoBatchPayload(JobPayload):

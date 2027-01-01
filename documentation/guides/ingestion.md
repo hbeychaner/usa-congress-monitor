@@ -313,6 +313,7 @@ These schedules keep the system itself in order:
 | Schedule | When |
 |---|---|
 | `retention-maintenance` | Every day at 07:30 UTC |
+| `weekly-backup` | Every Monday at 14:00 UTC |
 | `coverage-gap-ingest` | Every 6 hours |
 | `recover-failed-ingest-jobs` | Every 5 minutes |
 | `release-finished-streams` | Every hour |
@@ -320,7 +321,8 @@ These schedules keep the system itself in order:
 
 - **Turning schedules off.** `DISABLED_SCHEDULES` lists names from `schedules.py`,
   separated by commas; an unknown name stops startup. The default is
-  `retention-maintenance`, which deletes old job records.
+  `retention-maintenance`, which deletes old job records, and `weekly-backup`, which
+  needs a [destination](../OPERATIONS_RUNBOOK.md#weekly-backups) first.
 - **Daily API jobs.** Each dated source has its own job, so one failing endpoint does
   not hold back the others. Bills and summaries are never requested from the API.
 - **Gaps.** Every six hours, dated sources are checked for uncovered periods since

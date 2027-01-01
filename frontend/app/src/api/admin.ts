@@ -12,6 +12,7 @@ export type StagingStatus = Contracts.StagingStatus;
 export type AdminIngestSnapshot = Contracts.AdminIngestSnapshot;
 export type IndexStatus = Contracts.IndexStatus;
 export type SystemStatusResponse = Contracts.SystemStatusResponse;
+export type BackupStatusResponse = Contracts.BackupStatusResponse;
 export type SourceFreshness = Contracts.SourceFreshness;
 export type SourceFreshnessResponse = Contracts.SourceFreshnessResponse;
 
@@ -53,4 +54,8 @@ export function fetchSystemStatus(): Promise<SystemStatusResponse> {
 
 export function fetchSourceFreshness(): Promise<SourceFreshnessResponse> {
     return apiGet<SourceFreshnessResponse>('/api/v1/admin/source-freshness');
+}
+
+export function fetchBackupStatus(): Promise<BackupStatusResponse> {
+    return apiGet<BackupStatusResponse>('/api/v1/admin/backup-status');
 }

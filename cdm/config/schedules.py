@@ -15,6 +15,7 @@ class ScheduleName(StrEnum):
     VOTE_REFRESH = "vote-refresh"
     GOVINFO_REFRESH = "govinfo-refresh"
     ANALYTICS_REBUILD = "analytics-rebuild"
+    WEEKLY_BACKUP = "weekly-backup"
     JOB_RECOVERY = "recover-failed-ingest-jobs"
     STREAM_RELEASE = "release-finished-streams"
     LOG_TRIM = "trim-logs"
@@ -28,6 +29,7 @@ class ScheduledTask(StrEnum):
     VOTE_REFRESH = "cdm.workers.tasks.schedule_vote_refresh"
     GOVINFO_REFRESH = "cdm.workers.tasks.schedule_govinfo_refresh"
     ANALYTICS_REBUILD = "cdm.workers.tasks.schedule_analytics_rebuild"
+    WEEKLY_BACKUP = "cdm.workers.tasks.schedule_backup"
     JOB_RECOVERY = "cdm.workers.tasks.recover_failed_ingest_jobs"
     STREAM_RELEASE = "cdm.workers.tasks.release_finished_streams"
     LOG_TRIM = "cdm.workers.tasks.trim_logs"
@@ -36,6 +38,7 @@ class ScheduledTask(StrEnum):
 
 class Weekday(StrEnum):
     SUNDAY = "sunday"
+    MONDAY = "monday"
 
 
 class CronTime(BaseModel):
@@ -95,6 +98,12 @@ SCHEDULES: tuple[Schedule, ...] = (
         name=ScheduleName.ANALYTICS_REBUILD, task=ScheduledTask.ANALYTICS_REBUILD,
         at=CronTime(hour="12", minute="0", day_of_week=Weekday.SUNDAY),
         timing="Every Sunday at 12:00 UTC", expires=timedelta(days=3),
+    ),
+    Schedule(
+        # Sunday's topics and relationships are finished by then.
+        name=ScheduleName.WEEKLY_BACKUP, task=ScheduledTask.WEEKLY_BACKUP,
+        at=CronTime(hour="14", minute="0", day_of_week=Weekday.MONDAY),
+        timing="Every Monday at 14:00 UTC", expires=timedelta(days=5),
     ),
     Schedule(
         name=ScheduleName.COVERAGE_GAPS, task=ScheduledTask.COVERAGE_GAPS,

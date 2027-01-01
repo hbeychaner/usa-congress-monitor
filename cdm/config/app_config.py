@@ -96,6 +96,8 @@ class QueueConfig(_Section):
     # Light periodic upkeep gets its own queue so busy ingest workers cannot starve it.
     celery_maintenance_queue: str = "congress-maintenance"
     celery_analytics_queue: str = "congress-analytics"
+    # Packing and uploading takes long, so it must not hold up the daily refresh.
+    celery_backup_queue: str = "congress-backup"
     celery_analytics_soft_time_limit: int = Field(default=5 * 24 * 3600, gt=0)
     celery_analytics_time_limit: int = Field(default=5 * 24 * 3600 + 3600, gt=0)
     # Wait before retrying an analytics job while another one holds the only slot.
@@ -120,9 +122,11 @@ class QueueConfig(_Section):
 
 
 class SchedulerConfig(_Section):
-    # Comma-separated ScheduleName values; retention deletes records, so it is opt-in.
+    # Comma-separated ScheduleName values. Retention deletes records and backups need
+    # a destination, so both are opt-in.
     disabled_schedules_csv: str = Field(
-        default=ScheduleName.RETENTION.value, validation_alias="DISABLED_SCHEDULES"
+        default=f"{ScheduleName.RETENTION.value},{ScheduleName.WEEKLY_BACKUP.value}",
+        validation_alias="DISABLED_SCHEDULES",
     )
 
     @field_validator("disabled_schedules_csv")
@@ -298,6 +302,31 @@ class ApiConfig(_Section):
         return [o.strip() for o in self.cors_origins_csv.split(",") if o.strip()]
 
 
+class BackupConfig(_Section):
+    # An rclone destination such as "remote:Folder"; empty means no backups.
+    backup_remote: str = ""
+    backup_staging_dir: Path = Path("data/backup-staging")
+    backup_data_root: Path = Path("data")
+    backup_model_root: Path = Path("models/topics")
+    backup_source_roots: tuple[str, ...] = (
+        "full_history", "daily", "record_library", "voteview",
+    )
+    backup_index_pattern: str = "congress-*"
+    backup_min_free_bytes: int = Field(default=20 * 1024**3, gt=0)
+    backup_page_docs: int = Field(default=200, gt=0)
+    backup_page_bytes: int = Field(default=32 * 1024**2, gt=0)
+    backup_compression: int = Field(default=5, ge=1, le=9)
+    # Records of each index restored into a temporary index after every upload.
+    backup_sample_docs: int = Field(default=200, gt=0)
+    backup_keep_weekly: int = Field(default=4, ge=1)
+    backup_keep_monthly: int = Field(default=6, ge=0)
+    backup_overdue_days: int = Field(default=9, gt=0)
+    backup_soft_time_limit: int = Field(default=6 * 3600, gt=0)
+    backup_time_limit: int = Field(default=6 * 3600 + 600, gt=0)
+    rclone_binary: str = "rclone"
+    rclone_transfers: int = Field(default=4, gt=0)
+
+
 class AppConfig(BaseModel):
     """Every configuration section; build one per process and inject its parts."""
 
@@ -317,6 +346,7 @@ class AppConfig(BaseModel):
     metasubject: MetasubjectConfig = Field(default_factory=MetasubjectConfig)
     perspective: PerspectiveConfig = Field(default_factory=PerspectiveConfig)
     api: ApiConfig = Field(default_factory=ApiConfig)
+    backup: BackupConfig = Field(default_factory=BackupConfig)
     query_reads: QueryReadConfig = Field(default_factory=QueryReadConfig)
     graph_repair: GraphRepairConfig = Field(default_factory=GraphRepairConfig)
     analytics_retention: AnalyticsRetentionConfig = Field(

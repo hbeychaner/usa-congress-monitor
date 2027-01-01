@@ -122,6 +122,7 @@ jobs:
           tests/unit/test_billstatus_details.py
           tests/unit/test_bill_repair_command.py
           tests/unit/test_congress_calendar.py
+          tests/unit/test_backup.py
           tests/unit/test_source_freshness.py
           tests/unit/test_source_refresh.py
           tests/unit/test_vote_refresh.py
@@ -162,6 +163,7 @@ jobs:
           PERSPECTIVE_PUBLICATION_TEST_URL: http://127.0.0.1:9200
           PERSPECTIVE_PUBLICATION_TEST_MAX_BYTES: "8388608"
           QUERY_READS_TEST_URL: http://127.0.0.1:9200
+          BACKUP_TEST_URL: http://127.0.0.1:9200
         run: >-
           uv run pytest -q
           tests/integration/test_pipeline_failures.py
@@ -171,6 +173,7 @@ jobs:
           tests/integration/test_graph_repair_integration.py
           tests/integration/test_perspective_publication_integration.py
           tests/integration/test_query_reads_integration.py
+          tests/integration/test_backup_integration.py
           -W error::UserWarning
       - run: npm test
         working-directory: frontend/app

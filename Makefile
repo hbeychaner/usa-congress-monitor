@@ -6,8 +6,8 @@
 COMPOSE := docker compose
 API_URL ?= http://localhost:8000
 .PHONY: stack-capacity ensure-ollama
-# Every scheduled refresh always runs: operations and analytics workers plus scheduler.
-override STACK_PROFILES := operations,analytics,scheduler
+# Every schedule always has its worker: operations, analytics and backup, plus the scheduler.
+override STACK_PROFILES := operations,analytics,scheduler,backup
 export COMPOSE_PROFILES = $(STACK_PROFILES)
 
 # Compose owns all managed application processes.
@@ -64,7 +64,7 @@ stack-up:
 	@grep -Eq '^ELASTIC_API_KEY[[:space:]]*=[[:space:]]*[^[:space:]]' .env || $(MAKE) es-api-key
 	@$(COMPOSE) -f docker-compose.fullstack.yml up -d --build --wait --wait-timeout 180 --renew-anon-volumes --remove-orphans
 	@$(COMPOSE) -f docker-compose.fullstack.yml exec -T backend python scripts/ensure_ollama.py --check-only
-	@echo "Full stack started: frontend=http://localhost:5173 backend=http://localhost:8000"
+	@echo "Full stack started: frontend=http://localhost:5173 backend=http://$$($(COMPOSE) -f docker-compose.fullstack.yml port backend 8000)"
 
 ensure-ollama:
 	@uv run --frozen python scripts/ensure_ollama.py

@@ -595,6 +595,22 @@ class SourceFreshness(ResponseModel):
     )
 
 
+class BackupStatusResponse(ResponseModel):
+    generated_at: str
+    timing: str = Field(description="When backups run, in words.")
+    state: FreshnessState
+    last_verified_at: str | None = Field(
+        default=None, description="When the newest backup passed every check."
+    )
+    age_hours: float | None = None
+    folder: str | None = None
+    files: int | None = None
+    bytes: int | None = None
+    running: bool = False
+    last_run_failed: bool = False
+    last_error: str | None = None
+
+
 class SourceFreshnessResponse(ResponseModel):
     generated_at: str
     sources: list[SourceFreshness]
