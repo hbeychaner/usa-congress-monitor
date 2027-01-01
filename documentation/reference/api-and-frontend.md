@@ -342,7 +342,10 @@ Source: [admin routes](../../cdm/backend/api/routes/admin.py) and
 | `/admin/perspectives` | GET / POST | Read status / launch all-topic current-Congress perspective rebuild. |
 | `/admin/ingest-progress` | GET | Ledger-backed active-job progress, heartbeat activity, rates, ETA, and backfill totals. |
 | `/admin/ingest-snapshot` | GET | GovInfo/job/staging readiness snapshot, currently specific to Congress 118. |
-| `/admin/system-status` | GET | Search connectivity, selected alias document counts, job counts, generation timestamp. |
+| `/admin/system-status` | GET | Search connectivity, document count of every described index, job counts, generation timestamp. |
+| `/admin/source-freshness` | GET | Last complete refresh of every source. |
+| `/admin/backup-status` | GET | Last verified backup. |
+| `/admin/data-coverage` | GET | How complete the records of every index are; kept for ten minutes. Can take up to a minute. |
 
 POST starts are not completed-build acknowledgments: inspect returned state,
 `started`, later status, and logs. File-based PID checks prevent a second launch
