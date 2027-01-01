@@ -6,6 +6,7 @@ from functools import cached_property, partial
 from pathlib import Path
 
 import requests
+from elasticsearch import Elasticsearch
 from redis import Redis
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
@@ -40,6 +41,7 @@ from cdm.ingest.unchecked_bills import UncheckedBillReader
 from cdm.ingest.voteview import VoteIngestor, VoteviewClient
 from cdm.jobs.payloads import IndexPayload
 from cdm.jobs.store import JobKind
+from cdm.store.client import ElasticClientFactory
 from cdm.store.opensearch import read_alias
 from cdm.topics.cleanup import AnalyticsCleanup, CleanupRequest
 from cdm.utils.rate_limiter import SharedTokenBucket, TokenBucket
@@ -76,6 +78,13 @@ from cdm.workers.vote_runner import VoteRefreshRunner
 
 class OperationsContainer(Container):
     """Builds operational services without importing analytics implementations."""
+
+    @cached_property
+    def elastic_client(self) -> Elasticsearch:
+        config = self.config.elastic
+        return ElasticClientFactory(config).create(
+            request_timeout=config.es_worker_timeout_seconds
+        )
 
     @cached_property
     def analytics_cleanup(self) -> AnalyticsCleanup:

@@ -33,7 +33,11 @@ class ElasticClientFactory:
         self.config = config
 
     def create(
-        self, *, url: str | None = None, api_key: str | None = None
+        self,
+        *,
+        url: str | None = None,
+        api_key: str | None = None,
+        request_timeout: float | None = None,
     ) -> Elasticsearch:
         url = url or self.config.es_local_url
         api_key = api_key or self.config.es_local_api_key
@@ -42,7 +46,10 @@ class ElasticClientFactory:
         if not api_key:
             raise SearchConfigurationError("Elasticsearch API key is not configured")
         try:
-            return Elasticsearch(url, api_key=api_key)
+            client = Elasticsearch(url, api_key=api_key)
+            if request_timeout is None:
+                return client
+            return client.options(request_timeout=request_timeout)
         except ValueError as exc:
             raise SearchConfigurationError(
                 "Search client configuration is invalid"

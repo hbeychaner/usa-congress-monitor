@@ -47,6 +47,8 @@
 
 - Store the published text of bills that were first fetched before they had one. The
   blank text stored then was never replaced (#80).
+- Allow background jobs 120 seconds for a search request (`ES_WORKER_TIMEOUT_SECONDS`).
+  Writing very long bill texts stopped after 10 seconds when the computer was busy (#80).
 - Replace bill texts from the API when a later version is published. Their version is now
   read from the printed heading, and `scripts/load_bill_text.py` also loads later
   versions of texts already stored (#80).
