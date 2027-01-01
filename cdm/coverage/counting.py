@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import ClassVar, Protocol
 
-from cdm.config.coverage import CountMethod, CoverageEntry, CoverageField
 from cdm.contracts.hydration import HydrationStatus
+from cdm.coverage.catalog import CountMethod, CoverageEntry, CoverageField
 from cdm.store.bill_scope import BillReadScope
 from cdm.utils.json_types import JsonObject
 

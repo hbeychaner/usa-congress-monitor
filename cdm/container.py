@@ -35,8 +35,8 @@ from cdm.backend.services.vote_service import VoteService
 from cdm.backup.status import BackupStatusService
 from cdm.config import AppConfig
 from cdm.config.bill_lists import BillListPolicy
-from cdm.config.coverage import CoverageCatalog
 from cdm.config.sources import SourceCatalog
+from cdm.coverage.catalog import CoverageCatalog
 from cdm.coverage.service import CoverageService
 from cdm.graph.store import GraphStore
 from cdm.jobs.analytics import AnalyticsJobs

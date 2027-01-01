@@ -9,8 +9,9 @@ import pytest
 from elasticsearch import Elasticsearch
 from elasticsearch.helpers import bulk
 
-from cdm.config.coverage import CoverageCatalog, CoverageSettings
+from cdm.config.coverage import CoverageSettings
 from cdm.contracts.api import FieldCoverage, IndexCoverage
+from cdm.coverage.catalog import CoverageCatalog
 from cdm.coverage.service import IndexCoverageCounter
 from cdm.store.index_manager import load_definitions
 from cdm.utils.json_types import JsonObject

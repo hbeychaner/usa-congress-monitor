@@ -747,7 +747,7 @@ uv run python scripts/report_coverage.py --json
 The first four add up to the number of records. The report only reads, and is kept for
 ten minutes. It does not compare the number of records with the source.
 
-[`coverage.py`](../../cdm/config/coverage.py) lists the fields. A test fails if an API
+[`catalog.py`](../../cdm/coverage/catalog.py) lists the fields. A test fails if an API
 resource has no entry there.
 
 ## GovInfo acquisition

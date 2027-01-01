@@ -11,6 +11,34 @@ Generated from declarations; see the catalogue scope in the index.
 No declarations in this module.
 
 
+## cdm/coverage/catalog.py
+
+[Source](../../../cdm/coverage/catalog.py)
+
+- class: [`FieldNeed(StrEnum)`](../../../cdm/coverage/catalog.py#L12)
+- class: [`CountMethod(StrEnum)`](../../../cdm/coverage/catalog.py#L17)
+- class: [`CoverageField(BaseModel)`](../../../cdm/coverage/catalog.py#L24)
+- field: [`CoverageField.title: str`](../../../cdm/coverage/catalog.py#L29)
+- field: [`CoverageField.paths: tuple[str, ...]`](../../../cdm/coverage/catalog.py#L30)
+- field: [`CoverageField.need: FieldNeed`](../../../cdm/coverage/catalog.py#L31)
+- field: [`CoverageField.nested: bool`](../../../cdm/coverage/catalog.py#L32)
+- field: [`CoverageField.expected_with: str \| None`](../../../cdm/coverage/catalog.py#L34)
+- class: [`CoverageEntry(BaseModel)`](../../../cdm/coverage/catalog.py#L37)
+- field: [`CoverageEntry.title: str`](../../../cdm/coverage/catalog.py#L40)
+- field: [`CoverageEntry.resources: tuple[str, ...]`](../../../cdm/coverage/catalog.py#L42)
+- field: [`CoverageEntry.fields: tuple[CoverageField, ...]`](../../../cdm/coverage/catalog.py#L43)
+- field: [`CoverageEntry.method: CountMethod`](../../../cdm/coverage/catalog.py#L44)
+- field: [`CoverageEntry.congress: str \| None`](../../../cdm/coverage/catalog.py#L45)
+- field: [`CoverageEntry.updated: str \| None`](../../../cdm/coverage/catalog.py#L46)
+- field: [`CoverageEntry.checked_by: tuple[str, ...]`](../../../cdm/coverage/catalog.py#L48)
+- function: [`CoverageEntry.index(self) -> str`](../../../cdm/coverage/catalog.py#L51)
+- function: [`_required(title: str, *paths: str, nested: bool=False) -> CoverageField`](../../../cdm/coverage/catalog.py#L55)
+- function: [`_optional(title: str, *paths: str, nested: bool=False) -> CoverageField`](../../../cdm/coverage/catalog.py#L61)
+- field: [`COVERAGE_ENTRIES: tuple[CoverageEntry, ...]`](../../../cdm/coverage/catalog.py#L65)
+- class: [`CoverageCatalog()`](../../../cdm/coverage/catalog.py#L257)
+- function: [`CoverageCatalog.__init__(self, entries: tuple[CoverageEntry, ...]=COVERAGE_ENTRIES) -> None`](../../../cdm/coverage/catalog.py#L258)
+- function: [`CoverageCatalog.named(self, resource: str) -> CoverageEntry \| None`](../../../cdm/coverage/catalog.py#L261)
+
 ## cdm/coverage/counting.py
 
 [Source](../../../cdm/coverage/counting.py)

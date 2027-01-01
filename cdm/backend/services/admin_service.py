@@ -20,7 +20,6 @@ from sqlalchemy import (
 from sqlalchemy.engine import Connection, Engine
 
 from cdm.config import AppConfig
-from cdm.config.coverage import CoverageCatalog
 from cdm.contracts.api import (
     AdminIngestSnapshot,
     BackfillProgress,
@@ -32,6 +31,7 @@ from cdm.contracts.api import (
     StagingStatus,
     SystemStatusResponse,
 )
+from cdm.coverage.catalog import CoverageCatalog
 from cdm.store.opensearch import read_alias
 
 _JOBS_TABLE = Table(

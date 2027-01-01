@@ -10,19 +10,19 @@ from typing import Any, ClassVar
 from elastic_transport import TransportError
 from elasticsearch import ApiError, Elasticsearch
 
-from cdm.config.coverage import (
-    CoverageCatalog,
-    CoverageEntry,
-    CoverageField,
-    CoverageSettings,
-    FieldNeed,
-)
+from cdm.config.coverage import CoverageSettings
 from cdm.contracts.api import (
     CongressCoverage,
     CoverageState,
     DataCoverageResponse,
     FieldCoverage,
     IndexCoverage,
+)
+from cdm.coverage.catalog import (
+    CoverageCatalog,
+    CoverageEntry,
+    CoverageField,
+    FieldNeed,
 )
 from cdm.coverage.counting import FieldReader, reader_for
 from cdm.store.client import SearchCompletion

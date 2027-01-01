@@ -7,16 +7,16 @@ from unittest.mock import Mock
 import pytest
 from elasticsearch import ConnectionTimeout, Elasticsearch
 
-from cdm.config.coverage import (
+from cdm.config.coverage import CoverageSettings
+from cdm.contracts.api import CoverageState
+from cdm.coverage.catalog import (
     COVERAGE_ENTRIES,
     CountMethod,
     CoverageCatalog,
     CoverageEntry,
     CoverageField,
-    CoverageSettings,
     FieldNeed,
 )
-from cdm.contracts.api import CoverageState
 from cdm.coverage.service import CoverageService, IndexCoverageCounter
 from cdm.ingest.runner import Resource
 from cdm.store.index_manager import load_definitions
