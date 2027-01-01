@@ -24,6 +24,9 @@
   files. Amendments can now be found by cosponsor, and the daily refresh keeps both up to
   date. Until now only a count and a link were stored. `scripts/load_amendment_details.py`
   reads the files already downloaded (#104).
+- Fetch the actions and cosponsors of amendments from 1981 to 2002 from the Congress.gov
+  API, after the bills in the `older-details` schedule. GovInfo has no bill files for
+  those years. About a hundred later amendments that no bill file holds are included (#104).
 - Filter bills by sponsor, the sponsor's party, committee, policy area, topic, topic group,
   date of introduction and whether they became law, and sort them by best match, introduction,
   latest action or update. The Bills page and the cross-type search share these filters and

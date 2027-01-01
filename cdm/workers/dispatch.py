@@ -22,7 +22,7 @@ class TaskName(StrEnum):
     RUN_GOVINFO_BATCH = "cdm.workers.tasks.run_govinfo_bulk_batch"
     RUN_RECONCILIATION = "cdm.workers.tasks.run_reconciliation_job"
     RUN_VOTE_REFRESH = "cdm.workers.tasks.run_vote_refresh_job"
-    RUN_BILL_DETAILS = "cdm.workers.tasks.run_bill_details_job"
+    RUN_MISSING_DETAILS = "cdm.workers.tasks.run_missing_details_job"
     RUN_BACKUP = "cdm.workers.tasks.run_backup_job"
 
 
@@ -51,8 +51,8 @@ class JobDispatcher:
                 TaskName.RUN_INGEST,
                 queues.celery_ingest_dispatch_queue or queues.celery_ingest_queue,
             ),
-            JobKind.BILL_DETAILS: (
-                TaskName.RUN_BILL_DETAILS,
+            JobKind.MISSING_DETAILS: (
+                TaskName.RUN_MISSING_DETAILS,
                 queues.celery_ingest_dispatch_queue or queues.celery_ingest_queue,
             ),
             JobKind.INDEX: (TaskName.RUN_INDEX, queues.celery_index_queue),

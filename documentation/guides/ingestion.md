@@ -70,7 +70,10 @@ These schedules keep the system itself in order:
   First of all come bills that lack only their committees or subjects, mostly from the
   93rd to 107th Congress: 1,000 per job, with two requests per bill. `checked_details`
   records what was received, also when the source has none, so each bill is asked for once.
-  The responses are kept in the record library under `bill_details`.
+  Amendments that no bill file holds follow, 1,600 per job, for their actions and
+  cosponsors: those of the 97th to 107th Congress and about a hundred later ones. Cosponsors are requested only where the amendment's own record lists some.
+  The responses are kept in the record library under `bill_details` and
+  `amendment_details`.
 - **Amendments.** The API's amendment records hold only a count and a link for cosponsors
   and actions. The official file of each bill holds both for every amendment to it, so the
   daily bill refresh stores them. `scripts/load_amendment_details.py --congress N --write`
