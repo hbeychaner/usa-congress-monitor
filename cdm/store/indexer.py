@@ -15,6 +15,7 @@ from cdm.data_collection.id_utils import UrlIdParser
 from cdm.store.bill_merge import AppliedSnapshot, BillField, CosponsorLinks
 from cdm.store.index_manager import lemma_field_paths
 from cdm.store.opensearch import resource_target
+from cdm.store.text_versions import PrintedVersion
 from cdm.utils.lemmatize import lemmatize_texts
 
 # Hydrated bill items get a ":{introduced_date}" suffix in the ingest runner
@@ -100,6 +101,10 @@ def to_document(
             doc["id"] = match.group(1)
         doc["sponsor_bioguide_ids"] = CosponsorLinks.active(doc.get("sponsors"))
         doc["cosponsor_bioguide_ids"] = CosponsorLinks.active(doc.get("cosponsors"))
+        # Without its version, a text from the API would never be replaced by a later one.
+        printed = PrintedVersion.read(str(doc.get("full_text") or ""))
+        if printed is not None and not doc.get("full_text_version_code"):
+            doc.update(printed.model_dump(mode="json"))
         if snapshot is not None:
             doc[BillField.APPLIED_SNAPSHOT] = AppliedSnapshot.model_validate(
                 snapshot

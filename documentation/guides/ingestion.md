@@ -796,6 +796,9 @@ docker compose -f docker-compose.fullstack.yml exec -w /workspace worker-analyti
   python scripts/load_bill_text.py --congress 109
 ```
 
+- It also replaces a stored text when GovInfo lists a later version. Texts from the API
+  carry no version, so the script first records the one named in their heading, such as
+  "(IH)". A text whose heading names no version is never replaced.
 - It loads the latest version of each bill, in the order set by
   [`TextVersionOrder`](../../cdm/store/text_versions.py).
 - A page is rejected if its heading names another bill or Congress.

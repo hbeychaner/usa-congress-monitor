@@ -40,6 +40,11 @@
 
 ### Fixed
 
+- Store the published text of bills that were first fetched before they had one. The
+  blank text stored then was never replaced (#80).
+- Replace bill texts from the API when a later version is published. Their version is now
+  read from the printed heading, and `scripts/load_bill_text.py` also loads later
+  versions of texts already stored (#80).
 - Rank bill searches properly. Search now also covers summaries and short titles, finds
   citations such as "H.R. 3590", and puts title matches before matches in the text. The
   expected bill is in the first 10 results for 50 of 53 fixed searches, up from 20. The
