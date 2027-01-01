@@ -14,6 +14,7 @@ from cdm.workers.dispatch import JobSubmitter
 from cdm.workers.planners import (
     CoverageGapPlanner,
     DailyIngestPlanner,
+    DetailBackfillPlanner,
     StaticRefreshPlanner,
     VoteRefreshPlanner,
 )
@@ -53,6 +54,7 @@ class SourceRefreshScheduler:
         gaps: CoverageGapPlanner,
         weekly: StaticRefreshPlanner,
         votes: VoteRefreshPlanner,
+        older_details: DetailBackfillPlanner,
     ) -> None:
         self._store = store
         self._submitter = submitter
@@ -61,6 +63,7 @@ class SourceRefreshScheduler:
         self._gaps = gaps
         self._weekly = weekly
         self._votes = votes
+        self._older_details = older_details
 
     def submit_daily(self, today: date) -> list[str]:
         return [self._submit(payload)["id"] for payload in self._daily.payloads(today)]
@@ -95,6 +98,18 @@ class SourceRefreshScheduler:
             return []
         chosen = min(waiting, key=lambda group: group.last_started)
         return [self._submit(payload)["id"] for payload in chosen.payloads]
+
+    def submit_older_details(self, today: date) -> list[str]:
+        """Queue the next Congress only when idle, so regular refreshes never wait long."""
+        if any(
+            self._store.has_active(kind)
+            for kind in (JobKind.INGEST, JobKind.INDEX, JobKind.VOTE_REFRESH)
+        ):
+            return []
+        for payload in self._older_details.payloads(today):
+            if not self._submitter.exists(JobKind.INGEST, payload.to_json()):
+                return [self._submit(payload)["id"]]
+        return []
 
     def _progress(
         self, group: WeeklyGroup, today: date, history: RefreshHistory

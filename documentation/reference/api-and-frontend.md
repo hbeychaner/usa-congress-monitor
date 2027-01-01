@@ -101,8 +101,8 @@ matched in these tiers, and a better tier always ranks first:
 Within a tier, relevance decides. Among title matches, enacted laws get a bonus,
 because many bills mention a well-known law by name. Newer bills win ties.
 
-Misspellings are considered only when fewer than five bills match. If nothing matches
-at all, bills with most of the words are returned. Actions are not searched. The tiers
+When fewer than five bills match, near matches follow them: titles with misspelled
+words, then bills with most of the words. Actions are not searched. The tiers
 and limits are in [BillSearchConfig](../../cdm/config/bill_search.py).
 
 [bill_searches.json](../../tests/fixtures/bill_searches.json) holds fixed searches with
@@ -342,7 +342,10 @@ Source: [admin routes](../../cdm/backend/api/routes/admin.py) and
 | `/admin/perspectives` | GET / POST | Read status / launch all-topic current-Congress perspective rebuild. |
 | `/admin/ingest-progress` | GET | Ledger-backed active-job progress, heartbeat activity, rates, ETA, and backfill totals. |
 | `/admin/ingest-snapshot` | GET | GovInfo/job/staging readiness snapshot, currently specific to Congress 118. |
-| `/admin/system-status` | GET | Search connectivity, selected alias document counts, job counts, generation timestamp. |
+| `/admin/system-status` | GET | Search connectivity, document count of every described index, job counts, generation timestamp. |
+| `/admin/source-freshness` | GET | Last complete refresh of every source. |
+| `/admin/backup-status` | GET | Last verified backup. |
+| `/admin/data-coverage` | GET | How complete the records of every index are; kept for ten minutes. Can take up to a minute. |
 
 POST starts are not completed-build acknowledgments: inspect returned state,
 `started`, later status, and logs. File-based PID checks prevent a second launch

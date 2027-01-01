@@ -17,6 +17,7 @@ class IngestMode(StrEnum):
     STATIC_REFRESH = "static_refresh"
     STATIC_REFRESH_CONGRESS = "static_refresh_congress"
     BILL_REPAIR = "bill_repair"
+    DETAIL_BACKFILL = "detail_backfill"
 
 
 class JobPayload(BaseModel):
@@ -50,6 +51,8 @@ class IngestPayload(JobPayload):
     refresh_stale: bool = False
     # Fetch details only for records that changed or are due for their regular check.
     changed_only: bool = False
+    # Of those, fetch only records whose details were never fetched.
+    missing_only: bool = False
     # Hydrate only these canonical bill ids, whatever their indexed state.
     bill_ids: list[str] | None = None
     # Save a bill's details even when congress.gov does not serve its text.

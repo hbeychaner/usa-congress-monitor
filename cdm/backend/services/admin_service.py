@@ -31,6 +31,8 @@ from cdm.contracts.api import (
     StagingStatus,
     SystemStatusResponse,
 )
+from cdm.coverage.catalog import CoverageCatalog
+from cdm.store.opensearch import read_alias
 
 _JOBS_TABLE = Table(
     "jobs",
@@ -304,26 +306,20 @@ def _govinfo_coverage(conn: Connection) -> GovInfoCoverage:
     )
 
 
-_STATUS_INDICES = (
-    "congress-legislation",
-    "congress-member",
-    "congress-vote",
-    "congress-amendment",
-    "congress-committee",
-    "congress-nomination",
-    "congress-treaty",
-)
-
-
 class AdminService:
     """Operational status snapshots read from the job ledger and the search index."""
 
     def __init__(
-        self, client: Elasticsearch, config: AppConfig, engine: Engine
+        self,
+        client: Elasticsearch,
+        config: AppConfig,
+        engine: Engine,
+        catalog: CoverageCatalog,
     ) -> None:
         self._client = client
         self._config = config
         self._engine = engine
+        self._catalog = catalog
 
     def get_ingest_progress(self) -> IngestProgressResponse:
         with self._engine.connect() as conn:
@@ -464,12 +460,12 @@ class AdminService:
         try:
             connected = bool(self._client.ping())
             if connected:
-                for name in _STATUS_INDICES:
-                    alias = f"{name}-read"
+                for entry in self._catalog.entries:
+                    alias = read_alias(entry.resources[0])
                     if not self._client.indices.exists(index=alias):
                         continue
                     count = int(self._client.count(index=alias).get("count", 0))
-                    indices.append(IndexStatus(name=name, documents=count))
+                    indices.append(IndexStatus(name=entry.index, documents=count))
         except (TransportError, ValueError):
             connected = False
         return SystemStatusResponse(

@@ -274,7 +274,8 @@ class IngestJobRunner:
             return SelectedBillFilter(payload.bill_ids)
         if payload.changed_only:
             return self._changed_records.select(
-                payload.resources or (), payload.congress
+                payload.resources or (), payload.congress,
+                missing_only=payload.missing_only,
             )
         if not payload.refresh_stale or payload.congress is None:
             return None

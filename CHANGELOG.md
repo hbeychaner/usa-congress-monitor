@@ -10,6 +10,11 @@
   6 monthly backups are kept; backups made by hand are never deleted. The Admin page shows
   the last verified backup and warns when one is late or failed. Turn it on with
   `BACKUP_REMOTE` and `DISABLED_SCHEDULES` (#79).
+- Fetch the abstract, sender and committee of older House and Senate communications, one
+  Congress at a time while the worker is idle (`older-details` schedule) (#81).
+- Report how complete the stored records are, for every index and Congress. The Admin page
+  and `scripts/report_coverage.py` separate fields that are present, empty at the source,
+  missing, and never checked. The system status now lists every index (#23).
 - `BACKEND_PORT` changes the port of the local API, for computers where another program
   uses 8000.
 - `scripts/load_bill_text.py` loads the text of bills that GovInfo's bulk files do not

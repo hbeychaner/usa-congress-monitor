@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, computed_field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from cdm.config.bill_search import BillSearchConfig
+from cdm.config.coverage import CoverageSettings
 from cdm.config.query_reads import QueryReadConfig
 from cdm.config.request_rate import RequestRate
 from cdm.config.schedules import ScheduleCatalog, ScheduleName
@@ -363,6 +364,7 @@ class AppConfig(BaseModel):
     bill_text_pages: BillTextPageConfig = Field(default_factory=BillTextPageConfig)
     backup: BackupConfig = Field(default_factory=BackupConfig)
     query_reads: QueryReadConfig = Field(default_factory=QueryReadConfig)
+    coverage: CoverageSettings = Field(default_factory=CoverageSettings)
     bill_search: BillSearchConfig = Field(default_factory=BillSearchConfig)
     graph_repair: GraphRepairConfig = Field(default_factory=GraphRepairConfig)
     analytics_retention: AnalyticsRetentionConfig = Field(

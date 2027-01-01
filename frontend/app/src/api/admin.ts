@@ -13,6 +13,9 @@ export type AdminIngestSnapshot = Contracts.AdminIngestSnapshot;
 export type IndexStatus = Contracts.IndexStatus;
 export type SystemStatusResponse = Contracts.SystemStatusResponse;
 export type BackupStatusResponse = Contracts.BackupStatusResponse;
+export type DataCoverageResponse = Contracts.DataCoverageResponse;
+export type FieldCoverage = Contracts.FieldCoverage;
+export type IndexCoverage = Contracts.IndexCoverage;
 export type SourceFreshness = Contracts.SourceFreshness;
 export type SourceFreshnessResponse = Contracts.SourceFreshnessResponse;
 
@@ -50,6 +53,10 @@ export function fetchAdminIngestSnapshot(): Promise<AdminIngestSnapshot> {
 
 export function fetchSystemStatus(): Promise<SystemStatusResponse> {
     return apiGet<SystemStatusResponse>('/api/v1/admin/system-status');
+}
+
+export function fetchDataCoverage(): Promise<DataCoverageResponse> {
+    return apiGet<DataCoverageResponse>('/api/v1/admin/data-coverage');
 }
 
 export function fetchSourceFreshness(): Promise<SourceFreshnessResponse> {
