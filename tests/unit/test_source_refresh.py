@@ -15,6 +15,7 @@ from cdm.data_collection.endpoint_registry import get_spec
 from cdm.data_collection.specs.congress_list_specs import FIRST_LISTED_CONGRESS
 from cdm.ingest.resource_config import congress_scoped, date_windowed, static_resources
 from cdm.ingest.runner import Resource
+from cdm.ingest.unchecked_bills import UncheckedBill, UncheckedBillReader
 from cdm.jobs.freshness import RefreshHistory
 from cdm.jobs.payloads import IngestMode, IngestPayload
 from cdm.jobs.store import JobKind, JobStatus, JobStore
@@ -26,6 +27,7 @@ from cdm.workers.planners import (
     DailyIngestPlanner,
     DetailBackfillPlanner,
     StaticRefreshPlanner,
+    UncheckedBillPlanner,
     VoteRefreshPlanner,
 )
 from cdm.workers.source_refresh import SourceRefreshScheduler
@@ -38,6 +40,8 @@ class RefreshHarness:
     def __init__(self, root: Path) -> None:
         self.store = JobStore(root / "jobs.sqlite3")
         self.dispatcher = Mock(spec=JobDispatcher)
+        self.bills = Mock(spec=UncheckedBillReader)
+        self.bills.before.return_value = []
         self.scheduler = SourceRefreshScheduler(
             self.store,
             JobSubmitter(self.store, self.dispatcher),
@@ -47,6 +51,7 @@ class RefreshHarness:
             StaticRefreshPlanner(SourceCatalog()),
             VoteRefreshPlanner(),
             DetailBackfillPlanner(SourceCatalog()),
+            UncheckedBillPlanner(lambda: self.bills),
         )
 
     def payloads(self, job_ids: list[str]) -> list[IngestPayload]:
@@ -259,3 +264,39 @@ def test_older_details_do_not_make_a_source_look_current(harness: RefreshHarness
     harness.finish(harness.scheduler.submit_older_details(MONDAY))
     history = RefreshHistory(harness.store.refresh_jobs(""))
     assert all(not history.of(source) for source in SourceCatalog().sources)
+
+
+def test_bills_known_only_from_a_list_are_fetched_first_in_small_jobs(
+    harness: RefreshHarness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(UncheckedBillPlanner, "BILLS_PER_JOB", 2)
+    waiting = [
+        UncheckedBill(id=f"bill:{congress}:hr:{number}", congress=congress)
+        for congress, number in [(95, 1), (95, 2), (95, 3), (94, 1)]
+    ]
+    harness.bills.before.side_effect = lambda _: list(waiting)
+    chosen: list[list[str]] = []
+    for _ in range(4):
+        queued = harness.scheduler.submit_older_details(MONDAY)
+        (payload,) = harness.payloads(queued)
+        harness.finish(queued)
+        if payload.resources != ["bill"]:
+            break
+        assert payload.missing_only and payload.fetch_items and payload.retain_records
+        assert {f"bill:{payload.congress}"} == {
+            bill.rsplit(":", 2)[0] for bill in payload.bill_ids or []
+        }
+        chosen.append(payload.bill_ids or [])
+        # The source cannot supply the first bill, so it stays on the list.
+        waiting = [
+            bill for bill in waiting
+            if bill.id not in chosen[-1] or bill.id == "bill:95:hr:1"
+        ]
+    assert chosen == [
+        ["bill:95:hr:1", "bill:95:hr:2"], ["bill:95:hr:1", "bill:95:hr:3"],
+        ["bill:95:hr:1"], ["bill:94:hr:1"],
+    ]
+    # A bill that stays unavailable is not requested again and again.
+    (payload,) = harness.payloads(harness.scheduler.submit_older_details(MONDAY))
+    assert payload.resources == ["senate_communication"]
+    harness.bills.before.assert_called_with(119)

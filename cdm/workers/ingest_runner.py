@@ -230,7 +230,7 @@ class IngestJobRunner:
         self, payload: IngestPayload, results: list[ResourceResult]
     ) -> None:
         """Fail when too many records are missing, so the source does not look current."""
-        if payload.bill_ids:
+        if payload.bill_ids and not payload.missing_only:
             return  # _check_selected requires every named bill.
         for result in results:
             expected = result.item_count + result.failed_count
@@ -252,7 +252,7 @@ class IngestJobRunner:
     @staticmethod
     def _check_selected(payload: IngestPayload, results: list[ResourceResult]) -> None:
         """Fail visibly when a named bill was not found or could not be fetched."""
-        if not payload.bill_ids:
+        if not payload.bill_ids or payload.missing_only:
             return
         saved = sum(result.item_count for result in results)
         if saved < len(payload.bill_ids):
