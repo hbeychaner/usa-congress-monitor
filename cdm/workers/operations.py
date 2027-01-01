@@ -1,11 +1,14 @@
 """Composition root for ingestion, indexing and maintenance workers."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 from functools import cached_property, partial
 from pathlib import Path
 
 import requests
 from redis import Redis
+from requests.adapters import HTTPAdapter
+from urllib3.util import Retry
 
 from cdm.backup.destination import BackupDestination, RcloneDestination
 from cdm.backup.exporters import IndexExporter, LedgerExporter, TreeArchiver
@@ -18,6 +21,13 @@ from cdm.config.app_config import ENV_FILES, REPO_ROOT
 from cdm.config.sources import SourceCatalog
 from cdm.container import Container
 from cdm.graph.store import GraphStore
+from cdm.ingest.bill_text_pages import (
+    BillTextList,
+    BillTextLoader,
+    BillTextPageDownloader,
+    BillTextPageParser,
+    MissingBillText,
+)
 from cdm.ingest.changed_records import (
     ChangedRecordSelector,
     IndexedMarkerReader,
@@ -27,6 +37,7 @@ from cdm.ingest.govinfo import GovInfoDiscovery
 from cdm.ingest.record_library import RecordLibrary
 from cdm.ingest.stale_bills import IndexedBillStateReader
 from cdm.ingest.voteview import VoteIngestor, VoteviewClient
+from cdm.jobs.payloads import IndexPayload
 from cdm.jobs.store import JobKind
 from cdm.store.opensearch import read_alias
 from cdm.topics.cleanup import AnalyticsCleanup, CleanupRequest
@@ -172,6 +183,24 @@ class OperationsContainer(Container):
     @cached_property
     def vote_refresh_runner(self) -> VoteRefreshRunner:
         return VoteRefreshRunner(self.job_store, self.vote_ingestor)
+
+    @cached_property
+    def page_session(self) -> requests.Session:
+        """Retries short outages, so one busy moment does not lose a page."""
+        session = requests.Session()
+        retry = Retry(total=5, backoff_factor=2, status_forcelist=(429, 500, 502, 503, 504))
+        session.mount("https://", HTTPAdapter(max_retries=retry))
+        return session
+
+    def bill_text_loader(self, submit: Callable[[IndexPayload], None]) -> BillTextLoader:
+        config = self.config.bill_text_pages
+        return BillTextLoader(
+            BillTextList(self.page_session, config), MissingBillText(self.elastic_client),
+            BillTextPageDownloader(
+                self.page_session, TokenBucket(config.bill_text_per_hour), config
+            ),
+            BillTextPageParser(), config, submit,
+        )
 
     @cached_property
     def backup_destination(self) -> BackupDestination:

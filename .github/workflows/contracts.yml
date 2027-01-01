@@ -123,6 +123,7 @@ jobs:
           tests/unit/test_bill_repair_command.py
           tests/unit/test_congress_calendar.py
           tests/unit/test_backup.py
+          tests/unit/test_bill_text_pages.py
           tests/unit/test_source_freshness.py
           tests/unit/test_source_refresh.py
           tests/unit/test_vote_refresh.py

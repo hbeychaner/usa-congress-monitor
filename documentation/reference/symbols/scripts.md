@@ -90,6 +90,15 @@ Generated from declarations; see the catalogue scope in the index.
 
 - function: [`main() -> None`](../../../scripts/ingest_votes.py#L28)
 
+## scripts/load_bill_text.py
+
+[Source](../../../scripts/load_bill_text.py)
+
+- class: [`IndexNow()`](../../../scripts/load_bill_text.py#L22)
+- function: [`IndexNow.__init__(self, container: OperationsContainer, *, queue: bool) -> None`](../../../scripts/load_bill_text.py#L25)
+- function: [`IndexNow.__call__(self, payload: IndexPayload) -> None`](../../../scripts/load_bill_text.py#L29)
+- function: [`main() -> None`](../../../scripts/load_bill_text.py#L38)
+
 ## scripts/preview_analytics_retirement.py
 
 [Source](../../../scripts/preview_analytics_retirement.py)

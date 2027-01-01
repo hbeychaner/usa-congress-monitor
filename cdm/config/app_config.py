@@ -302,6 +302,20 @@ class ApiConfig(_Section):
         return [o.strip() for o in self.cors_origins_csv.split(",") if o.strip()]
 
 
+class BillTextPageConfig(_Section):
+    """Single bill pages on govinfo.gov, for years its bulk files do not cover."""
+
+    bill_text_list_url: str = "https://www.govinfo.gov/sitemap/BILLS_{year}_sitemap.xml"
+    bill_text_page_url: str = (
+        "https://www.govinfo.gov/content/pkg/{package}/html/{package}.htm"
+    )
+    bill_text_root: Path = Path("data/full_history/bill_text_pages")
+    bill_text_per_hour: int = Field(default=4 * 3600, gt=0)
+    bill_text_concurrency: int = Field(default=4, gt=0)
+    bill_text_timeout: int = Field(default=60, gt=0)
+    bill_text_batch: int = Field(default=250, gt=0)
+
+
 class BackupConfig(_Section):
     # An rclone destination such as "remote:Folder"; empty means no backups.
     backup_remote: str = ""
@@ -346,6 +360,7 @@ class AppConfig(BaseModel):
     metasubject: MetasubjectConfig = Field(default_factory=MetasubjectConfig)
     perspective: PerspectiveConfig = Field(default_factory=PerspectiveConfig)
     api: ApiConfig = Field(default_factory=ApiConfig)
+    bill_text_pages: BillTextPageConfig = Field(default_factory=BillTextPageConfig)
     backup: BackupConfig = Field(default_factory=BackupConfig)
     query_reads: QueryReadConfig = Field(default_factory=QueryReadConfig)
     graph_repair: GraphRepairConfig = Field(default_factory=GraphRepairConfig)

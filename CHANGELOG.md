@@ -12,6 +12,8 @@
   `BACKUP_REMOTE` and `DISABLED_SCHEDULES` (#79).
 - `BACKEND_PORT` changes the port of the local API, for computers where another program
   uses 8000.
+- `scripts/load_bill_text.py` loads the text of bills that GovInfo's bulk files do not
+  cover, mainly 2003 to 2012, from its public pages (#80).
 - `scripts/backups.py` lists, creates, verifies, downloads and restores backups (#79).
 
 ### Changed

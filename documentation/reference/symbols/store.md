@@ -354,13 +354,13 @@ No declarations in this module.
 
 [Source](../../../cdm/store/opensearch.py)
 
-- field: [`_RESOURCE_TARGETS: dict[str, tuple[str, dict[str, str]]]`](../../../cdm/store/opensearch.py#L22)
-- function: [`resource_target(resource: str) -> tuple[str, dict[str, str]]`](../../../cdm/store/opensearch.py#L41)
-- function: [`index_name(resource: str) -> str`](../../../cdm/store/opensearch.py#L50)
-- function: [`write_alias(resource: str) -> str`](../../../cdm/store/opensearch.py#L56)
-- function: [`read_alias(resource: str) -> str`](../../../cdm/store/opensearch.py#L60)
-- function: [`bill_text_parent_action(doc: dict, index: str) -> JsonObject \| None`](../../../cdm/store/opensearch.py#L99)
-- function: [`bulk_upsert(client: Elasticsearch, resource: str, docs: Iterable[dict], *, target_index: str \| None=None, replace: bool=False) -> dict[str, int \| bool]`](../../../cdm/store/opensearch.py#L138)
+- field: [`_RESOURCE_TARGETS: dict[str, tuple[str, dict[str, str]]]`](../../../cdm/store/opensearch.py#L23)
+- function: [`resource_target(resource: str) -> tuple[str, dict[str, str]]`](../../../cdm/store/opensearch.py#L42)
+- function: [`index_name(resource: str) -> str`](../../../cdm/store/opensearch.py#L51)
+- function: [`write_alias(resource: str) -> str`](../../../cdm/store/opensearch.py#L57)
+- function: [`read_alias(resource: str) -> str`](../../../cdm/store/opensearch.py#L61)
+- function: [`bill_text_parent_action(doc: dict, index: str) -> JsonObject \| None`](../../../cdm/store/opensearch.py#L85)
+- function: [`bulk_upsert(client: Elasticsearch, resource: str, docs: Iterable[dict], *, target_index: str \| None=None, replace: bool=False) -> dict[str, int \| bool]`](../../../cdm/store/opensearch.py#L124)
 
 ## cdm/store/perspective_repository.py
 
@@ -388,6 +388,22 @@ No declarations in this module.
 - function: [`PerspectiveRepository._legacy_read(self, congress: int) -> tuple[list[TopicPerspectives], str \| None]`](../../../cdm/store/perspective_repository.py#L112)
 - function: [`PerspectiveRepository.snapshot(self, congress: int) -> PerspectiveSnapshot`](../../../cdm/store/perspective_repository.py#L142)
 - function: [`PerspectiveRepository.replace(self, congress: int, model_version: str, built_at: datetime, results: Sequence[TopicPerspectives], *, expected: PerspectiveSnapshot \| None=None) -> int`](../../../cdm/store/perspective_repository.py#L162)
+
+## cdm/store/text_versions.py
+
+[Source](../../../cdm/store/text_versions.py)
+
+- class: [`TextVersionOrder()`](../../../cdm/store/text_versions.py#L9)
+- field: [`TextVersionOrder.INTRODUCED: ClassVar[int]`](../../../cdm/store/text_versions.py#L13)
+- field: [`TextVersionOrder.COMMITTEE: ClassVar[int]`](../../../cdm/store/text_versions.py#L14)
+- field: [`TextVersionOrder.PASSED: ClassVar[int]`](../../../cdm/store/text_versions.py#L15)
+- field: [`TextVersionOrder.ENROLLED: ClassVar[int]`](../../../cdm/store/text_versions.py#L16)
+- field: [`TextVersionOrder._STAGES: ClassVar[tuple[tuple[int, tuple[str, ...]], ...]]`](../../../cdm/store/text_versions.py#L20)
+- field: [`TextVersionOrder._POSITIONS: ClassVar[dict[str, tuple[int, int]]]`](../../../cdm/store/text_versions.py#L38)
+- field: [`TextVersionOrder._CODE: ClassVar[re.Pattern[str]]`](../../../cdm/store/text_versions.py#L43)
+- function: [`TextVersionOrder.key(cls, code: str) -> tuple[int, int, int]`](../../../cdm/store/text_versions.py#L46)
+- function: [`TextVersionOrder.rank(cls, code: str) -> int`](../../../cdm/store/text_versions.py#L55)
+- function: [`TextVersionOrder.is_known(cls, code: str) -> bool`](../../../cdm/store/text_versions.py#L59)
 
 ## cdm/store/topic_publication.py
 
