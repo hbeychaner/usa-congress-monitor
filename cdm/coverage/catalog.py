@@ -89,6 +89,7 @@ COVERAGE_ENTRIES: tuple[CoverageEntry, ...] = (
             _required("Actions", "actions"),
             _required("Amended measure", "amended_bill", "amended_treaty", "amended_amendment"),
             _optional("Sponsor", "sponsors"),
+            _optional("Searchable sponsor", "sponsor_bioguide_ids"),
             _optional("Cosponsors", "cosponsors"),
             _optional("Purpose or description", "purpose", "description"),
             _optional("Text versions", "text_versions"),

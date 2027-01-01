@@ -28,11 +28,11 @@ remain authoritative in source. Follow the narrative chapters for intent.
 | [jobs](jobs.md) | 5 | 200 |
 | [models](models.md) | 16 | 825 |
 | [perspectives](perspectives.md) | 13 | 190 |
-| [scripts](scripts.md) | 26 | 91 |
-| [store](store.md) | 20 | 408 |
+| [scripts](scripts.md) | 27 | 92 |
+| [store](store.md) | 21 | 425 |
 | [tools](tools.md) | 2 | 105 |
 | [topics](topics.md) | 4 | 101 |
 | [utils](utils.md) | 16 | 225 |
 | [workers](workers.md) | 21 | 306 |
 
-Total: 318 source files; 7962 declarations.
+Total: 320 source files; 7980 declarations.
