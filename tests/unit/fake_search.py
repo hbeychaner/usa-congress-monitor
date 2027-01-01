@@ -53,9 +53,10 @@ class FakeSearch:
             yield self._hit(identity, None)
 
     def bulk(
-        self, _client: object, actions: list[JsonObject], *, raise_on_error: bool
+        self, _client: object, actions: list[JsonObject], *, raise_on_error: bool,
+        max_chunk_bytes: int,
     ) -> tuple[int, list[JsonObject]]:
-        assert raise_on_error is False
+        assert raise_on_error is False and max_chunk_bytes > 0
         errors: list[JsonObject] = []
         for action in actions:
             identity = str(action["_id"])

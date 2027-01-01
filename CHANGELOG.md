@@ -62,6 +62,8 @@
 
 ### Fixed
 
+- Write long bill texts in requests of at most 10 MB. Loading the text of a whole Congress
+  could stop with a timeout, because one request held up to 100 MB (#80).
 - Load topics and a topic's bills faster, by reading only the fields that are used (#29).
 - Store the published text of bills that were first fetched before they had one. The
   blank text stored then was never replaced (#80).
