@@ -130,23 +130,21 @@ class BillQueryBuilder:
             ]
         return {"dis_max": {"queries": tiers}}
 
-    def misspelled(self, text: str) -> JsonObject:
-        """Bills whose title or sponsor has every word, give or take a letter."""
+    def similar(self, text: str) -> JsonObject:
+        """Bills with misspelled words in the title, or with most of the words."""
         fuzzy: JsonObject = {
             "query": text,
             "operator": "and",
             "fuzziness": "AUTO",
             "prefix_length": self._config.fuzzy_prefix,
         }
-        return self._tier(MatchTier.MISSPELLED, [
-            {"match": {"title": fuzzy}},
-            self._nested("titles", {"match": {"titles.title": fuzzy}}),
-            {"match": {"sponsors.full_name": fuzzy}},
-        ])
-
-    def similar(self, text: str) -> JsonObject:
-        """Bills with misspelled words, or with most of the words."""
-        queries = [self.misspelled(text)]
+        queries = [
+            self._tier(MatchTier.MISSPELLED, [
+                {"match": {"title": fuzzy}},
+                self._nested("titles", {"match": {"titles.title": fuzzy}}),
+                {"match": {"sponsors.full_name": fuzzy}},
+            ])
+        ]
         lemmas = self._lemmatize(text)
         if lemmas:
             most: JsonObject = {"query": lemmas, "minimum_should_match": self._config.similar_words}
@@ -190,7 +188,7 @@ class BillQueryBuilder:
 
 
 class BillFinder:
-    """Finds bills by text; allows for misspellings when hardly anything matches."""
+    """Finds bills by text; adds near matches when hardly anything matches."""
 
     _BEST_FIRST: ClassVar[tuple[str | JsonObject, ...]] = (
         "_score",
@@ -225,15 +223,10 @@ class BillFinder:
             return self._run(identity, fields, limit, offset, filters)
         exact = self._builder.exact(text)
         hits = self._run(exact, fields, limit, offset, filters)
-        total = hits.total.value
-        if total >= self._config.few_matches:
+        if hits.total.value >= self._config.few_matches:
             return hits
-        # The same typing error may occur in a bill, so a few matches are not enough.
-        closest: JsonObject = (
-            {"dis_max": {"queries": [exact, self._builder.misspelled(text)]}}
-            if total
-            else self._builder.similar(text)
-        )
+        # A bill may share a typing error, and a very long one contains almost any words.
+        closest: JsonObject = {"dis_max": {"queries": [exact, self._builder.similar(text)]}}
         return self._run(closest, fields, limit, offset, filters)
 
     def recent(
