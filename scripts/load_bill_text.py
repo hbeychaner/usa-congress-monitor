@@ -1,7 +1,7 @@
-"""Load missing bill text from GovInfo's public pages, one Congress at a time.
+"""Load missing or outdated bill text from GovInfo's public pages, one Congress at a time.
 
 Pages already downloaded are never fetched again, so an interrupted run can be
-repeated. Only bills without text are changed.
+repeated. Only bills without the latest text are changed.
 """
 
 from __future__ import annotations

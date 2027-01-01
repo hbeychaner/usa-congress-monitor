@@ -64,7 +64,8 @@ def read_alias(resource: str) -> str:
 
 # Applies a bill-text record to its parent bill: identity fields fill only
 # when absent, and full_text is replaced only by an equal-or-later version
-# (API-hydrated text, which carries no rank, is never overwritten).
+# (text without a known version, which carries no rank, is never overwritten). A bill fetched
+# before its text was published has a blank text, which counts as none.
 _TEXT_MERGE_SCRIPT = (
     "for (entry in params.base.entrySet()) {"
     " if (ctx._source[entry.getKey()] == null) {"
@@ -72,7 +73,8 @@ _TEXT_MERGE_SCRIPT = (
     " }"
     "}"
     "def existing = ctx._source['full_text_version_rank'];"
-    "if (ctx._source['full_text'] == null"
+    "def stored = ctx._source['full_text'];"
+    "if (stored == null || stored.toString().trim().isEmpty()"
     "    || (existing != null && params.rank >= ((Number) existing).intValue())) {"
     " ctx._source['full_text'] = params.full_text;"
     " ctx._source['full_text_lemma'] = params.full_text_lemma;"

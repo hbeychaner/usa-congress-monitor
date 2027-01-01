@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import re
-from typing import ClassVar
+from typing import ClassVar, Self
+
+from pydantic import BaseModel, ConfigDict
 
 
 class TextVersionOrder:
@@ -58,3 +60,29 @@ class TextVersionOrder:
     @classmethod
     def is_known(cls, code: str) -> bool:
         return cls.key(code)[1] >= 0
+
+
+class PrintedVersion(BaseModel):
+    """The version that a printed bill names in its own heading."""
+
+    model_config = ConfigDict(frozen=True)
+
+    # For example "[H.R. 1 Introduced in House (IH)]".
+    _HEADING: ClassVar[re.Pattern[str]] = re.compile(
+        r"^\[[HS][^\]\n]*\(([A-Z]+\d*)\)\]", re.MULTILINE
+    )
+    _HEADING_WITHIN: ClassVar[int] = 2000
+
+    full_text_version_code: str
+    full_text_version_rank: int
+
+    @classmethod
+    def read(cls, text: str) -> Self | None:
+        heading = cls._HEADING.search(text[: cls._HEADING_WITHIN])
+        code = heading[1].lower() if heading else ""
+        if not TextVersionOrder.is_known(code):
+            return None
+        return cls(
+            full_text_version_code=code,
+            full_text_version_rank=TextVersionOrder.rank(code),
+        )
