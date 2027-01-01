@@ -49,7 +49,7 @@ class JobKind(StrEnum):
     ANALYTICS_CLEANUP = "analytics_cleanup"
     VOTE_REFRESH = "vote_refresh"
     BACKUP = "backup"
-    BILL_DETAILS = "bill_details"
+    MISSING_DETAILS = "missing_details"
 
     @classmethod
     def analytics(cls) -> tuple[JobKind, ...]:

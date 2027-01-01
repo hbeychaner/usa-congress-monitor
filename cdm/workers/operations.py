@@ -19,12 +19,10 @@ from cdm.backup.restore import IndexRestorer
 from cdm.backup.retention import RetentionPolicy
 from cdm.backup.service import BackupService, RevisionReader
 from cdm.config.app_config import ENV_FILES, REPO_ROOT
-from cdm.config.bill_lists import BillListPolicy
 from cdm.config.sources import SourceCatalog
 from cdm.container import Container
 from cdm.data_collection.client import get_client
 from cdm.graph.store import GraphStore
-from cdm.ingest.bill_details import BillDetailLoader, MissingDetailReader
 from cdm.ingest.bill_text_pages import (
     BillTextList,
     BillTextLoader,
@@ -38,6 +36,12 @@ from cdm.ingest.changed_records import (
     RecheckSchedule,
 )
 from cdm.ingest.govinfo import GovInfoDiscovery
+from cdm.ingest.missing_details import (
+    DETAIL_TARGETS,
+    DetailTarget,
+    MissingDetailLoader,
+    MissingDetailReader,
+)
 from cdm.ingest.motion_texts import BillActionMotionTexts
 from cdm.ingest.record_library import RecordLibrary
 from cdm.ingest.stale_bills import IndexedBillStateReader
@@ -46,15 +50,12 @@ from cdm.ingest.vote_classes import VoteClassifier
 from cdm.ingest.voteview import VoteIngestor, VoteviewClient
 from cdm.jobs.payloads import IndexPayload
 from cdm.jobs.store import JobKind
-from cdm.store.bill_merge import BillMerger
-from cdm.store.bill_writer import BillWriter
 from cdm.store.client import ElasticClientFactory
 from cdm.store.index_manager import IndexManager
-from cdm.store.opensearch import read_alias
+from cdm.store.opensearch import bulk_upsert, read_alias
 from cdm.topics.cleanup import AnalyticsCleanup, CleanupRequest
 from cdm.utils.rate_limiter import SharedTokenBucket, TokenBucket
 from cdm.workers.backup_runner import BackupJobs, BackupRunner
-from cdm.workers.bill_details_runner import BillDetailsRunner
 from cdm.workers.celery_app import celery_app
 from cdm.workers.failures import FailureClassifier
 from cdm.workers.govinfo_runner import (
@@ -72,6 +73,7 @@ from cdm.workers.maintenance import (
     QueueDepthProbe,
     RetentionService,
 )
+from cdm.workers.missing_details_runner import MissingDetailsRunner
 from cdm.workers.planners import (
     INGEST_CONCURRENCY,
     CoverageGapPlanner,
@@ -209,24 +211,28 @@ class OperationsContainer(Container):
     def vote_refresh_runner(self) -> VoteRefreshRunner:
         return VoteRefreshRunner(self.job_store, self.vote_ingestor)
 
-    @cached_property
-    def bill_detail_loader(self) -> BillDetailLoader:
-        return BillDetailLoader(
-            MissingDetailReader(self.elastic_client),
+    def missing_detail_loader(self, target: DetailTarget) -> MissingDetailLoader:
+        return MissingDetailLoader(
+            target,
+            MissingDetailReader(self.elastic_client, target),
             partial(
                 get_client, self.config.congress_api.congress_api_key,
                 rate_limiter=self.congress_rate_limiter,
             ),
-            BillWriter(self.elastic_client, BillMerger(BillListPolicy())),
-            self.record_library.archive(BillDetailLoader.LIBRARY_RESOURCE),
+            partial(bulk_upsert, self.elastic_client, target.resource),
+            self.record_library.archive(target.library),
             INGEST_CONCURRENCY,
         )
 
     @cached_property
-    def bill_details_runner(self) -> BillDetailsRunner:
-        return BillDetailsRunner(
-            self.job_store, self.bill_detail_loader, IndexManager(self.elastic_client),
-            self.config.queue.ingest_max_failed_share,
+    def missing_details_runner(self) -> MissingDetailsRunner:
+        return MissingDetailsRunner(
+            self.job_store,
+            {
+                target.resource: self.missing_detail_loader(target)
+                for target in DETAIL_TARGETS
+            },
+            IndexManager(self.elastic_client), self.config.queue.ingest_max_failed_share,
         )
 
     @cached_property
@@ -293,7 +299,10 @@ class OperationsContainer(Container):
             VoteRefreshPlanner(),
             DetailBackfillPlanner(sources),
             UncheckedBillPlanner(lambda: UncheckedBillReader(self.elastic_client)),
-            MissingDetailPlanner(lambda: MissingDetailReader(self.elastic_client)),
+            MissingDetailPlanner(lambda: [
+                MissingDetailReader(self.elastic_client, target)
+                for target in DETAIL_TARGETS
+            ]),
         )
 
     @cached_property

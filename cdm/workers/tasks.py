@@ -88,13 +88,13 @@ def run_ingest_job(self: object, job_id: str) -> JsonObject:
 
 @celery_app.task(
     bind=True,
-    name=TaskName.RUN_BILL_DETAILS.value,
+    name=TaskName.RUN_MISSING_DETAILS.value,
     soft_time_limit=get_config().queue.celery_ingest_soft_time_limit,
     time_limit=get_config().queue.celery_ingest_time_limit,
 )
-def run_bill_details_job(self: object, job_id: str) -> JsonObject:
-    """Fetch the details that older bills lack."""
-    return _execute(self, job_id, _container().bill_details_runner.run)
+def run_missing_details_job(self: object, job_id: str) -> JsonObject:
+    """Fetch the details that older bills and amendments lack."""
+    return _execute(self, job_id, _container().missing_details_runner.run)
 
 
 @celery_app.task(bind=True, name=TaskName.RUN_ANALYTICS_CLEANUP.value)

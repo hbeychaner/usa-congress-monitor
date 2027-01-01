@@ -63,14 +63,6 @@ No declarations in this module.
 No declarations in this module.
 
 
-## cdm/workers/bill_details_runner.py
-
-[Source](../../../cdm/workers/bill_details_runner.py)
-
-- class: [`BillDetailsRunner()`](../../../cdm/workers/bill_details_runner.py#L13)
-- function: [`BillDetailsRunner.__init__(self, store: JobStore, loader: BillDetailLoader, indexes: IndexManager, max_failed_share: float) -> None`](../../../cdm/workers/bill_details_runner.py#L14)
-- function: [`BillDetailsRunner.run(self, job_id: str) -> JobResult`](../../../cdm/workers/bill_details_runner.py#L26)
-
 ## cdm/workers/celery_app.py
 
 [Source](../../../cdm/workers/celery_app.py)
@@ -252,46 +244,54 @@ No declarations in this module.
 - function: [`GovInfoRefreshScheduler.run(self, now: datetime) -> tuple[list[int], list[str]]`](../../../cdm/workers/maintenance.py#L444)
 - field: [`GovInfoRefreshScheduler.run.queued: list[str]`](../../../cdm/workers/maintenance.py#L447)
 
+## cdm/workers/missing_details_runner.py
+
+[Source](../../../cdm/workers/missing_details_runner.py)
+
+- class: [`MissingDetailsRunner()`](../../../cdm/workers/missing_details_runner.py#L16)
+- function: [`MissingDetailsRunner.__init__(self, store: JobStore, loaders: Mapping[DetailResource, MissingDetailLoader], indexes: IndexManager, max_failed_share: float) -> None`](../../../cdm/workers/missing_details_runner.py#L17)
+- function: [`MissingDetailsRunner.run(self, job_id: str) -> JobResult`](../../../cdm/workers/missing_details_runner.py#L29)
+
 ## cdm/workers/operations.py
 
 [Source](../../../cdm/workers/operations.py)
 
-- class: [`OperationsContainer(Container)`](../../../cdm/workers/operations.py#L90)
-- function: [`OperationsContainer.elastic_client(self) -> Elasticsearch`](../../../cdm/workers/operations.py#L94)
-- function: [`OperationsContainer.analytics_cleanup(self) -> AnalyticsCleanup`](../../../cdm/workers/operations.py#L101)
-- function: [`OperationsContainer.enqueue_analytics_cleanup(self, parent_job_id: str) -> None`](../../../cdm/workers/operations.py#L110)
-- function: [`OperationsContainer.redis_client(self) -> Redis`](../../../cdm/workers/operations.py#L120)
-- function: [`OperationsContainer.job_heartbeat(self) -> JobHeartbeat`](../../../cdm/workers/operations.py#L124)
-- function: [`OperationsContainer.failure_classifier(self) -> FailureClassifier`](../../../cdm/workers/operations.py#L128)
-- function: [`OperationsContainer.task_retrier(self) -> TaskRetrier`](../../../cdm/workers/operations.py#L132)
-- function: [`OperationsContainer.govinfo_session(self) -> requests.Session`](../../../cdm/workers/operations.py#L136)
-- function: [`OperationsContainer.govinfo_rate_limiter(self) -> TokenBucket`](../../../cdm/workers/operations.py#L140)
-- function: [`OperationsContainer.congress_rate_limiter(self) -> TokenBucket`](../../../cdm/workers/operations.py#L144)
-- function: [`OperationsContainer.bill_state_reader(self) -> IndexedBillStateReader`](../../../cdm/workers/operations.py#L151)
-- function: [`OperationsContainer.changed_record_selector(self) -> ChangedRecordSelector`](../../../cdm/workers/operations.py#L155)
-- function: [`OperationsContainer.record_library(self) -> RecordLibrary`](../../../cdm/workers/operations.py#L163)
-- function: [`OperationsContainer.ingest_runner(self) -> IngestJobRunner`](../../../cdm/workers/operations.py#L167)
-- function: [`OperationsContainer.govinfo_package_runner(self) -> GovInfoPackageRunner`](../../../cdm/workers/operations.py#L177)
-- function: [`OperationsContainer.govinfo_batch_runner(self) -> GovInfoBatchRunner`](../../../cdm/workers/operations.py#L186)
-- function: [`OperationsContainer.reconciliation_runner(self) -> ReconciliationRunner`](../../../cdm/workers/operations.py#L190)
-- function: [`OperationsContainer.index_runner(self) -> IndexJobRunner`](../../../cdm/workers/operations.py#L194)
-- function: [`OperationsContainer.vote_ingestor(self) -> VoteIngestor`](../../../cdm/workers/operations.py#L201)
-- function: [`OperationsContainer.vote_refresh_runner(self) -> VoteRefreshRunner`](../../../cdm/workers/operations.py#L209)
-- function: [`OperationsContainer.bill_detail_loader(self) -> BillDetailLoader`](../../../cdm/workers/operations.py#L213)
-- function: [`OperationsContainer.bill_details_runner(self) -> BillDetailsRunner`](../../../cdm/workers/operations.py#L226)
-- function: [`OperationsContainer.page_session(self) -> requests.Session`](../../../cdm/workers/operations.py#L233)
-- function: [`OperationsContainer.bill_text_loader(self, submit: Callable[[IndexPayload], None]) -> BillTextLoader`](../../../cdm/workers/operations.py#L240)
-- function: [`OperationsContainer.backup_destination(self) -> BackupDestination`](../../../cdm/workers/operations.py#L251)
-- function: [`OperationsContainer.index_restorer(self) -> IndexRestorer`](../../../cdm/workers/operations.py#L257)
-- function: [`OperationsContainer.backup_service(self) -> BackupService`](../../../cdm/workers/operations.py#L261)
-- function: [`OperationsContainer.backup_jobs(self) -> BackupJobs`](../../../cdm/workers/operations.py#L276)
-- function: [`OperationsContainer.backup_runner(self) -> BackupRunner`](../../../cdm/workers/operations.py#L280)
-- function: [`OperationsContainer.source_refresh_scheduler(self) -> SourceRefreshScheduler`](../../../cdm/workers/operations.py#L284)
-- function: [`OperationsContainer.queue_depth_probe(self) -> QueueDepthProbe`](../../../cdm/workers/operations.py#L300)
-- function: [`OperationsContainer.active_job_probe(self) -> ActiveJobProbe`](../../../cdm/workers/operations.py#L304)
-- function: [`OperationsContainer.recovery_service(self) -> JobRecoveryService`](../../../cdm/workers/operations.py#L308)
-- function: [`OperationsContainer.retention_service(self) -> RetentionService`](../../../cdm/workers/operations.py#L316)
-- function: [`OperationsContainer.govinfo_refresh_scheduler(self) -> GovInfoRefreshScheduler`](../../../cdm/workers/operations.py#L322)
+- class: [`OperationsContainer(Container)`](../../../cdm/workers/operations.py#L92)
+- function: [`OperationsContainer.elastic_client(self) -> Elasticsearch`](../../../cdm/workers/operations.py#L96)
+- function: [`OperationsContainer.analytics_cleanup(self) -> AnalyticsCleanup`](../../../cdm/workers/operations.py#L103)
+- function: [`OperationsContainer.enqueue_analytics_cleanup(self, parent_job_id: str) -> None`](../../../cdm/workers/operations.py#L112)
+- function: [`OperationsContainer.redis_client(self) -> Redis`](../../../cdm/workers/operations.py#L122)
+- function: [`OperationsContainer.job_heartbeat(self) -> JobHeartbeat`](../../../cdm/workers/operations.py#L126)
+- function: [`OperationsContainer.failure_classifier(self) -> FailureClassifier`](../../../cdm/workers/operations.py#L130)
+- function: [`OperationsContainer.task_retrier(self) -> TaskRetrier`](../../../cdm/workers/operations.py#L134)
+- function: [`OperationsContainer.govinfo_session(self) -> requests.Session`](../../../cdm/workers/operations.py#L138)
+- function: [`OperationsContainer.govinfo_rate_limiter(self) -> TokenBucket`](../../../cdm/workers/operations.py#L142)
+- function: [`OperationsContainer.congress_rate_limiter(self) -> TokenBucket`](../../../cdm/workers/operations.py#L146)
+- function: [`OperationsContainer.bill_state_reader(self) -> IndexedBillStateReader`](../../../cdm/workers/operations.py#L153)
+- function: [`OperationsContainer.changed_record_selector(self) -> ChangedRecordSelector`](../../../cdm/workers/operations.py#L157)
+- function: [`OperationsContainer.record_library(self) -> RecordLibrary`](../../../cdm/workers/operations.py#L165)
+- function: [`OperationsContainer.ingest_runner(self) -> IngestJobRunner`](../../../cdm/workers/operations.py#L169)
+- function: [`OperationsContainer.govinfo_package_runner(self) -> GovInfoPackageRunner`](../../../cdm/workers/operations.py#L179)
+- function: [`OperationsContainer.govinfo_batch_runner(self) -> GovInfoBatchRunner`](../../../cdm/workers/operations.py#L188)
+- function: [`OperationsContainer.reconciliation_runner(self) -> ReconciliationRunner`](../../../cdm/workers/operations.py#L192)
+- function: [`OperationsContainer.index_runner(self) -> IndexJobRunner`](../../../cdm/workers/operations.py#L196)
+- function: [`OperationsContainer.vote_ingestor(self) -> VoteIngestor`](../../../cdm/workers/operations.py#L203)
+- function: [`OperationsContainer.vote_refresh_runner(self) -> VoteRefreshRunner`](../../../cdm/workers/operations.py#L211)
+- function: [`OperationsContainer.missing_detail_loader(self, target: DetailTarget) -> MissingDetailLoader`](../../../cdm/workers/operations.py#L214)
+- function: [`OperationsContainer.missing_details_runner(self) -> MissingDetailsRunner`](../../../cdm/workers/operations.py#L228)
+- function: [`OperationsContainer.page_session(self) -> requests.Session`](../../../cdm/workers/operations.py#L239)
+- function: [`OperationsContainer.bill_text_loader(self, submit: Callable[[IndexPayload], None]) -> BillTextLoader`](../../../cdm/workers/operations.py#L246)
+- function: [`OperationsContainer.backup_destination(self) -> BackupDestination`](../../../cdm/workers/operations.py#L257)
+- function: [`OperationsContainer.index_restorer(self) -> IndexRestorer`](../../../cdm/workers/operations.py#L263)
+- function: [`OperationsContainer.backup_service(self) -> BackupService`](../../../cdm/workers/operations.py#L267)
+- function: [`OperationsContainer.backup_jobs(self) -> BackupJobs`](../../../cdm/workers/operations.py#L282)
+- function: [`OperationsContainer.backup_runner(self) -> BackupRunner`](../../../cdm/workers/operations.py#L286)
+- function: [`OperationsContainer.source_refresh_scheduler(self) -> SourceRefreshScheduler`](../../../cdm/workers/operations.py#L290)
+- function: [`OperationsContainer.queue_depth_probe(self) -> QueueDepthProbe`](../../../cdm/workers/operations.py#L309)
+- function: [`OperationsContainer.active_job_probe(self) -> ActiveJobProbe`](../../../cdm/workers/operations.py#L313)
+- function: [`OperationsContainer.recovery_service(self) -> JobRecoveryService`](../../../cdm/workers/operations.py#L317)
+- function: [`OperationsContainer.retention_service(self) -> RetentionService`](../../../cdm/workers/operations.py#L325)
+- function: [`OperationsContainer.govinfo_refresh_scheduler(self) -> GovInfoRefreshScheduler`](../../../cdm/workers/operations.py#L331)
 
 ## cdm/workers/planners.py
 
@@ -326,8 +326,8 @@ No declarations in this module.
 - function: [`UncheckedBillPlanner.__init__(self, bills: Callable[[], UncheckedBillReader]) -> None`](../../../cdm/workers/planners.py#L327)
 - function: [`UncheckedBillPlanner.payloads(self, today: date) -> Iterator[IngestPayload]`](../../../cdm/workers/planners.py#L330)
 - class: [`MissingDetailPlanner()`](../../../cdm/workers/planners.py#L351)
-- function: [`MissingDetailPlanner.__init__(self, bills: Callable[[], MissingDetailReader]) -> None`](../../../cdm/workers/planners.py#L357)
-- function: [`MissingDetailPlanner.payloads(self, today: date) -> Iterator[BillDetailsPayload]`](../../../cdm/workers/planners.py#L360)
+- function: [`MissingDetailPlanner.__init__(self, readers: Callable[[], Sequence[MissingDetailReader]]) -> None`](../../../cdm/workers/planners.py#L354)
+- function: [`MissingDetailPlanner.payloads(self, today: date) -> Iterator[MissingDetailsPayload]`](../../../cdm/workers/planners.py#L357)
 
 ## cdm/workers/results.py
 
@@ -344,7 +344,7 @@ No declarations in this module.
 - field: [`JobResult.packages_dispatched: list[str] \| None`](../../../cdm/workers/results.py#L27)
 - field: [`JobResult.batched_jobs: int \| None`](../../../cdm/workers/results.py#L28)
 - field: [`JobResult.roll_calls: int \| None`](../../../cdm/workers/results.py#L29)
-- field: [`JobResult.bills_updated: int \| None`](../../../cdm/workers/results.py#L30)
+- field: [`JobResult.records_updated: int \| None`](../../../cdm/workers/results.py#L30)
 - class: [`RetryableTask(Protocol)`](../../../cdm/workers/results.py#L33)
 - class: [`RetryableTask._Request(Protocol)`](../../../cdm/workers/results.py#L36)
 - field: [`RetryableTask._Request.retries: int`](../../../cdm/workers/results.py#L37)
@@ -408,7 +408,7 @@ No declarations in this module.
 - function: [`_execute(task: object, job_id: str, run: Callable[[str], JobResult], container: OperationsContainer \| None=None) -> JsonObject`](../../../cdm/workers/tasks.py#L58)
 - function: [`_retry(task: object, job_id: str, exc: Exception, container: OperationsContainer \| None=None) -> NoReturn`](../../../cdm/workers/tasks.py#L70)
 - function: [`run_ingest_job(self: object, job_id: str) -> JsonObject`](../../../cdm/workers/tasks.py#L85)
-- function: [`run_bill_details_job(self: object, job_id: str) -> JsonObject`](../../../cdm/workers/tasks.py#L95)
+- function: [`run_missing_details_job(self: object, job_id: str) -> JsonObject`](../../../cdm/workers/tasks.py#L95)
 - function: [`run_analytics_cleanup(self: object, job_id: str) -> JsonObject`](../../../cdm/workers/tasks.py#L101)
 - function: [`run_govinfo_bulk_job(self: object, job_id: str) -> JsonObject`](../../../cdm/workers/tasks.py#L107)
 - function: [`run_govinfo_bulk_batch(self: object, batch_id: str) -> JsonObject`](../../../cdm/workers/tasks.py#L113)

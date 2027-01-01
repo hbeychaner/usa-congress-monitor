@@ -13,12 +13,17 @@ from cdm.config.app_config import LedgerConfig
 from cdm.config.sources import SourceCatalog, SourceOrigin, WeeklyGroup
 from cdm.data_collection.endpoint_registry import get_spec
 from cdm.data_collection.specs.congress_list_specs import FIRST_LISTED_CONGRESS
-from cdm.ingest.bill_details import MissingDetailReader
+from cdm.ingest.missing_details import MissingDetailReader
 from cdm.ingest.resource_config import congress_scoped, date_windowed, static_resources
 from cdm.ingest.runner import Resource
 from cdm.ingest.unchecked_bills import UncheckedBill, UncheckedBillReader
 from cdm.jobs.freshness import RefreshHistory
-from cdm.jobs.payloads import BillDetailsPayload, IngestMode, IngestPayload
+from cdm.jobs.payloads import (
+    DetailResource,
+    IngestMode,
+    IngestPayload,
+    MissingDetailsPayload,
+)
 from cdm.jobs.store import JobKind, JobStatus, JobStore
 from cdm.workers.dispatch import JobDispatcher, JobSubmitter
 from cdm.workers.planners import (
@@ -44,8 +49,8 @@ class RefreshHarness:
         self.dispatcher = Mock(spec=JobDispatcher)
         self.bills = Mock(spec=UncheckedBillReader)
         self.bills.before.return_value = []
-        self.details = Mock(spec=MissingDetailReader)
-        self.details.before.side_effect = lambda *_: iter(())
+        self.details = self._reader(DetailResource.BILL)
+        self.amendment_details = self._reader(DetailResource.AMENDMENT)
         self.scheduler = SourceRefreshScheduler(
             self.store,
             JobSubmitter(self.store, self.dispatcher),
@@ -56,8 +61,14 @@ class RefreshHarness:
             VoteRefreshPlanner(),
             DetailBackfillPlanner(SourceCatalog()),
             UncheckedBillPlanner(lambda: self.bills),
-            MissingDetailPlanner(lambda: self.details),
+            MissingDetailPlanner(lambda: [self.details, self.amendment_details]),
         )
+
+    @staticmethod
+    def _reader(resource: DetailResource) -> Mock:
+        reader = Mock(spec=MissingDetailReader, resource=resource)
+        reader.before.side_effect = lambda *_: iter(())
+        return reader
 
     def payloads(self, job_ids: list[str]) -> list[IngestPayload]:
         return [
@@ -258,7 +269,7 @@ def test_older_details_are_fetched_one_congress_at_a_time_and_only_once(
 
 
 @pytest.mark.parametrize(
-    "kind", [JobKind.INGEST, JobKind.INDEX, JobKind.VOTE_REFRESH, JobKind.BILL_DETAILS]
+    "kind", [JobKind.INGEST, JobKind.INDEX, JobKind.VOTE_REFRESH, JobKind.MISSING_DETAILS]
 )
 def test_older_details_wait_for_regular_work(
     harness: RefreshHarness, kind: JobKind
@@ -315,15 +326,21 @@ def test_bills_lacking_only_a_few_details_come_before_all_other_older_records(
     harness.bills.before.return_value = [UncheckedBill(id="bill:95:hr:1", congress=95)]
     pages = [["bill:107:hr:1", "bill:107:hr:2"], ["bill:106:hr:1"]]
     harness.details.before.side_effect = lambda *_: iter(pages)
-    fetched: list[list[str]] = []
-    for _ in pages:
+    amendments = [["amendment:107:samdt:1"]]
+    harness.amendment_details.before.side_effect = lambda *_: iter(amendments)
+    fetched: list[tuple[DetailResource, list[str]]] = []
+    for _ in range(3):
         queued = harness.scheduler.submit_older_details(MONDAY)
         (job,) = [harness.store.get(job_id) for job_id in queued]
-        assert job["kind"] == JobKind.BILL_DETAILS
-        fetched.append(BillDetailsPayload.model_validate(job["payload"]).bill_ids)
+        assert job["kind"] == JobKind.MISSING_DETAILS
+        payload = MissingDetailsPayload.model_validate(job["payload"])
+        fetched.append((payload.resource, payload.ids))
         harness.finish(queued)
-    assert fetched == pages
-    harness.details.before.assert_called_with(119, MissingDetailPlanner.BILLS_PER_JOB)
-    # Bills the source cannot supply are not requested again and again.
-    (payload,) = harness.payloads(harness.scheduler.submit_older_details(MONDAY))
-    assert payload.bill_ids == ["bill:95:hr:1"]
+    assert fetched == [
+        *((DetailResource.BILL, page) for page in pages),
+        *((DetailResource.AMENDMENT, page) for page in amendments),
+    ]
+    harness.details.before.assert_called_with(119)
+    # Records the source cannot supply are not requested again and again.
+    (unchecked,) = harness.payloads(harness.scheduler.submit_older_details(MONDAY))
+    assert unchecked.bill_ids == ["bill:95:hr:1"]
