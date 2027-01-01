@@ -45,7 +45,7 @@ and `ApiConfig.cors_origins_csv` uses `CORS_ORIGINS`.
 
 | Section | Important settings | Meaning |
 |---|---|---|
-| `elastic` | `ES_LOCAL_URL`, `ES_LOCAL_API_KEY`, `ELASTIC_API_URL`, `ELASTIC_API_KEY` | Local/remote search connections; avoid mixing environments |
+| `elastic` | `ES_LOCAL_URL`, `ES_LOCAL_API_KEY`, `ELASTIC_API_URL`, `ELASTIC_API_KEY`, `ES_WORKER_TIMEOUT_SECONDS` | Local/remote search connections; avoid mixing environments. Background jobs wait up to 120 seconds for a request, the web API 10 |
 | `elastic` | `STAGING_INDEX`, `ANALYSIS_INDEX`, `EMBEDDINGS_INDEX`, `METASUBJECT_OVERRIDES_INDEX` | Explicit derived/staging destinations |
 | `congress_api` | `CONGRESS_API_KEY`, `CONGRESS_API_URL`, `TIMEOUT_SECS` | Upstream authentication, endpoint and request timeout |
 | `congress_api` | `INGEST_RATE_LIMIT_PER_HOUR`, `INGEST_RATE_LIMIT_SHARE`, `INGEST_RATE_LIMIT_KEY`, `DETAIL_RECHECK_WEEKS` | Fixed API request budget (unset: a share of the source's stated allowance), shared Redis coordination key, and weeks in which every weekly record is fetched once |

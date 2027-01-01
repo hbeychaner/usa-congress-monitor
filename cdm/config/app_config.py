@@ -41,6 +41,8 @@ class ElasticConfig(_Section):
     es_local_api_key: str = ""
     elastic_api_url: str = ""
     elastic_api_key: str = ""
+    # Writing very long bill texts can take longer than a web request may.
+    es_worker_timeout_seconds: float = Field(default=120, gt=0)
     # Bill index in which the 118th-congress staging copy lives.
     staging_index: str = "congress-legislation-v118"
     analysis_index: str = "congress-analysis-topics"
