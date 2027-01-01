@@ -53,6 +53,11 @@
 
 ### Fixed
 
+- Date and order a member's bills by their latest action. They used the day Congress.gov
+  last edited the record, because the field they asked for was empty on every bill. The
+  index definition no longer declares 25 fields that nothing ever filled, and a test
+  compares what reads ask for with what indexing stores (#102).
+
 - Load topics and a topic's bills faster, by reading only the fields that are used (#29).
 - Store the published text of bills that were first fetched before they had one. The
   blank text stored then was never replaced (#80).

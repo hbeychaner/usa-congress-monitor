@@ -112,15 +112,14 @@ The searchable nested collections are `actions`, `amendments`, `cosponsors`,
 `legislative_subjects` (name). `sponsors` is an ordinary object mapping,
 including Bioguide ID/name/party/state/district, not a nested mapping.
 Top-level `policy_area` is an object with name.
-`latest_action` contains date/time/text; separate flattened
-`latest_action_date` and `latest_action_text` also exist in the mapping.
+`latest_action` contains date/time/text; activity lists are ordered by its
+`action_date`.
 `cbo_cost_estimates` and `text_versions.formats` have `enabled: false`.
 Raw `full_text` has `index: false`; its injected `full_text_lemma` sibling is
 the searchable normalized field. The declared `.lemma` multi-field also
 exists, but it does not store a separate input value.
 
-Provenance includes hydration status/time/sources/relationships/errors,
-source-updated timestamp, artifact hash, source URL/package arrays, and
+Provenance includes hydration status/time/sources, source URL/package arrays, and
 `source_metadata` (collection/package ID/URL/source).
 `detail_hydration` declares a flat completeness object, although the bill
 model currently emits a dictionary keyed by endpoint name.
@@ -129,8 +128,7 @@ validated evidence remains in `_source` for the API, without dynamically indexin
 endpoint keys or duplicating searchable status fields. Queries use the existing
 `hydration_status` keyword, which the projection derives from that assessment;
 unversioned labels alone do not prove completeness.
-Searchable enactment fields include `is_enacted`, `law_number`, `law_type`,
-and nested `laws`; a `Law.is_law` model attribute alone does not populate them.
+An enacted bill is found by its nested `laws` (`laws.number`, `laws.law_type`).
 
 ### Other nested fields and source-only values
 
