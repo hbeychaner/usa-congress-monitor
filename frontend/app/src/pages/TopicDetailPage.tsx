@@ -106,7 +106,10 @@ export function TopicDetailPage() {
 
       <Card size="3">
         <Flex justify="between" align="center" wrap="wrap" gap="3" mb="2">
-          <Heading size="4">Related Bills ({filteredBills.length})</Heading>
+          <Flex gap="3" align="baseline" wrap="wrap">
+            <Heading size="4">Related Bills ({filteredBills.length})</Heading>
+            <Link to={`/bills?topic=${topic.topic_id}`}>Search and filter all bills of this topic</Link>
+          </Flex>
           {topBills.length > 0 && (
             <TextField.Root
               placeholder="Filter bills…"

@@ -156,11 +156,15 @@ export type BillRef = {
 
 export type BillScopeKind = 'bills' | 'topic' | 'metasubject' | 'subject';
 
+export type BillSort = 'relevance' | 'introduced' | 'latest_action' | 'updated';
+
 export type BillSummary = {
     bill_id: string;
     bill_type: string | null;
     chamber: string | null;
     congress: number | null;
+    introduced_date: string | null;
+    latest_action_date: string | null;
     number: string | null;
     title: string;
     updated_at: string | null;
@@ -466,6 +470,8 @@ export type LabelSource = 'unknown' | 'llm' | 'keywords' | 'largest_topic' | 'ov
 
 export type LinkRole = 'sponsored' | 'cosponsored' | 'yea' | 'nay' | 'present' | 'not_voting' | 'amended';
 
+export type MeasureType = 'hr' | 's' | 'hres' | 'sres' | 'hjres' | 'sjres' | 'hconres' | 'sconres';
+
 export type MemberActivityItem = {
     activity_type: string;
     bill_id: string | null;
@@ -627,6 +633,8 @@ export type NeighborhoodResponse = {
         [key in Signal]?: string;
     };
 };
+
+export type OriginChamber = 'House' | 'Senate';
 
 export type PartiesResponse = {
     analysis: AnalysisStatus;
@@ -805,11 +813,17 @@ export type RepeatedDetailRecord = {
     record: JsonObject;
 };
 
+export type SearchKind = 'member' | 'state' | 'bill';
+
 export type SearchResponse = {
     limit: number;
     ordering: 'grouped';
+    page: number;
     query: string;
     results: Array<SearchResultItem>;
+    totals: {
+        [key in SearchKind]?: number;
+    };
     types: Array<string>;
 };
 
@@ -1405,14 +1419,24 @@ export type RecentBillsApiV1BillsRecentGetData = {
     body?: never;
     path?: never;
     query?: {
-        limit?: number;
-        page?: number;
-        query?: string | null;
         congress?: number | null;
-        bill_type?: string | null;
-        chamber?: string | null;
+        bill_type?: MeasureType | null;
+        chamber?: OriginChamber | null;
+        sponsor?: string | null;
+        party?: PartyGroup | null;
+        committee?: string | null;
+        policy_area?: string | null;
         subject?: string | null;
+        topic?: number | null;
+        metasubject?: number | null;
+        introduced_from?: string | null;
+        introduced_to?: string | null;
+        enacted?: boolean | null;
         has_votes?: boolean;
+        query?: string | null;
+        sort?: BillSort | null;
+        page?: number;
+        limit?: number;
     };
     url: '/api/v1/bills/recent';
 };
@@ -1983,8 +2007,24 @@ export type SearchApiV1SearchGetData = {
     body?: never;
     path?: never;
     query: {
+        congress?: number | null;
+        bill_type?: MeasureType | null;
+        chamber?: OriginChamber | null;
+        sponsor?: string | null;
+        party?: PartyGroup | null;
+        committee?: string | null;
+        policy_area?: string | null;
+        subject?: string | null;
+        topic?: number | null;
+        metasubject?: number | null;
+        introduced_from?: string | null;
+        introduced_to?: string | null;
+        enacted?: boolean | null;
+        has_votes?: boolean;
         q: string;
         types?: string;
+        sort?: BillSort | null;
+        page?: number;
         limit?: number;
     };
     url: '/api/v1/search';

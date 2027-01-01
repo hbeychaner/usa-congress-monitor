@@ -10,6 +10,7 @@ from elasticsearch import Elasticsearch
 from pydantic import BaseModel, ConfigDict, Field
 
 from cdm.config.bill_search import BillSearchConfig, MatchTier
+from cdm.contracts.bill_filters import BillSort
 from cdm.store.bill_scope import BillReadScope
 from cdm.store.client import SearchCompletion
 from cdm.store.create_only import MeasureType
@@ -190,15 +191,18 @@ class BillQueryBuilder:
 class BillFinder:
     """Finds bills by text; adds near matches when hardly anything matches."""
 
-    _BEST_FIRST: ClassVar[tuple[str | JsonObject, ...]] = (
-        "_score",
-        {"congress": {"order": "desc", "missing": "_last"}},
-        {"id": "asc"},
-    )
-    _NEWEST_FIRST: ClassVar[tuple[str | JsonObject, ...]] = (
-        {"update_date": {"order": "desc", "missing": "_last"}},
-        {"id": "asc"},
-    )
+    _FIRST: ClassVar[dict[BillSort, tuple[str | JsonObject, ...]]] = {
+        BillSort.RELEVANCE: (
+            "_score", {"congress": {"order": "desc", "missing": "_last"}},
+        ),
+        BillSort.INTRODUCED: (
+            {"introduced_date": {"order": "desc", "missing": "_last"}},
+        ),
+        BillSort.LATEST_ACTION: (
+            {"latest_action.action_date": {"order": "desc", "missing": "_last"}},
+        ),
+        BillSort.UPDATED: ({"update_date": {"order": "desc", "missing": "_last"}},),
+    }
 
     def __init__(
         self,
@@ -217,29 +221,29 @@ class BillFinder:
         limit: int,
         offset: int = 0,
         filters: Sequence[JsonObject] = (),
+        sort: BillSort = BillSort.RELEVANCE,
     ) -> BillHits:
         identity = self._builder.identity(text)
         if identity is not None:
-            return self._run(identity, fields, limit, offset, filters)
+            return self._run(identity, fields, limit, offset, filters, sort)
         exact = self._builder.exact(text)
-        hits = self._run(exact, fields, limit, offset, filters)
+        hits = self._run(exact, fields, limit, offset, filters, sort)
         if hits.total.value >= self._config.few_matches:
             return hits
         # A bill may share a typing error, and a very long one contains almost any words.
         closest: JsonObject = {"dis_max": {"queries": [exact, self._builder.similar(text)]}}
-        return self._run(closest, fields, limit, offset, filters)
+        return self._run(closest, fields, limit, offset, filters, sort)
 
-    def recent(
+    def browse(
         self,
         fields: Sequence[str],
         limit: int,
         offset: int = 0,
         filters: Sequence[JsonObject] = (),
+        sort: BillSort = BillSort.UPDATED,
     ) -> BillHits:
-        """Return the bills that were updated last."""
-        return self._run(
-            {"match_all": {}}, fields, limit, offset, filters, self._NEWEST_FIRST
-        )
+        """Return all bills that pass the filters."""
+        return self._run({"match_all": {}}, fields, limit, offset, filters, sort)
 
     def _run(
         self,
@@ -248,7 +252,7 @@ class BillFinder:
         limit: int,
         offset: int,
         filters: Sequence[JsonObject],
-        order: Sequence[str | JsonObject] = _BEST_FIRST,
+        sort: BillSort,
     ) -> BillHits:
         response = self._client.search(
             index=read_alias("bill"),
@@ -261,7 +265,7 @@ class BillFinder:
                 "query": {
                     "bool": {"filter": [BillReadScope.query(), *filters], "must": [query]}
                 },
-                "sort": list(order),
+                "sort": [*self._FIRST[sort], {"id": "asc"}],
             },
         )
         SearchCompletion.model_validate(response.body).require_complete()

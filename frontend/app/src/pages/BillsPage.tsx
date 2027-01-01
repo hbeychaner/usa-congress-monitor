@@ -1,14 +1,23 @@
-import { Badge, Button, Card, Checkbox, Flex, Heading, Select, Table, Text, TextField } from '@radix-ui/themes';
+import { Badge, Button, Card, Flex, Heading, Table, Text, TextField } from '@radix-ui/themes';
 import { useCallback, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 
-import { fetchRecentBills, type BillSummary } from '../api/bills';
+import { fetchRecentBills, type BillFilters, type BillSummary } from '../api/bills';
+import { AdvancedBillFilters, BasicBillFilters, hasAdvancedFilters } from '../components/BillFilterFields';
 import { PageControls } from '../components/PageControls';
 import { useRead } from '../hooks/useRead';
 import { useQueryForm } from '../hooks/useQueryForm';
-import { billQuery, BILL_TYPES } from '../shared/queryState';
+import { billQuery } from '../shared/queryState';
 
 const PAGE_SIZE = 50;
+type DateColumn = { label: string; of: (bill: BillSummary) => string | null | undefined };
+const UPDATED: DateColumn = { label: 'Updated', of: bill => bill.updated_at };
+// The list shows the date it is ordered by.
+const DATE_COLUMNS: Record<NonNullable<BillFilters['sort']>, DateColumn> = {
+  relevance: UPDATED, updated: UPDATED,
+  introduced: { label: 'Introduced', of: bill => bill.introduced_date },
+  latest_action: { label: 'Latest action', of: bill => bill.latest_action_date },
+};
 
 function label(bill: BillSummary): string {
   return [bill.bill_type?.toUpperCase(), bill.number].filter(Boolean).join(' ');
@@ -23,9 +32,13 @@ export function BillsPage() {
   const bills = data?.bills ?? [];
   const total = data?.total ?? 0;
 
+  const date = DATE_COLUMNS[applied.sort ?? 'updated'];
+
+  const change = (filters: Partial<BillFilters>) => setDraft({ ...draft, ...filters });
   const applyFilters = (event: FormEvent) => {
     event.preventDefault();
-    apply({ ...draft, page: 1 });
+    const unsortable = draft.sort === 'relevance' && !draft.query?.trim();
+    apply({ ...draft, sort: unsortable ? undefined : draft.sort, page: 1 });
   };
 
   return (
@@ -52,57 +65,15 @@ export function BillsPage() {
                 placeholder="Words, sponsor, subject, or H.R. 3590"
               />
             </label>
-            <label>
-              <Text as="div" size="2" mb="1" weight="medium">Congress</Text>
-              <TextField.Root
-                inputMode="numeric"
-                value={draft.congress ?? ''}
-                onChange={(event) => setDraft({ ...draft, congress: event.target.value })}
-                placeholder="119"
-              />
-            </label>
-            <label>
-              <Text as="div" size="2" mb="1" weight="medium">Chamber</Text>
-              <Select.Root value={draft.chamber ?? 'all'} onValueChange={(value) => setDraft({ ...draft, chamber: value === 'all' ? undefined : value })}>
-                <Select.Trigger placeholder="All chambers" />
-                <Select.Content>
-                  <Select.Item value="all">All chambers</Select.Item>
-                  <Select.Item value="House">House</Select.Item>
-                  <Select.Item value="Senate">Senate</Select.Item>
-                </Select.Content>
-              </Select.Root>
-            </label>
-            <label>
-              <Text as="div" size="2" mb="1" weight="medium">Type</Text>
-              <Select.Root value={draft.billType ?? 'all'} onValueChange={(value) => setDraft({ ...draft, billType: value === 'all' ? undefined : value })}>
-                <Select.Trigger placeholder="All types" />
-                <Select.Content>
-                  <Select.Item value="all">All types</Select.Item>
-                  {BILL_TYPES.map((type) => (
-                    <Select.Item key={type} value={type}>{type.toUpperCase()}</Select.Item>
-                  ))}
-                </Select.Content>
-              </Select.Root>
-            </label>
-            <label>
-              <Text as="div" size="2" mb="1" weight="medium">Subject</Text>
-              <TextField.Root
-                value={draft.subject ?? ''}
-                onChange={(event) => setDraft({ ...draft, subject: event.target.value || undefined })}
-                placeholder="e.g. Health"
-              />
-            </label>
-            <label>
-              <Flex align="center" gap="2" style={{ height: 'var(--space-6)' }}>
-                <Checkbox
-                  checked={draft.hasVotes ?? false}
-                  onCheckedChange={(checked) => setDraft({ ...draft, hasVotes: checked === true })}
-                />
-                <Text size="2" weight="medium">Has votes</Text>
-              </Flex>
-            </label>
+            <BasicBillFilters filters={draft} onChange={change} searching={Boolean(draft.query?.trim())} />
             <Button type="submit">Apply filters</Button>
           </Flex>
+          <details open={hasAdvancedFilters(applied)} style={{ marginTop: 'var(--space-3)' }}>
+            <summary><Text size="2" weight="medium">More filters</Text></summary>
+            <Flex wrap="wrap" gap="3" align="end" mt="2">
+              <AdvancedBillFilters filters={draft} onChange={change} />
+            </Flex>
+          </details>
         </form>
       </Card>
 
@@ -118,20 +89,20 @@ export function BillsPage() {
               <Table.ColumnHeaderCell>Congress</Table.ColumnHeaderCell>
               <Table.ColumnHeaderCell>Chamber</Table.ColumnHeaderCell>
               <Table.ColumnHeaderCell>Votes</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>Updated</Table.ColumnHeaderCell>
+              <Table.ColumnHeaderCell>{date.label}</Table.ColumnHeaderCell>
             </Table.Row>
           </Table.Header>
           <Table.Body>
             {bills.map((bill) => (
               <Table.Row key={bill.bill_id}>
-                <Table.RowHeaderCell>
+                <Table.RowHeaderCell style={{ whiteSpace: 'nowrap' }}>
                   <Link to={`/bills/${encodeURIComponent(bill.bill_id)}`}>{label(bill) || bill.bill_id}</Link>
                 </Table.RowHeaderCell>
                 <Table.Cell>{bill.title}</Table.Cell>
                 <Table.Cell>{bill.congress ?? '—'}</Table.Cell>
                 <Table.Cell>{bill.chamber ?? '—'}</Table.Cell>
                 <Table.Cell>{bill.vote_count ? <Badge color="blue">{bill.vote_count}</Badge> : '—'}</Table.Cell>
-                <Table.Cell>{bill.updated_at ? new Date(bill.updated_at).toLocaleDateString() : '—'}</Table.Cell>
+                <Table.Cell style={{ whiteSpace: 'nowrap' }}>{date.of(bill)?.slice(0, 10) ?? '—'}</Table.Cell>
               </Table.Row>
             ))}
           </Table.Body>

@@ -50,7 +50,7 @@ export function bills(url: URL): Contracts.BillsResponse {
     ...bounds(Number(url.searchParams.get('page') ?? 1), 50, query === 'window' ? 10_001 : 150),
     bills: [{
       bill_id: billId, title: `${query} bill`, bill_type: 'hr', number: '1',
-      chamber: 'House', congress: 119, updated_at: null, vote_count: 0,
+      chamber: 'House', congress: 119, introduced_date: null, latest_action_date: null, updated_at: null, vote_count: 0,
     }],
   };
 }
@@ -118,6 +118,7 @@ export class ApiFixture {
       const types = (url.searchParams.get('types') ?? 'member,state,bill').split(',');
       await route.fulfill({ json: {
         query, types, limit: Number(url.searchParams.get('limit') ?? 20), ordering: 'grouped',
+        page: 1, totals: query === 'empty' ? {} : Object.fromEntries(types.map(type => [type, 120])),
         results: query === 'empty' ? [] : types.map(result_type => ({
           result_type, id: result_type === 'bill' ? billId : result_type === 'member' ? memberId : 'CA',
           title: `${query} ${result_type}`, subtitle: null,

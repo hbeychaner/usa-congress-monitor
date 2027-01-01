@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Query
 
 from cdm.backend.dependencies import (
@@ -14,25 +16,17 @@ from cdm.contracts.api import (
     ErrorResponse,
     SimilarBillsResponse,
 )
+from cdm.contracts.bill_filters import BillListQuery
 
 router = APIRouter(prefix="/bills", tags=["bills"])
 
 
 @router.get("/recent", response_model=BillsResponse)
 def recent_bills(
-    service: BillServiceDep,
-    limit: int = Query(default=50, ge=10, le=100),
-    page: int = Query(default=1, ge=1),
-    query: str | None = Query(default=None, max_length=200),
-    congress: int | None = Query(default=None, ge=1, le=200),
-    bill_type: str | None = Query(default=None, max_length=20),
-    chamber: str | None = Query(default=None, pattern="^(House|Senate)$"),
-    subject: str | None = Query(default=None, max_length=200),
-    has_votes: bool = Query(default=False),
+    service: BillServiceDep, query: Annotated[BillListQuery, Query()]
 ) -> BillsResponse:
-    return service.list_recent(
-        limit, page, query, congress, bill_type, chamber, subject, has_votes
-    )
+    """Bills that match the text and every filter."""
+    return service.list_bills(query)
 
 
 @router.get(

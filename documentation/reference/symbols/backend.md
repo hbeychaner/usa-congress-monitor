@@ -55,11 +55,11 @@ No declarations in this module.
 
 [Source](../../../cdm/backend/api/routes/bills.py)
 
-- function: [`recent_bills(service: BillServiceDep, limit: int=Query(default=50, ge=10, le=100), page: int=Query(default=1, ge=1), query: str \| None=Query(default=None, max_length=200), congress: int \| None=Query(default=None, ge=1, le=200), bill_type: str \| None=Query(default=None, max_length=20), chamber: str \| None=Query(default=None, pattern='^(House\|Senate)$'), subject: str \| None=Query(default=None, max_length=200), has_votes: bool=Query(default=False)) -> BillsResponse`](../../../cdm/backend/api/routes/bills.py#L22)
-- function: [`bill_detail(bill_id: str, service: BillServiceDep) -> BillDetailResponse`](../../../cdm/backend/api/routes/bills.py#L43)
-- function: [`bill_votes(bill_id: str, service: VoteServiceDep) -> BillVotesResponse`](../../../cdm/backend/api/routes/bills.py#L48)
-- function: [`bill_topics(bill_id: str, service: TopicServiceDep) -> BillTopicsResponse`](../../../cdm/backend/api/routes/bills.py#L53)
-- function: [`similar_bills(bill_id: str, service: SimilarBillServiceDep, limit: int=Query(default=10, ge=1, le=50)) -> SimilarBillsResponse`](../../../cdm/backend/api/routes/bills.py#L58)
+- function: [`recent_bills(service: BillServiceDep, query: Annotated[BillListQuery, Query()]) -> BillsResponse`](../../../cdm/backend/api/routes/bills.py#L25)
+- function: [`bill_detail(bill_id: str, service: BillServiceDep) -> BillDetailResponse`](../../../cdm/backend/api/routes/bills.py#L37)
+- function: [`bill_votes(bill_id: str, service: VoteServiceDep) -> BillVotesResponse`](../../../cdm/backend/api/routes/bills.py#L42)
+- function: [`bill_topics(bill_id: str, service: TopicServiceDep) -> BillTopicsResponse`](../../../cdm/backend/api/routes/bills.py#L47)
+- function: [`similar_bills(bill_id: str, service: SimilarBillServiceDep, limit: int=Query(default=10, ge=1, le=50)) -> SimilarBillsResponse`](../../../cdm/backend/api/routes/bills.py#L52)
 
 ## cdm/backend/api/routes/committees.py
 
@@ -122,7 +122,7 @@ No declarations in this module.
 
 [Source](../../../cdm/backend/api/routes/search.py)
 
-- function: [`search(service: SearchServiceDep, q: str=Query(min_length=1, max_length=200), types: str=Query(default='member,state,bill', max_length=200), limit: int=Query(default=20, ge=1, le=100, description='Maximum results per selected type; groups are not globally ranked.')) -> SearchResponse`](../../../cdm/backend/api/routes/search.py#L10)
+- function: [`search(service: SearchServiceDep, query: Annotated[SearchQuery, Query()]) -> SearchResponse`](../../../cdm/backend/api/routes/search.py#L13)
 
 ## cdm/backend/api/routes/states.py
 
@@ -280,21 +280,39 @@ No declarations in this module.
 - function: [`BillScopeResolver._scan(self, filters: list[JsonObject]) -> list[str]`](../../../cdm/backend/services/bill_scope_resolver.py#L169)
 - function: [`BillScopeResolver._exists(self, matches: JsonObject) -> bool`](../../../cdm/backend/services/bill_scope_resolver.py#L183)
 
+## cdm/backend/services/bill_search.py
+
+[Source](../../../cdm/backend/services/bill_search.py)
+
+- class: [`BillFilterCompiler()`](../../../cdm/backend/services/bill_search.py#L23)
+- field: [`BillFilterCompiler._PARTY: ClassVar[str]`](../../../cdm/backend/services/bill_search.py#L26)
+- field: [`BillFilterCompiler._PARTY_CODES: ClassVar[dict[PartyGroup, str]]`](../../../cdm/backend/services/bill_search.py#L27)
+- function: [`BillFilterCompiler.__init__(self, votes: BillVoteIndex, scopes: BillScopeResolver) -> None`](../../../cdm/backend/services/bill_search.py#L31)
+- function: [`BillFilterCompiler.compile(self, filters: BillFilters) -> list[JsonObject]`](../../../cdm/backend/services/bill_search.py#L35)
+- field: [`BillFilterCompiler.compile.compiled: list[JsonObject]`](../../../cdm/backend/services/bill_search.py#L42)
+- function: [`BillFilterCompiler._listed(self, filters: BillFilters) -> list[JsonObject]`](../../../cdm/backend/services/bill_search.py#L61)
+- function: [`BillFilterCompiler._party(cls, party: PartyGroup) -> JsonObject`](../../../cdm/backend/services/bill_search.py#L75)
+- function: [`BillFilterCompiler._subject(subject: str) -> JsonObject`](../../../cdm/backend/services/bill_search.py#L87)
+- function: [`BillFilterCompiler._introduced(filters: BillFilters) -> JsonObject`](../../../cdm/backend/services/bill_search.py#L104)
+- function: [`BillFilterCompiler._enacted(enacted: bool) -> JsonObject`](../../../cdm/backend/services/bill_search.py#L115)
+- field: [`BillFilterCompiler._enacted.law: JsonObject`](../../../cdm/backend/services/bill_search.py#L116)
+- class: [`BillSearch()`](../../../cdm/backend/services/bill_search.py#L122)
+- function: [`BillSearch.__init__(self, finder: BillFinder, compiler: BillFilterCompiler, reads: QueryReadConfig) -> None`](../../../cdm/backend/services/bill_search.py#L125)
+- function: [`BillSearch.run(self, text: str \| None, filters: BillFilters, sort: BillSort \| None, fields: Sequence[str], *, page: int, limit: int) -> BillHits`](../../../cdm/backend/services/bill_search.py#L132)
+
 ## cdm/backend/services/bill_service.py
 
 [Source](../../../cdm/backend/services/bill_service.py)
 
-- class: [`BillService()`](../../../cdm/backend/services/bill_service.py#L22)
-- function: [`BillService.__init__(self, client: Elasticsearch, vote_index: BillVoteIndex, reads: QueryReadConfig \| None=None, finder: BillFinder \| None=None) -> None`](../../../cdm/backend/services/bill_service.py#L25)
-- function: [`BillService.list_recent(self, limit: int=50, page: int=1, query: str \| None=None, congress: int \| None=None, bill_type: str \| None=None, chamber: str \| None=None, subject: str \| None=None, has_votes: bool=False) -> BillsResponse`](../../../cdm/backend/services/bill_service.py#L37)
-- field: [`BillService.list_recent.filters: list[JsonObject]`](../../../cdm/backend/services/bill_service.py#L52)
-- function: [`BillService.get(self, bill_id: str) -> BillDetailResponse`](../../../cdm/backend/services/bill_service.py#L81)
-- field: [`BillService.get.source: dict[str, Any]`](../../../cdm/backend/services/bill_service.py#L90)
-- function: [`BillService._subject_filter(subject: str) -> dict[str, Any]`](../../../cdm/backend/services/bill_service.py#L141)
-- function: [`BillService._summary(hit: BillHit) -> BillSummary`](../../../cdm/backend/services/bill_service.py#L160)
-- function: [`BillService._relationship_counts(self, source: dict[str, Any]) -> dict[str, int]`](../../../cdm/backend/services/bill_service.py#L172)
-- field: [`BillService._relationship_counts.counts: dict[str, int]`](../../../cdm/backend/services/bill_service.py#L173)
-- function: [`BillService._dict_list(source: dict[str, Any], field: str) -> list[dict[str, Any]]`](../../../cdm/backend/services/bill_service.py#L183)
+- class: [`BillService()`](../../../cdm/backend/services/bill_service.py#L23)
+- function: [`BillService.__init__(self, client: Elasticsearch, search: BillSearch, vote_index: BillVoteIndex, reads: QueryReadConfig) -> None`](../../../cdm/backend/services/bill_service.py#L26)
+- function: [`BillService.list_bills(self, query: BillListQuery) -> BillsResponse`](../../../cdm/backend/services/bill_service.py#L38)
+- function: [`BillService.get(self, bill_id: str) -> BillDetailResponse`](../../../cdm/backend/services/bill_service.py#L56)
+- field: [`BillService.get.source: dict[str, Any]`](../../../cdm/backend/services/bill_service.py#L65)
+- function: [`BillService._summary(hit: BillHit) -> BillSummary`](../../../cdm/backend/services/bill_service.py#L116)
+- function: [`BillService._relationship_counts(self, source: dict[str, Any]) -> dict[str, int]`](../../../cdm/backend/services/bill_service.py#L130)
+- field: [`BillService._relationship_counts.counts: dict[str, int]`](../../../cdm/backend/services/bill_service.py#L131)
+- function: [`BillService._dict_list(source: dict[str, Any], field: str) -> list[dict[str, Any]]`](../../../cdm/backend/services/bill_service.py#L141)
 
 ## cdm/backend/services/bill_vote_index.py
 
@@ -332,14 +350,15 @@ No declarations in this module.
 
 [Source](../../../cdm/backend/services/committee_service.py)
 
-- class: [`CommitteeService()`](../../../cdm/backend/services/committee_service.py#L17)
-- function: [`CommitteeService.__init__(self, client: Elasticsearch) -> None`](../../../cdm/backend/services/committee_service.py#L18)
-- function: [`CommitteeService.detail(self, system_code: str, page: int, limit: int) -> CommitteeDetailResponse`](../../../cdm/backend/services/committee_service.py#L21)
-- field: [`CommitteeService.detail.chamber: str \| None`](../../../cdm/backend/services/committee_service.py#L50)
-- field: [`CommitteeService.detail.committee_type: str \| None`](../../../cdm/backend/services/committee_service.py#L51)
-- field: [`CommitteeService.detail.bills: list[CommitteeBill]`](../../../cdm/backend/services/committee_service.py#L52)
-- field: [`CommitteeService.detail.source: dict[str, Any]`](../../../cdm/backend/services/committee_service.py#L54)
-- function: [`CommitteeService._entry(self, committees: list[dict[str, Any]], system_code: str) -> dict[str, Any] \| None`](../../../cdm/backend/services/committee_service.py#L90)
+- class: [`CommitteeService()`](../../../cdm/backend/services/committee_service.py#L18)
+- function: [`CommitteeService.__init__(self, client: Elasticsearch) -> None`](../../../cdm/backend/services/committee_service.py#L19)
+- function: [`CommitteeService.referred_to(system_code: str) -> JsonObject`](../../../cdm/backend/services/committee_service.py#L23)
+- function: [`CommitteeService.detail(self, system_code: str, page: int, limit: int) -> CommitteeDetailResponse`](../../../cdm/backend/services/committee_service.py#L39)
+- field: [`CommitteeService.detail.chamber: str \| None`](../../../cdm/backend/services/committee_service.py#L55)
+- field: [`CommitteeService.detail.committee_type: str \| None`](../../../cdm/backend/services/committee_service.py#L56)
+- field: [`CommitteeService.detail.bills: list[CommitteeBill]`](../../../cdm/backend/services/committee_service.py#L57)
+- field: [`CommitteeService.detail.source: dict[str, Any]`](../../../cdm/backend/services/committee_service.py#L59)
+- function: [`CommitteeService._entry(self, committees: list[dict[str, Any]], system_code: str) -> dict[str, Any] \| None`](../../../cdm/backend/services/committee_service.py#L95)
 
 ## cdm/backend/services/graph_service.py
 
@@ -586,19 +605,22 @@ No declarations in this module.
 
 [Source](../../../cdm/backend/services/search_service.py)
 
-- class: [`SearchService()`](../../../cdm/backend/services/search_service.py#L18)
-- function: [`SearchService.__init__(self, client: Elasticsearch, states: StateService, reads: QueryReadConfig \| None=None, bills: BillFinder \| None=None) -> None`](../../../cdm/backend/services/search_service.py#L19)
-- function: [`SearchService.search(self, q: str, types: str, limit: int) -> SearchResponse`](../../../cdm/backend/services/search_service.py#L31)
-- field: [`SearchService.search.results: list[SearchResultItem]`](../../../cdm/backend/services/search_service.py#L43)
-- function: [`SearchService.search_members(self, query: str, limit: int) -> list[SearchResultItem]`](../../../cdm/backend/services/search_service.py#L60)
-- field: [`SearchService.search_members.items: list[SearchResultItem]`](../../../cdm/backend/services/search_service.py#L72)
-- function: [`SearchService._search_bills(self, query: str, limit: int) -> list[SearchResultItem]`](../../../cdm/backend/services/search_service.py#L101)
-- field: [`SearchService._search_bills.items: list[SearchResultItem]`](../../../cdm/backend/services/search_service.py#L103)
-- function: [`SearchService._state_results(self, query: str, limit: int) -> list[SearchResultItem]`](../../../cdm/backend/services/search_service.py#L124)
-- field: [`SearchService._state_results.results: list[SearchResultItem]`](../../../cdm/backend/services/search_service.py#L128)
-- function: [`SearchService._normalize_member_id(raw_id: str) -> str`](../../../cdm/backend/services/search_service.py#L144)
-- function: [`SearchService._member_query(query: str, size: int) -> JsonObject`](../../../cdm/backend/services/search_service.py#L150)
-- field: [`SearchService._member_query.should: list[JsonObject]`](../../../cdm/backend/services/search_service.py#L151)
+- class: [`SearchPage(BaseModel)`](../../../cdm/backend/services/search_service.py#L22)
+- field: [`SearchPage.items: list[SearchResultItem]`](../../../cdm/backend/services/search_service.py#L25)
+- field: [`SearchPage.total: int`](../../../cdm/backend/services/search_service.py#L26)
+- class: [`SearchService()`](../../../cdm/backend/services/search_service.py#L29)
+- function: [`SearchService.__init__(self, client: Elasticsearch, states: StateService, bills: BillSearch, reads: QueryReadConfig) -> None`](../../../cdm/backend/services/search_service.py#L30)
+- function: [`SearchService.search(self, query: SearchQuery) -> SearchResponse`](../../../cdm/backend/services/search_service.py#L42)
+- field: [`SearchService.search.pages: dict[SearchKind, SearchPage]`](../../../cdm/backend/services/search_service.py#L46)
+- function: [`SearchService.search_members(self, query: str, limit: int) -> list[SearchResultItem]`](../../../cdm/backend/services/search_service.py#L64)
+- function: [`SearchService._member_results(self, query: str, limit: int, offset: int) -> SearchPage`](../../../cdm/backend/services/search_service.py#L68)
+- field: [`SearchService._member_results.items: list[SearchResultItem]`](../../../cdm/backend/services/search_service.py#L78)
+- function: [`SearchService._bill_results(self, text: str, query: SearchQuery) -> SearchPage`](../../../cdm/backend/services/search_service.py#L107)
+- field: [`SearchService._bill_results.items: list[SearchResultItem]`](../../../cdm/backend/services/search_service.py#L112)
+- function: [`SearchService._state_results(self, text: str, limit: int, offset: int) -> SearchPage`](../../../cdm/backend/services/search_service.py#L133)
+- function: [`SearchService._normalize_member_id(raw_id: str) -> str`](../../../cdm/backend/services/search_service.py#L145)
+- function: [`SearchService._member_query(query: str, size: int, offset: int) -> JsonObject`](../../../cdm/backend/services/search_service.py#L151)
+- field: [`SearchService._member_query.should: list[JsonObject]`](../../../cdm/backend/services/search_service.py#L152)
 
 ## cdm/backend/services/similar_bill_service.py
 

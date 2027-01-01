@@ -2,13 +2,11 @@ import os
 from collections.abc import Iterator
 from enum import StrEnum
 from pathlib import Path
-from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
 from elasticsearch import Elasticsearch
 
-from cdm.backend.services.bill_service import BillService
 from cdm.config import get_config
 from cdm.config.source_policy import SourceName
 from cdm.container import Container
@@ -28,6 +26,7 @@ from cdm.store.indexer import to_document
 from cdm.store.opensearch import bulk_upsert, read_alias
 from cdm.utils.json_types import JsonObject
 from cdm.workers.index_runner import ArchiveReplayer
+from tests.search_fixture import SearchServices
 
 
 class ProjectionRoute(StrEnum):
@@ -235,7 +234,7 @@ class TestCanonicalProjection:
     ) -> None:
         client, index = projection.client, projection.index
         client.indices.put_alias(index=index, name=read_alias("bill"))
-        service = BillService(client, Mock())
+        service = SearchServices(client).bills
         bill_id = "bill:118:hr:1"
         client.index(
             index=index,

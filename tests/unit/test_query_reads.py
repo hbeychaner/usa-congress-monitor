@@ -20,12 +20,13 @@ from cdm.backend.services.bill_service import BillService
 from cdm.backend.services.bill_vote_index import BillVoteIndex
 from cdm.backend.services.member_service import MemberService
 from cdm.backend.services.search_service import SearchService
-from cdm.backend.services.state_service import StateService
-from cdm.config.query_reads import QueryReadConfig
+from cdm.config.query_reads import QueryReadConfig, SearchKind
 from cdm.contracts.api import BillsResponse
+from cdm.contracts.bill_filters import BillListQuery, SearchQuery
 from cdm.contracts.queries import QueryReadError
 from cdm.store.client import IncompleteSearchError
 from cdm.utils.json_types import JsonObject
+from tests.search_fixture import SearchServices
 
 
 def response(body: JsonObject) -> ObjectApiResponse[JsonObject]:
@@ -77,19 +78,19 @@ def test_listing_bounds_precede_all_reads_and_use_stable_narrow_pages(
     votes = Mock(spec=BillVoteIndex)
     votes.counts.return_value = {}
     service = (
-        BillService(client, votes)
+        SearchServices(client, votes=votes).bills
         if service_kind == "bill"
         else MemberService(client, Mock(spec=SearchService))
     )
     with pytest.raises(QueryReadError):
         if isinstance(service, BillService):
-            service.list_recent(page=101, limit=100, has_votes=True)
+            service.list_bills(BillListQuery(page=101, limit=100, has_votes=True))
         else:
             service.list_members(None, None, None, None, page=101, limit=100)
     client.search.assert_not_called()
     votes.bill_ids.assert_not_called()
     result = (
-        service.list_recent(page=100, limit=100)
+        service.list_bills(BillListQuery(page=100, limit=100))
         if isinstance(service, BillService)
         else service.list_members(None, None, None, None, page=100, limit=100)
     )
@@ -109,6 +110,7 @@ def test_grouped_search_does_not_starve_bills_or_hide_a_fifty_result_cap(
         response(
             {
                 "hits": {
+                    "total": {"value": limit + 1},
                     "hits": [
                         {"_source": {"id": f"person:A{n:06}", "name": "Health Member"}}
                         for n in range(limit)
@@ -128,14 +130,15 @@ def test_grouped_search_does_not_starve_bills_or_hide_a_fifty_result_cap(
             }
         ),
     ]
-    result = SearchService(client, Mock(spec=StateService)).search(
-        "health", "member,bill,member", limit
+    result = SearchServices(client).search.search(
+        SearchQuery(q="health", types="member,bill,member", limit=limit)
     )
     assert len(result.results) == limit * 2
     assert [item.result_type for item in result.results] == ["member"] * limit + [
         "bill"
     ] * limit
     assert result.ordering == "grouped"
+    assert result.totals == {SearchKind.MEMBER: limit + 1, SearchKind.BILL: limit}
     for call in client.search.call_args_list:
         body = call.kwargs["body"]
         assert body["size"] == limit and body["sort"][-1] == {"id": "asc"}
@@ -226,9 +229,9 @@ async def test_http_budget_failures_are_standard_422_without_dependency_reads(
 ) -> None:
     client = Mock(spec=Elasticsearch)
     services = (
-        (get_bill_service, BillService(client, Mock(spec=BillVoteIndex))),
+        (get_bill_service, SearchServices(client).bills),
         (get_member_service, MemberService(client, Mock(spec=SearchService))),
-        (get_search_service, SearchService(client, Mock(spec=StateService))),
+        (get_search_service, SearchServices(client).search),
     )
     for dependency, service in services:
         monkeypatch.setitem(

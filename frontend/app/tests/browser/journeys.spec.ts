@@ -235,6 +235,29 @@ test('search stays idle, restores a custom limit, groups results and distinguish
   await expect(page.getByRole('heading', { name: 'Search Summary', exact: true })).toHaveCount(0);
 });
 
+test('advanced bill filters and order are restored, applied and kept when opening a search in Bills', async ({ page, api }) => {
+  await page.goto('/bills?query=tax&party=other&enacted=true&sponsor=S000033&sort=introduced');
+  await expect(page.getByRole('textbox', { name: 'Sponsor ID', exact: true })).toHaveValue('S000033');
+  await expect(page.getByRole('combobox', { name: 'Outcome', exact: true })).toHaveText('Became law');
+  await expect(page.getByRole('combobox', { name: 'Sort by', exact: true })).toHaveText('Newest introduced');
+  await expect(page.getByRole('columnheader', { name: 'Introduced', exact: true })).toBeVisible();
+  await page.getByRole('textbox', { name: 'Sponsor ID', exact: true }).fill('');
+  await page.getByRole('textbox', { name: 'Committee code', exact: true }).fill('hsju00');
+  await page.getByRole('button', { name: 'Apply filters', exact: true }).click();
+  await expect.poll(() => Object.fromEntries(api.last('/api/v1/bills/recent').searchParams)).toEqual({
+    query: 'tax', party: 'other', enacted: 'true', committee: 'hsju00', sort: 'introduced', page: '1', limit: '50',
+  });
+
+  await page.goto('/search?q=tax&types=bill&party=republican&sort=latest_action');
+  await expect(page.getByText('Bill filters (active)', { exact: true })).toBeVisible();
+  expect(api.last('/api/v1/search').searchParams.get('party')).toBe('republican');
+  await page.getByRole('link', { name: 'See all matching bills', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Bills', exact: true })).toBeVisible();
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({
+    query: 'tax', party: 'republican', sort: 'latest_action',
+  });
+});
+
 test('invalid URL states issue no data reads', async ({ page, api }) => {
   for (const path of ['/bills?page=0', '/members?chamber=Invalid', '/search?q=health&limit=101']) {
     await page.goto(path);

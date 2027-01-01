@@ -12,9 +12,9 @@ const { billQuery, memberQuery, searchQuery, SEARCH_TYPES } = await import(
 );
 
 for (const [name, codec, query] of [
-    ['bill', billQuery, 'query=Health+%26+care&congress=119&chamber=House&bill_type=hr&subject=Children%27s+health&has_votes=true&page=3'],
+    ['bill', billQuery, 'query=Health+%26+care&congress=119&chamber=House&bill_type=hr&subject=Children%27s+health&has_votes=true&sponsor=S000033&party=other&committee=hsju00&policy_area=Taxation&topic=3&metasubject=8&introduced_from=2023-01-03&introduced_to=2024-01-03&enacted=false&sort=introduced&page=3'],
     ['member', memberQuery, 'query=O%27Brien&state=South+Dakota&chamber=Senate&party=Independent&page=2'],
-    ['search', searchQuery, 'q=Health+%26+%E2%9C%93&types=member,bill&limit=28'],
+    ['search', searchQuery, 'q=Health+%26+%E2%9C%93&types=member,bill&limit=28&party=republican&enacted=true&sort=latest_action'],
 ]) {
     test(`${name} defaults serialize without noisy default parameters`, () => {
         const parsed = codec.read(new URLSearchParams());
@@ -79,7 +79,7 @@ for (const raw of ['false', '0', 'no', 'off', 'FALSE']) {
     });
 }
 
-for (const query of ['has_votes=invalid', 'has_votes=', 'chamber=unknown', 'bill_type=unknown', 'subject=one&subject=two']) {
+for (const query of ['has_votes=invalid', 'has_votes=', 'chamber=unknown', 'bill_type=unknown', 'subject=one&subject=two', 'party=green', 'sort=oldest', 'enacted=maybe', 'topic=x', 'introduced_from=2023']) {
     test(`invalid bill URL '${query}' carries an actionable error`, () => {
         assert.match(billQuery.read(new URLSearchParams(query)).error?.message ?? '', /Invalid URL parameter/);
     });

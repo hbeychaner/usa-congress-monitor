@@ -15,15 +15,12 @@ from elasticsearch import Elasticsearch
 from elasticsearch.helpers import bulk
 from pydantic import BaseModel, TypeAdapter
 
-from cdm.backend.services.bill_service import BillService
-from cdm.backend.services.bill_vote_index import BillVoteIndex
-from cdm.backend.services.search_service import SearchService
-from cdm.backend.services.state_service import StateService
 from cdm.config import get_config
 from cdm.container import Container
-from cdm.store.bill_search import BillFinder, BillQueryBuilder
+from cdm.contracts.bill_filters import BillListQuery, SearchQuery
 from cdm.store.index_manager import load_definitions
 from cdm.utils.json_types import JsonObject
+from tests.search_fixture import SearchServices
 
 REAL = "bill:107:hr:1"
 REPEAL = "bill:118:hr:20"
@@ -106,11 +103,10 @@ def client() -> Iterator[Mock]:
 def test_expected_bills_in_expected_order(
     client: Mock, text: str, expected: list[str]
 ) -> None:
-    finder = BillFinder(client, BillQueryBuilder(str.lower))
-    search = SearchService(client, Mock(spec=StateService), bills=finder)
-    votes = Mock(spec=BillVoteIndex, **{"counts.return_value": {}})
-    page = BillService(client, votes, finder=finder).list_recent(query=text)
-    found = [item.id for item in search.search(text, "bill", 20).results]
+    services = SearchServices(client)
+    page = services.bills.list_bills(BillListQuery(query=text))
+    results = services.search.search(SearchQuery(q=text, types="bill")).results
+    found = [item.id for item in results]
     if text == "lantern keeper":
         found, expected = sorted(found), sorted(expected)
         assert sorted(item.bill_id for item in page.bills) == expected

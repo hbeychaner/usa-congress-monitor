@@ -55,6 +55,8 @@ class QueryReadConfig(BaseModel):
         "type",
         "number",
         "origin_chamber",
+        "introduced_date",
+        "latest_action.action_date",
         "update_date",
     )
     member_search_fields: tuple[str, ...] = (

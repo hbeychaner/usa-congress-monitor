@@ -67,7 +67,7 @@ Source: [search routes](../../cdm/backend/api/routes/search.py) and
 
 | Endpoint | Parameters and behavior |
 | --- | --- |
-| `GET /search` | Required nonempty `q` (maximum 200 characters); comma-separated `types=member,state,bill`; `limit=20`, range 1–100 **per selected type**. |
+| `GET /search` | Required nonempty `q` (maximum 200 characters); comma-separated `types=member,state,bill`; `limit=20`, range 1–100 **per selected type**; `page`; `sort` and all [bill filters](#bill-filters), which apply to the bills only. `totals` gives the matches per type. |
 
 `SearchService.search` trims the query and returns no results for whitespace-only
 input. Type selections are case-normalized and deduplicated; unknown types return
@@ -170,11 +170,40 @@ Source: [bill routes](../../cdm/backend/api/routes/bills.py),
 
 | Endpoint | Purpose and query parameters |
 | --- | --- |
-| `GET /bills/recent` | `page>=1`, `limit=50` (10–100), optional `query`, `congress` (1–200), `bill_type`, `chamber=House|Senate`, `subject`, and `has_votes=false`. |
+| `GET /bills/recent` | `page>=1`, `limit=50` (10–100), optional `query`, `sort`, and the [bill filters](#bill-filters) below. |
 | `GET /bills/{bill_id}` | Stored bill details, relationships, and available full text. |
 | `GET /bills/{bill_id}/votes` | De-duplicated bill vote summaries across two source families. |
 | `GET /bills/{bill_id}/topics` | Latest-model non-outlier assignments, labels, and probabilities. |
 | `GET /bills/{bill_id}/similar` | Cached-embedding nearest neighbors; `limit=10`, range 1–50. |
+
+#### Bill filters
+
+[`BillFilters`](../../cdm/contracts/bill_filters.py) is the one definition of the filters
+for `/bills/recent` and `/search`, and
+[`BillSearch`](../../cdm/backend/services/bill_search.py) runs both. The same text,
+filters and `sort` therefore return the same bills in the same order. All given filters
+must match.
+
+| Parameter | Matches |
+| --- | --- |
+| `congress` | 1–200 |
+| `bill_type` | `hr`, `s`, `hjres`, `sjres`, `hconres`, `sconres`, `hres`, `sres` |
+| `chamber` | `House` or `Senate`, where the bill was introduced |
+| `sponsor` | Bioguide ID of the sponsor, such as `S000033` |
+| `party` | `democratic`, `republican` or `other`: the sponsor's party on the bill, not today's. Bills without a known sponsor match none. |
+| `committee` | System code of a committee or subcommittee, such as `hsju00` |
+| `policy_area` | Exact name of the policy area |
+| `subject` | Exact name of a legislative subject or policy area |
+| `topic`, `metasubject` | Number of a topic or topic group of the published model |
+| `introduced_from`, `introduced_to` | Dates, both included |
+| `enacted` | `true`: became law, `false`: did not |
+| `has_votes` | `true`: at least one recorded vote |
+
+`sort` is `relevance` (needs a text), `introduced`, `latest_action` or `updated`; dates run
+from new to old. The default is `relevance` with a text and `updated` without. Empty
+parameters are ignored. Invalid values and unknown parameters return 422 and name the
+parameter. Committees and subjects of bills before 2003 are still being fetched, so those
+two filters miss some of them (#101).
 
 `list_recent` filters `source_type=bill`, sorts by descending `update_date` then
 ascending canonical keyword `id`, projects only summary fields, and
@@ -389,9 +418,9 @@ both controls and results.
 
 | Page | URL parameters |
 | --- | --- |
-| `/bills` | `query`, `congress`, `chamber`, `bill_type`, `subject`, `has_votes`, `page` |
+| `/bills` | `query`, `sort`, `page`, and every [bill filter](#bill-filters) |
 | `/members` | `query`, `state`, `chamber`, `party`, `page` |
-| `/search` | `q`, comma-separated `types`, `limit` (per type) |
+| `/search` | `q`, comma-separated `types`, `limit` (per type), `sort`, and every [bill filter](#bill-filters) |
 
 For example, `/bills?subject=Health&congress=119&has_votes=true&page=2`
 retains the existing subject-link behavior while restoring the other filters.

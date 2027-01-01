@@ -120,9 +120,12 @@ export function MemberProfilePage() {
               ) : null}
               <Badge variant="soft">Bioguide: {member.bioguide_id}</Badge>
             </Flex>
-            <Flex>
+            <Flex gap="2" wrap="wrap">
               <Button size="1" variant="soft" asChild>
                 <Link to={`/graph?member=${encodeURIComponent(member.bioguide_id)}`}>View in member graph</Link>
+              </Button>
+              <Button size="1" variant="soft" asChild>
+                <Link to={`/bills?sponsor=${encodeURIComponent(member.bioguide_id)}`}>Search sponsored bills</Link>
               </Button>
             </Flex>
           </Flex>

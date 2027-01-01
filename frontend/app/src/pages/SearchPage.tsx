@@ -2,10 +2,12 @@ import { Button, Card, Flex, Heading, Select, Text, TextField } from '@radix-ui/
 import { useCallback, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 
+import type { BillFilters } from '../api/bills';
 import { fetchSearch, type SearchResponse } from '../api/search';
+import { AdvancedBillFilters, BasicBillFilters } from '../components/BillFilterFields';
 import { useRead } from '../hooks/useRead';
 import { useQueryForm } from '../hooks/useQueryForm';
-import { searchQuery, SEARCH_TYPES, type SearchKind } from '../shared/queryState';
+import { billFilterParams, billQuery, encode, searchQuery, SEARCH_TYPES, type SearchKind } from '../shared/queryState';
 
 function resultHref(resultType: string, id: string): string | null {
     if (resultType === 'member') {
@@ -22,10 +24,13 @@ function resultHref(resultType: string, id: string): string | null {
 
 export function SearchPage() {
     const { applied, draft, setDraft, apply, error: urlError, requestKey } = useQueryForm(searchQuery);
-    const { query, types: selectedTypes, limit } = draft;
+    const { query, types: selectedTypes, limit, filters } = draft;
+    const filtered = [...encode(billFilterParams(applied.filters)).keys()].length > 0;
+    const allBills = `/bills?${billQuery.write({ ...applied.filters, query: applied.query, page: 1 }).toString()}`;
     const request = useCallback(() => fetchSearch(applied), [applied, requestKey]);
     const { data: result, error: readError, loading } = useRead(!urlError && applied.query ? request : null);
     const error = urlError ?? readError;
+    const billTotal = result?.totals.bill ?? 0;
 
     const groupedResults = (result?.results ?? []).reduce<Record<string, SearchResponse['results']>>(
         (acc, item) => {
@@ -39,6 +44,10 @@ export function SearchPage() {
     function toggleType(type: SearchKind) {
         setDraft(previous => ({ ...previous, types: previous.types.includes(type)
             ? previous.types.filter(item => item !== type) : [...previous.types, type] }));
+    }
+
+    function change(changed: Partial<BillFilters>) {
+        setDraft({ ...draft, filters: { ...filters, ...changed } });
     }
 
     function onSubmit(event: FormEvent) {
@@ -93,6 +102,16 @@ export function SearchPage() {
                         </Select.Content>
                     </Select.Root>
                 </label>
+                {selectedTypes.includes('bill') ? (
+                    <details style={{ marginTop: 'var(--space-3)' }}>
+                        <summary><Text size="2" weight="medium">Bill filters{filtered ? ' (active)' : ''}</Text></summary>
+                        <Text as="p" size="2" color="gray">These apply to bills only, not to members or states.</Text>
+                        <Flex wrap="wrap" gap="3" align="end" mt="2">
+                            <BasicBillFilters filters={filters} onChange={change} searching />
+                            <AdvancedBillFilters filters={filters} onChange={change} />
+                        </Flex>
+                    </details>
+                ) : null}
             </Card>
 
             {error ? <Card size="3" role="alert"><Text as="p">Search failed: {error.message}</Text></Card> : null}
@@ -120,6 +139,11 @@ export function SearchPage() {
                         Object.entries(groupedResults).map(([group, items]) => (
                             <Card size="3" key={group}>
                                 <Heading size="4" mb="2">{group.toUpperCase()}</Heading>
+                                {group === 'bill' && billTotal > items.length ? (
+                                    <Text as="p" size="2" mb="2">
+                                        First {items.length} of {billTotal.toLocaleString()}. <Link to={allBills}>See all matching bills</Link>
+                                    </Text>
+                                ) : null}
                                 <Flex direction="column" gap="2">
                                     {items.map((item) => (
                                         <Text as="p" key={item.id}>

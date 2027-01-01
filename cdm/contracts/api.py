@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import Field, JsonValue
 
+from cdm.config.query_reads import SearchKind
 from cdm.config.sources import DataSourceName, SourceOrigin
 from cdm.contracts.analysis import AnalysisResponse, AnalysisState, AnalysisStatus
 from cdm.contracts.base import ResponseModel
@@ -329,7 +330,9 @@ class SearchResponse(ResponseModel):
     query: str
     types: list[str]
     limit: int = Field(description="Maximum results per selected entity type.")
+    page: int = 1
     ordering: Literal["grouped"] = "grouped"
+    totals: dict[SearchKind, int] = Field(description="Matches per selected type.")
     results: list[SearchResultItem]
 
 
@@ -340,6 +343,8 @@ class BillSummary(ResponseModel):
     bill_type: str | None = None
     number: str | None = None
     chamber: str | None = None
+    introduced_date: str | None = None
+    latest_action_date: str | None = None
     updated_at: str | None = None
     vote_count: int = 0
 
