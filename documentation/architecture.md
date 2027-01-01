@@ -135,8 +135,8 @@ details.
 
 - **Local (Docker Compose):** Runs Elasticsearch, RabbitMQ, Redis, FastAPI,
   React/Vite, one `operations` worker (handling ingestion refresh, indexing and
-  maintenance), one `analytics` worker for the weekly rebuilds, and the Celery Beat
-  scheduler, talking to native host Ollama. Dedicated acquisition workers and Kibana
+  maintenance), one `analytics` worker for the weekly rebuilds, one `backup` worker,
+  and the Celery Beat scheduler, talking to native host Ollama. Dedicated acquisition workers and Kibana
   are separate Compose profiles, not started by `make local`; see the
   [profile table](guides/configuration-and-deployment.md#managed-stack-compose).
 - **Google Cloud (`infra/` & `deploy/`):** Deploys the frontend and FastAPI

@@ -26,6 +26,8 @@
 
 ### Changed
 
+- The ingestion guide starts with the table of every source and its schedule, the README
+  says what loads by itself after `make local`, and both point to the roadmap issue (#25).
 - Fetch details of the weekly Congress.gov lists only for new and changed records, plus a
   quarter of the others, so that every record is checked within four weeks
   (`DETAIL_RECHECK_WEEKS`). Every record of the current Congress was fetched each week,
