@@ -95,14 +95,14 @@ export function BillsPage() {
           <Table.Body>
             {bills.map((bill) => (
               <Table.Row key={bill.bill_id}>
-                <Table.RowHeaderCell>
+                <Table.RowHeaderCell style={{ whiteSpace: 'nowrap' }}>
                   <Link to={`/bills/${encodeURIComponent(bill.bill_id)}`}>{label(bill) || bill.bill_id}</Link>
                 </Table.RowHeaderCell>
                 <Table.Cell>{bill.title}</Table.Cell>
                 <Table.Cell>{bill.congress ?? '—'}</Table.Cell>
                 <Table.Cell>{bill.chamber ?? '—'}</Table.Cell>
                 <Table.Cell>{bill.vote_count ? <Badge color="blue">{bill.vote_count}</Badge> : '—'}</Table.Cell>
-                <Table.Cell>{date.of(bill)?.slice(0, 10) ?? '—'}</Table.Cell>
+                <Table.Cell style={{ whiteSpace: 'nowrap' }}>{date.of(bill)?.slice(0, 10) ?? '—'}</Table.Cell>
               </Table.Row>
             ))}
           </Table.Body>
