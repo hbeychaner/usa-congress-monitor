@@ -688,13 +688,13 @@ or graph database, so an answer is as current as the records.
 | cosponsored | member | bill | `cosponsor_bioguide_ids` | date of cosponsorship | bill ID + member ID |
 | voted | member | roll call, and its bill through `legislation_id` | `yea_ids`, `nay_ids`, `present_ids`, `not_voting_ids` | `date` | roll call ID + member ID |
 | sponsored an amendment | member | amendment | `sponsor_bioguide_ids` | submitted | amendment ID + member ID |
-| amends | amendment | bill | `amended_bill.id` | submitted | amendment ID |
+| amends | amendment | bill | `amended_bill_id` | submitted | amendment ID |
 
 Topics join when a question is asked, and the answer names the topic model version,
 because topic IDs change when the model is retrained.
 
-Measured on 19,815 bills, the largest topic group, each question took 14 to 54 ms
-(median). Consider a separate index if a question must filter single relationships or
+Measured on 19,815 bills, the largest topic group, the sponsor and vote questions took
+46 to 54 ms (median). Consider a separate index if a question must filter single relationships or
 takes longer than 500 ms, and a graph database if questions need open-ended paths of
 three or more steps.
 
