@@ -67,6 +67,10 @@ These schedules keep the system itself in order:
   job. These are mostly from the 94th and 95th Congress, which GovInfo's bulk files do
   not cover. Any bill whose `hydration_status` is `unknown` is included until its details
   arrive; one that the API cannot supply is not requested again and again.
+  First of all come bills that lack only their committees or subjects, mostly from the
+  93rd to 107th Congress: 1,000 per job, with two requests per bill. `checked_details`
+  records what was received, also when the source has none, so each bill is asked for once.
+  The responses are kept in the record library under `bill_details`.
 - **Weekly API lists.** These endpoints ignore date filters, so the whole list is read
   again. One group runs per night: the one refreshed longest ago. A computer that is
   often off therefore still reaches every group, and a failed group runs again in the

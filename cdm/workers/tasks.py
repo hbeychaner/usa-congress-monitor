@@ -86,6 +86,17 @@ def run_ingest_job(self: object, job_id: str) -> JsonObject:
     return _execute(self, job_id, _container().ingest_runner.run)
 
 
+@celery_app.task(
+    bind=True,
+    name=TaskName.RUN_BILL_DETAILS.value,
+    soft_time_limit=get_config().queue.celery_ingest_soft_time_limit,
+    time_limit=get_config().queue.celery_ingest_time_limit,
+)
+def run_bill_details_job(self: object, job_id: str) -> JsonObject:
+    """Fetch the details that older bills lack."""
+    return _execute(self, job_id, _container().bill_details_runner.run)
+
+
 @celery_app.task(bind=True, name=TaskName.RUN_ANALYTICS_CLEANUP.value)
 def run_analytics_cleanup(self: object, job_id: str) -> JsonObject:
     """Verify live analytics and prune superseded derived generations."""

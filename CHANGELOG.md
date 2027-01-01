@@ -15,6 +15,11 @@
 - The same schedule fetches the sponsor, actions, subjects and summaries of 26,694 bills
   of the 94th and 95th Congress (1975 to 1978), which were known only from a list. They
   were missing from every search and analysis by sponsor or subject (#24).
+- It also fetches the committees and subjects that most bills of 1973 to 2002 lack. Earlier
+  imports had stored only a count and a link, and marked the bills as complete. Each bill
+  now records which of these details were received, so a bill without subjects at the source
+  is told apart from one that was never asked for, also in the coverage report. Bills
+  fetched from the Congress.gov API now keep their subcommittees (#101).
 - Report how complete the stored records are, for every index and Congress. The Admin page
   and `scripts/report_coverage.py` separate fields that are present, empty at the source,
   missing, and never checked. The system status now lists every index (#23).

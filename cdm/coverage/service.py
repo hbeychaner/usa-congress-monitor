@@ -108,7 +108,7 @@ class IndexCoverageCounter:
                     "bool": {"filter": gap, "must_not": [present]}
                 }
             filters[f"{position}.{self._NONE}"] = {
-                "bool": {"filter": [reader.checked()], "must_not": [present, *gap]}
+                "bool": {"filter": [reader.checked(field)], "must_not": [present, *gap]}
             }
         return {"filters": {"filters": filters}}
 
