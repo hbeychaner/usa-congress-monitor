@@ -313,7 +313,7 @@ class BackupConfig(_Section):
     )
     backup_index_pattern: str = "congress-*"
     backup_min_free_bytes: int = Field(default=20 * 1024**3, gt=0)
-    backup_page_docs: int = Field(default=200, gt=0)
+    backup_page_docs: int = Field(default=1000, gt=0)
     backup_page_bytes: int = Field(default=32 * 1024**2, gt=0)
     backup_compression: int = Field(default=5, ge=1, le=9)
     # Records of each index restored into a temporary index after every upload.

@@ -64,7 +64,7 @@ stack-up:
 	@grep -Eq '^ELASTIC_API_KEY[[:space:]]*=[[:space:]]*[^[:space:]]' .env || $(MAKE) es-api-key
 	@$(COMPOSE) -f docker-compose.fullstack.yml up -d --build --wait --wait-timeout 180 --renew-anon-volumes --remove-orphans
 	@$(COMPOSE) -f docker-compose.fullstack.yml exec -T backend python scripts/ensure_ollama.py --check-only
-	@echo "Full stack started: frontend=http://localhost:5173 backend=http://$$($(COMPOSE) -f docker-compose.fullstack.yml port backend 8000)"
+	@echo "Full stack started; make stack-status lists the addresses."
 
 ensure-ollama:
 	@uv run --frozen python scripts/ensure_ollama.py
