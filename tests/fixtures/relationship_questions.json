@@ -1,0 +1,45 @@
+{
+  "members": ["A000001", "B000002", "C000003", "D000004"],
+  "topic": {"model_version": "test-1", "topic_id": 7, "bill_ids": ["bill:118:hr:1", "bill:118:s:2"]},
+  "bills": [
+    {"id": "bill:118:hr:1", "sponsor_bioguide_ids": ["A000001"], "cosponsor_bioguide_ids": ["B000002", "C000003"]},
+    {"id": "bill:118:s:2", "sponsor_bioguide_ids": ["C000003"], "cosponsor_bioguide_ids": ["B000002"]},
+    {"id": "bill:118:hr:3", "sponsor_bioguide_ids": ["D000004"], "cosponsor_bioguide_ids": []}
+  ],
+  "votes": [
+    {"id": "rollcall:118:house:1", "legislation_id": "bill:118:hr:1", "question": "On Passage", "vote_class": "passage", "yea_ids": ["A000001", "B000002"], "nay_ids": ["D000004"], "present_ids": [], "not_voting_ids": ["C000003"]},
+    {"id": "rollcall:118:house:2", "legislation_id": "bill:118:hr:1", "question": "On Motion to Table", "vote_class": "procedure", "yea_ids": ["D000004"], "nay_ids": ["A000001", "B000002"], "present_ids": ["C000003"], "not_voting_ids": []},
+    {"id": "rollcall:118:house:3", "legislation_id": "bill:118:hr:1", "question": "On Agreeing to the Amendment", "vote_class": "amendment", "yea_ids": ["C000003", "D000004"], "nay_ids": ["A000001", "B000002"], "present_ids": [], "not_voting_ids": []},
+    {"id": "rollcall:118:house:4", "legislation_id": "bill:118:s:2", "question": "On Motion to Suspend the Rules and Pass", "vote_class": "passage", "yea_ids": ["A000001", "B000002", "C000003"], "nay_ids": ["D000004"], "present_ids": [], "not_voting_ids": []},
+    {"id": "rollcall:118:house:5", "legislation_id": "bill:118:hr:3", "question": "On Passage", "vote_class": "passage", "yea_ids": ["D000004"], "nay_ids": ["A000001"], "present_ids": ["B000002"], "not_voting_ids": ["C000003"]}
+  ],
+  "amendments": [
+    {"id": "amendment:118:hamdt:10", "amended_bill_id": "bill:118:hr:1", "sponsor_bioguide_ids": ["D000004"]},
+    {"id": "amendment:118:hamdt:11", "amended_bill_id": "bill:118:hr:1", "sponsor_bioguide_ids": ["D000004"]},
+    {"id": "amendment:118:samdt:12", "amended_bill_id": "bill:118:s:2", "sponsor_bioguide_ids": ["A000001"]},
+    {"id": "amendment:118:hamdt:13", "amended_bill_id": "bill:118:hr:3", "sponsor_bioguide_ids": ["B000002"]}
+  ],
+  "expected": {
+    "sponsors_of_bills": {
+      "bill_ids": ["bill:118:hr:1", "bill:118:hr:3"],
+      "sponsored": {"A000001": 1, "D000004": 1},
+      "cosponsored": {"B000002": 1, "C000003": 1}
+    },
+    "sponsors_of_topic": {
+      "sponsored": {"A000001": 1, "C000003": 1},
+      "cosponsored": {"B000002": 2, "C000003": 1}
+    },
+    "voters_on_topic": {
+      "yea": {"A000001": 2, "B000002": 2, "C000003": 1},
+      "nay": {"D000004": 2},
+      "present": {},
+      "not_voting": {"C000003": 1}
+    },
+    "amenders_of_topic": {"A000001": 1, "D000004": 2},
+    "pairs": [
+      {"members": ["A000001", "B000002"], "sponsored_together": 1, "votes_shared": 4, "votes_agreed": 4},
+      {"members": ["A000001", "D000004"], "sponsored_together": 0, "votes_shared": 5, "votes_agreed": 0},
+      {"members": ["B000002", "C000003"], "sponsored_together": 2, "votes_shared": 2, "votes_agreed": 1}
+    ]
+  }
+}

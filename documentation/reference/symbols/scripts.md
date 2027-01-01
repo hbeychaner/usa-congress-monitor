@@ -88,7 +88,7 @@ Generated from declarations; see the catalogue scope in the index.
 
 [Source](../../../scripts/ingest_votes.py)
 
-- function: [`main() -> None`](../../../scripts/ingest_votes.py#L28)
+- function: [`main() -> None`](../../../scripts/ingest_votes.py#L30)
 
 ## scripts/load_bill_text.py
 

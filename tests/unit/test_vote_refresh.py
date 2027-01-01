@@ -10,6 +10,8 @@ import pytest
 import requests
 from elasticsearch import Elasticsearch
 
+from cdm.ingest.motion_texts import BillActionMotionTexts
+from cdm.ingest.vote_classes import VoteClassifier
 from cdm.ingest.voteview import CsvKind, VoteIngestor, VoteviewClient
 from cdm.jobs.payloads import VoteRefreshPayload
 from cdm.jobs.store import JobKind, JobStatus, JobStore
@@ -47,6 +49,7 @@ class VoteHarness:
             VoteIngestor(
                 Mock(spec=Elasticsearch),
                 VoteviewClient(root / "cache", session=Voteview(senate_status)),  # type: ignore[arg-type]
+                VoteClassifier(Mock(spec=BillActionMotionTexts)),
             ),
         )
 

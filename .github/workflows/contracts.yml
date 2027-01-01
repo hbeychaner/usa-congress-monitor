@@ -129,6 +129,8 @@ jobs:
           tests/unit/test_source_freshness.py
           tests/unit/test_source_refresh.py
           tests/unit/test_vote_refresh.py
+          tests/unit/test_vote_classes.py
+          tests/unit/test_relationship_questions.py
           tests/unit/test_schedules.py
           tests/unit/test_communication_ids.py
           tests/unit/test_record_ids.py

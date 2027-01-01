@@ -931,6 +931,7 @@ rollcall:
       question:         { type: keyword }
       description:      { type: text }
       result:           { type: keyword }
+      vote_class:       { type: keyword }          # passage | amendment | procedure | nomination | other | unclear
       bill_number:      { type: keyword }
       legislation_id:   { type: keyword }          # bill:{congress}:{type_lower}:{number}
       yea_count:        { type: integer }

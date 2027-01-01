@@ -973,6 +973,8 @@ Party 100 is Democrat, 200 Republican, and all others map to `I`.
 Each rollcall includes position arrays, yea/nay counts, optional bill link,
 party yea/nay majorities, a split flag when major-party majorities differ,
 and defectors on those split votes. Ties do not create a party majority.
+`vote_class` records [what the vote decided](analytics.md#what-a-vote-decided).
+After a change to its rules, run `ingest_votes.py` once for all Congresses.
 
 `bulk_upsert(..., "rollcall", replace=True)` replaces complete rollcalls and
 raises on reported bulk errors. This path does not use job archives,

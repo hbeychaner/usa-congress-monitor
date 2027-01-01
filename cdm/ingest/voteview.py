@@ -26,6 +26,7 @@ from pydantic import (
     field_validator,
 )
 
+from cdm.ingest.vote_classes import MotionKey, VoteClass, VoteClassifier
 from cdm.store.opensearch import bulk_upsert
 from cdm.utils.congress_calendar import CongressCalendar
 from cdm.utils.json_types import JsonObject
@@ -228,6 +229,7 @@ class RollCallDocument(BaseModel):
     question: str | None = None
     description: str | None = None
     result: str | None = None
+    vote_class: VoteClass = VoteClass.UNCLEAR
     bill_number: str | None = None
     positions: dict[Position, list[str]] = Field(
         default_factory=lambda: {position: [] for position in Position},
@@ -255,6 +257,20 @@ class RollCallDocument(BaseModel):
         if not match:
             return None
         return f"bill:{self.congress}:{match.group(1).lower()}:{int(match.group(2))}"
+
+    @property
+    def motion_key(self) -> MotionKey | None:
+        if (
+            self.chamber is not Chamber.SENATE
+            or self.legislation_id is None
+            or self.date is None
+            or self.clerk_roll_number is None
+        ):
+            return None
+        return MotionKey(
+            legislation_id=self.legislation_id, year=self.date.year,
+            vote_number=self.clerk_roll_number,
+        )
 
     @computed_field
     @property
@@ -372,9 +388,15 @@ class RollCallBuilder:
 class VoteIngestor:
     """Downloads, builds and bulk-replaces roll calls in the rollcall index."""
 
-    def __init__(self, client: Elasticsearch, voteview: VoteviewClient) -> None:
+    def __init__(
+        self,
+        client: Elasticsearch,
+        voteview: VoteviewClient,
+        classifier: VoteClassifier,
+    ) -> None:
         self.client = client
         self.voteview = voteview
+        self.classifier = classifier
 
     def _fetch(
         self, congress: int, chamber: Chamber, *, refresh: bool
@@ -405,10 +427,12 @@ class VoteIngestor:
             builder = RollCallBuilder(
                 paths[CsvKind.MEMBERS], paths[CsvKind.ROLLCALLS], paths[CsvKind.VOTES]
             )
+            documents = list(builder.build())
+            self.classifier.classify(documents)
             result = bulk_upsert(
                 self.client,
                 "rollcall",
-                (document.to_index_document() for document in builder.build()),
+                (document.to_index_document() for document in documents),
                 replace=True,
             )
             total += int(result["updated"])

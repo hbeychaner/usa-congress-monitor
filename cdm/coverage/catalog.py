@@ -102,6 +102,7 @@ COVERAGE_ENTRIES: tuple[CoverageEntry, ...] = (
             _required("Date", "date"),
             _required("Question", "question"),
             _required("Result", "result"),
+            _required("Kind of vote", "vote_class"),
             _required("Member votes", "yea_ids", "nay_ids", "present_ids"),
             _optional("Linked bill", "legislation_id"),
         ),
