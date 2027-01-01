@@ -16,11 +16,11 @@ from cdm.ingest.bill_text_pages import (
     BillTextPageDownloader,
     BillTextPageParser,
     BillTextVersion,
-    MissingBillText,
+    StoredBillText,
 )
 from cdm.ingest.govinfo import GovInfoParseError
 from cdm.jobs.payloads import IndexPayload
-from cdm.store.text_versions import TextVersionOrder
+from cdm.store.text_versions import PrintedVersion, TextVersionOrder
 from cdm.utils.rate_limiter import TokenBucket
 
 # Every code GovInfo lists for 2003 to 2012, reprints removed.
@@ -119,12 +119,14 @@ def test_a_run_loads_only_missing_bills_and_resumes(tmp_path: Path) -> None:
         }
     )
     config = BillTextPageConfig(bill_text_root=tmp_path, bill_text_concurrency=1)
-    missing = Mock(spec=MissingBillText)
-    missing.bill_ids.return_value = {f"bill:109:hr:{number}" for number in (1, 3, 4, 7)}
+    stored = Mock(spec=StoredBillText)
+    stored.record_versions.return_value = 0
+    stored.outdated.return_value = set()
+    stored.missing.return_value = {f"bill:109:hr:{number}" for number in (1, 3, 4, 7)}
     submitted: list[IndexPayload] = []
     loader = BillTextLoader(
         BillTextList(source, config),  # type: ignore[arg-type]
-        missing,
+        stored,
         BillTextPageDownloader(source, TokenBucket(1e9), config),  # type: ignore[arg-type]
         BillTextPageParser(), config, submitted.append,
     )
@@ -142,3 +144,82 @@ def test_a_run_loads_only_missing_bills_and_resumes(tmp_path: Path) -> None:
     loader.load(109)
     fetched = [url for url in source.requests if "sitemap" not in url]
     assert [url.rsplit("/", 1)[-1] for url in fetched] == ["BILLS-109hr3ih.htm"]
+
+
+def test_an_outdated_text_is_loaded_too(tmp_path: Path) -> None:
+    source = FakeGovInfo({"BILLS-109hr1rh": page("H.R. 1", "Reported")})
+    config = BillTextPageConfig(bill_text_root=tmp_path, bill_text_concurrency=1)
+    stored = Mock(spec=StoredBillText)
+    stored.record_versions.return_value = 2
+    stored.missing.return_value = set()
+    stored.outdated.return_value = {"bill:109:hr:1"}
+    submitted: list[IndexPayload] = []
+    report = BillTextLoader(
+        BillTextList(source, config),  # type: ignore[arg-type]
+        stored,
+        BillTextPageDownloader(source, TokenBucket(1e9), config),  # type: ignore[arg-type]
+        BillTextPageParser(), config, submitted.append,
+    ).load(109)
+    assert (report.without_text, report.outdated, report.queued) == (0, 1, 1)
+    assert report.versions_recorded == 2
+    assert len(submitted) == 1
+
+
+@pytest.mark.parametrize(
+    ("stored_code", "expected"),
+    [("ih", {"bill:109:hr:1"}), ("rfs", {"bill:109:hr:1"}), ("eh", set()), ("enr", set())],
+)
+def test_stored_text_is_compared_with_the_listed_version(
+    monkeypatch: pytest.MonkeyPatch, stored_code: str, expected: set[str]
+) -> None:
+    hits = [
+        {
+            "_id": bill, "_seq_no": 1, "_primary_term": 1,
+            "_source": {"full_text_version_code": stored_code},
+        }
+        for bill in ("bill:109:hr:1", "bill:109:hr:2")
+    ]
+    monkeypatch.setattr("cdm.ingest.bill_text_pages.scan", lambda *_, **__: iter(hits))
+    listed = {"bill:109:hr:1": version("BILLS-109hr1eh")}
+    assert StoredBillText(Mock()).outdated(109, listed) == expected
+
+
+def test_versions_are_recorded_only_when_the_heading_names_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    texts = {
+        "bill:119:hr:1": "[H.R. 1 Introduced in House (IH)]\n\nText",
+        "bill:119:hr:2": "No heading (IH)",
+    }
+    hits = [
+        {"_id": bill, "_seq_no": 7, "_primary_term": 2, "_source": {"full_text": text}}
+        for bill, text in texts.items()
+    ]
+    actions: list[dict[str, object]] = []
+
+    def fake_bulk(_: object, updates: list[dict[str, object]], **__: object) -> tuple[int, int]:
+        actions.extend(updates)
+        return len(actions), 0
+
+    monkeypatch.setattr("cdm.ingest.bill_text_pages.scan", lambda *_, **__: iter(hits))
+    monkeypatch.setattr("cdm.ingest.bill_text_pages.bulk", fake_bulk)
+    assert StoredBillText(Mock()).record_versions(119) == 1
+    (action,) = actions
+    assert (action["_id"], action["if_seq_no"], action["if_primary_term"]) == (
+        "bill:119:hr:1", 7, 2,
+    )
+    assert action["doc"] == {"full_text_version_code": "ih", "full_text_version_rank": 0}
+
+
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("[S. 5 Engrossed in Senate (ES)]", "es"),
+        ("[Congressional Bills]\n[H. Res. 9 Reported in House (RH2)]", "rh2"),
+        ("[H.R. 1 Introduced in House (ZZ)]", None),
+        ("A bill (IH)", None), ("", None),
+    ],
+)
+def test_a_printed_heading_names_the_version(text: str, code: str | None) -> None:
+    printed = PrintedVersion.read(text)
+    assert (printed.full_text_version_code if printed else None) == code

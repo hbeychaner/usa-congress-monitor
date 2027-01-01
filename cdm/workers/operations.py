@@ -26,7 +26,7 @@ from cdm.ingest.bill_text_pages import (
     BillTextLoader,
     BillTextPageDownloader,
     BillTextPageParser,
-    MissingBillText,
+    StoredBillText,
 )
 from cdm.ingest.changed_records import (
     ChangedRecordSelector,
@@ -195,7 +195,7 @@ class OperationsContainer(Container):
     def bill_text_loader(self, submit: Callable[[IndexPayload], None]) -> BillTextLoader:
         config = self.config.bill_text_pages
         return BillTextLoader(
-            BillTextList(self.page_session, config), MissingBillText(self.elastic_client),
+            BillTextList(self.page_session, config), StoredBillText(self.elastic_client),
             BillTextPageDownloader(
                 self.page_session, TokenBucket(config.bill_text_per_hour), config
             ),

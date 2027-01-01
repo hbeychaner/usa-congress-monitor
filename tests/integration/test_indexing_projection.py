@@ -58,6 +58,22 @@ class ProjectionFixture:
                 "title": "API text",
                 "full_text": "API hydrated text",
             },
+            {
+                "id": "bill:118:hr:3",
+                "congress": 118,
+                "type": "hr",
+                "number": "3",
+                "title": "Fetched before its text was published",
+                "full_text": "",
+            },
+            {
+                "id": "bill:118:hr:4",
+                "congress": 118,
+                "type": "hr",
+                "number": "4",
+                "title": "API text that names its version",
+                "full_text": "[H.R. 4 Introduced in House (IH)]\n\nFirst text",
+            },
         ]
         self.texts: list[JsonObject] = [
             {
@@ -72,6 +88,8 @@ class ProjectionFixture:
                 ("1", "ih", "Introduced text"),
                 ("1", "enr", "Enrolled text"),
                 ("2", "enr", "Must not replace API text"),
+                ("3", "ih", "Text published later"),
+                ("4", "rh", "Reported text"),
             ]
         ]
 
@@ -283,7 +301,7 @@ class TestCanonicalProjection:
         client, index = projection.client, projection.index
         client.indices.refresh(index=index)
 
-        assert client.count(index=index)["count"] == 2
+        assert client.count(index=index)["count"] == 4
         first = client.get(index=index, id="bill:118:hr:1")["_source"]
         second = client.get(index=index, id="bill:118:hr:2")["_source"]
         assert first["full_text"] == "Enrolled text"
@@ -292,6 +310,12 @@ class TestCanonicalProjection:
         assert first["source_type"] == "bill"
         assert second["full_text"] == "API hydrated text"
         assert second["full_text_lemma"] == "lemma api hydrated text"
+        blank = client.get(index=index, id="bill:118:hr:3")["_source"]
+        assert blank["full_text"] == "Text published later"
+        assert blank["full_text_lemma"] == "lemma text published later"
+        named = client.get(index=index, id="bill:118:hr:4")["_source"]
+        assert named["full_text"] == "Reported text"
+        assert named["full_text_version_code"] == "rh"
         assert (
             client.count(index=index, query={"match": {"full_text_lemma": "enrolled"}})[
                 "count"
