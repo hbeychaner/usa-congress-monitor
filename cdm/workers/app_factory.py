@@ -57,6 +57,7 @@ class CeleryAppFactory:
         routes = {entry.task.value: queues.celery_maintenance_queue for entry in SCHEDULES}
         routes |= {
             TaskName.RUN_INGEST.value: queues.celery_ingest_queue,
+            TaskName.RUN_BILL_DETAILS.value: queues.celery_ingest_queue,
             TaskName.RUN_INDEX.value: queues.celery_index_queue,
             TaskName.RUN_ANALYTICS.value: queues.celery_analytics_queue,
             TaskName.RUN_ANALYTICS_CLEANUP.value: queues.celery_maintenance_queue,
