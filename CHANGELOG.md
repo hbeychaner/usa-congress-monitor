@@ -31,6 +31,10 @@
   `INGEST_RATE_LIMIT_PER_HOUR` still sets a fixed limit; `INGEST_RATE_LIMIT_SHARE`
   (default 0.8) sets the share of the allowance to use (#62).
 
+### Fixed
+
+- Update the development tool `js-yaml` to 4.3.3, which fixes GHSA-2xrw-5p2q-h55j.
+
 ## 0.2.0 (2026-12-28)
 
 First tagged release.
