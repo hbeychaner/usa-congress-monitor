@@ -313,6 +313,8 @@ Source: [graph routes](../../cdm/backend/api/routes/graph.py),
 | Endpoint | Behavior |
 | --- | --- |
 | `GET /graph/neighborhood` | Repeated `member` query parameters, 1–5 seeds; blended member graph with optional topic/subject/metasubject overlays. |
+| `GET /relationships/sponsors`, `/voters`, `/amenders` | Members ranked by their ties to a set of bills. Exactly one of `bill` (up to 100), `topic`, `metasubject` or `subject`; optional `congress`, `start_date`, `end_date`, `chamber`, `party`, `limit`, `ranked_by`. Voters also take `vote_class`, by default `passage`. |
+| `GET /relationships/{question}/{bioguide_id}` | The bills, roll calls or amendments behind one member's count, in pages. Same bills and filters, without `party`, plus `role`. |
 | `GET /graph/topic-neighborhood` | Required `kind=topic|metasubject|subject` and `key`; sponsor-ranked members around a subject center. |
 | `GET /parties` | Optional `congress`; otherwise choose newest available perspective Congress; party rankings and bilateral topics. |
 | `GET /parties/topics/{topic_id}` | Required `congress`; persisted topic contrast and gated perspectives; explicit missing-analysis 404. |

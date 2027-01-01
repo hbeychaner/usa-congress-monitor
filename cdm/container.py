@@ -10,6 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 
 from cdm.backend.services.admin_service import AdminService
+from cdm.backend.services.bill_scope_resolver import BillScopeResolver
 from cdm.backend.services.bill_service import BillService
 from cdm.backend.services.bill_vote_index import BillVoteIndex
 from cdm.backend.services.committee_service import CommitteeService
@@ -22,6 +23,10 @@ from cdm.backend.services.member_subject_overlay import MemberSubjectOverlayBuil
 from cdm.backend.services.member_topic_overlay import MemberTopicOverlayBuilder
 from cdm.backend.services.neighborhood_service import NeighborhoodService
 from cdm.backend.services.party_service import PartyService
+from cdm.backend.services.relationship_service import (
+    MemberPartyLookup,
+    RelationshipService,
+)
 from cdm.backend.services.search_service import SearchService
 from cdm.backend.services.similar_bill_service import SimilarBillService
 from cdm.backend.services.sponsored_bills import SponsoredBillReader
@@ -35,6 +40,7 @@ from cdm.backend.services.vote_service import VoteService
 from cdm.backup.status import BackupStatusService
 from cdm.config import AppConfig
 from cdm.config.bill_lists import BillListPolicy
+from cdm.config.query_reads import QueryReadConfig
 from cdm.config.sources import SourceCatalog
 from cdm.coverage.catalog import CoverageCatalog
 from cdm.coverage.service import CoverageService
@@ -269,6 +275,22 @@ class Container:
             MemberTopicOverlayBuilder(self.sponsored_bills, self.topic_service),
             MemberSubjectOverlayBuilder(self.elastic_client),
             MemberMetasubjectOverlayBuilder(self.sponsored_bills, self.topic_service),
+        )
+
+    @cached_property
+    def relationship_service(self) -> RelationshipService:
+        return RelationshipService(
+            self.elastic_client,
+            BillScopeResolver(
+                self.elastic_client,
+                self.topic_service,
+                AssignedBillReader(
+                    self.elastic_client, self.config.elastic.analysis_index
+                ),
+            ),
+            self.member_service,
+            MemberPartyLookup(self.elastic_client),
+            QueryReadConfig(),
         )
 
     @cached_property

@@ -76,6 +76,10 @@ class TopicService:
         response = self._search(
             {
                 "size": 1000,
+                "_source": [
+                    "topic_id", "label", "name", "size", "top_words", "metasubject_id",
+                    *LabelProvenance.model_fields,
+                ],
                 "query": {
                     "bool": {
                         "filter": [

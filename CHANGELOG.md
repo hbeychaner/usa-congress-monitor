@@ -18,6 +18,9 @@
 - Report how complete the stored records are, for every index and Congress. The Admin page
   and `scripts/report_coverage.py` separate fields that are present, empty at the source,
   missing, and never checked. The system status now lists every index (#23).
+- Ask who sponsored, voted for or amended a list of bills, a topic, a topic group or a
+  subject (`/api/v1/relationships`), with filters for Congress, dates, chamber and party.
+  Every count opens the records behind it (#29).
 - Record what each roll call decided: final passage, an amendment, procedure, a nomination,
   or something else. Only final passage counts as support for a bill. Senate votes that
   Voteview labels just "On the Motion" are identified from the bill's own actions, and stay
@@ -50,6 +53,7 @@
 
 ### Fixed
 
+- Load topics and a topic's bills faster, by reading only the fields that are used (#29).
 - Store the published text of bills that were first fetched before they had one. The
   blank text stored then was never replaced (#80).
 - Find amendments by sponsor again, and for the first time by the bill they change. Each

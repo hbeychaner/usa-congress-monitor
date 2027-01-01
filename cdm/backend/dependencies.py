@@ -14,6 +14,7 @@ from cdm.backend.services.graph_service import GraphService
 from cdm.backend.services.member_service import MemberService
 from cdm.backend.services.neighborhood_service import NeighborhoodService
 from cdm.backend.services.party_service import PartyService
+from cdm.backend.services.relationship_service import RelationshipService
 from cdm.backend.services.search_service import SearchService
 from cdm.backend.services.similar_bill_service import SimilarBillService
 from cdm.backend.services.state_service import StateService
@@ -117,6 +118,13 @@ def get_party_service(container: ContainerDep) -> PartyService:
     return container.party_service
 
 
+def get_relationship_service(container: ContainerDep) -> RelationshipService:
+    return container.relationship_service
+
+
+RelationshipServiceDep = Annotated[
+    RelationshipService, Depends(get_relationship_service)
+]
 AdminServiceDep = Annotated[AdminService, Depends(get_admin_service)]
 CoverageServiceDep = Annotated[CoverageService, Depends(get_coverage_service)]
 SourceFreshnessServiceDep = Annotated[

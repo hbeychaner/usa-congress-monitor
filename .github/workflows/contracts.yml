@@ -180,6 +180,7 @@ jobs:
           tests/integration/test_query_reads_integration.py
           tests/integration/test_bill_search_integration.py
           tests/integration/test_coverage_integration.py
+          tests/integration/test_relationships_integration.py
           tests/integration/test_backup_integration.py
           -W error::UserWarning
       - run: npm test
