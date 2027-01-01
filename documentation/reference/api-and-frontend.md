@@ -75,14 +75,42 @@ input. Type selections are case-normalized and deduplicated; unknown types retur
 
 `_state_results` matches substrings against state names/codes from `StateService`.
 `search_members` boosts bioguide IDs, state codes, name prefixes, and fuzzy name
-fields. `_bill_query` combines ID/number matches, title prefixes, fuzzy textual
-fields, and optional lemmatized fields through `try_lemmatize_query`.
+fields. Bills are found by `BillFinder`, described below.
 
 Results are grouped state-first, then member, then bill, with `ordering="grouped"`.
 There is no final global slice or cross-type relevance score: a limit of 20 can
 return 20 members **and** 20 bills. Member/bill groups use relevance followed by
 canonical keyword `id` for deterministic ties and narrow source projections.
 Failure of any requested dependency rejects the response.
+
+### How bills are matched and ordered
+
+Search and the Bills page use the same
+[BillFinder](../../cdm/store/bill_search.py), so the same words find the same bills.
+A bill ID or a citation such as `H.R. 3590`, `118 S. 12` or `H.Con.Res. 87 (109th)`
+returns exactly that bill, in every Congress if none is given. Any other text is
+matched in these tiers, and a better tier always ranks first:
+
+1. The phrase in a title, including short and popular titles.
+2. The bill number, if the text is only a number.
+3. Every word in one title.
+4. Every word in the sponsor's name, or exactly a policy area or legislative subject.
+5. The phrase in the bill text or a summary.
+6. Every word in the bill text or a summary.
+
+Within a tier, relevance decides. Among title matches, enacted laws get a bonus,
+because many bills mention a well-known law by name. Newer bills win ties.
+
+Misspellings are considered only when fewer than five bills match. If nothing matches
+at all, bills with most of the words are returned. Actions are not searched. The tiers
+and limits are in [BillSearchConfig](../../cdm/config/bill_search.py).
+
+[bill_searches.json](../../tests/fixtures/bill_searches.json) holds fixed searches with
+their expected bills. To run them on a fully loaded index:
+
+```bash
+SEARCH_QUALITY_TEST=1 uv run pytest -s tests/integration/test_bill_search_integration.py -k fixed
+```
 
 ### Interactive browsing window
 
@@ -151,8 +179,8 @@ Source: [bill routes](../../cdm/backend/api/routes/bills.py),
 `list_recent` filters `source_type=bill`, sorts by descending `update_date` then
 ascending canonical keyword `id`, projects only summary fields, and
 attaches vote counts. `bill_type` filters the canonical ID pattern. `_subject_filter`
-matches either a nested legislative subject or a policy-area name; `_text_query`
-adds optional lemma search. The endpoint remains update-sorted even with text search.
+matches either a nested legislative subject or a policy-area name. With `query`,
+bills come from `BillFinder`, best match first.
 
 `get` reads the exact trimmed bill ID, verifies `source_type`, sorts actions by
 action date, and exposes available relationship arrays and relationship counts.

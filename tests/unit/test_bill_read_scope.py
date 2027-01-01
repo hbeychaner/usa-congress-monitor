@@ -1,5 +1,5 @@
 from copy import deepcopy
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import pytest
 from elasticsearch import Elasticsearch
@@ -7,8 +7,8 @@ from elasticsearch import Elasticsearch
 from cdm.backend.errors import EntityNotFoundError
 from cdm.backend.services.bill_service import BillService
 from cdm.backend.services.bill_vote_index import BillVoteIndex
-from cdm.backend.services.search_service import SearchService
 from cdm.store.bill_scope import BillReadScope
+from cdm.store.bill_search import BillQueryBuilder
 from cdm.store.client import IncompleteSearchError
 from cdm.store.create_only import BillSourceIdentity
 from cdm.utils.json_types import JsonObject
@@ -75,11 +75,5 @@ def test_scope_filters_both_projections_by_bill_namespace() -> None:
 
 
 def test_exact_bill_identity_queries_never_load_the_nlp_model() -> None:
-    with (
-        patch("cdm.backend.services.bill_service.try_lemmatize_query", side_effect=AssertionError),
-        patch("cdm.backend.services.search_service.try_lemmatize_query", side_effect=AssertionError),
-    ):
-        assert BillService._text_query("BILL:119:HR:187") == {
-            "term": {"id": "bill:119:hr:187"}
-        }
-        assert SearchService._bill_query("bill:119:hr:187", 10)["size"] == 10
+    builder = BillQueryBuilder(Mock(side_effect=AssertionError))
+    assert builder.identity("BILL:119:HR:187") == {"term": {"id": "bill:119:hr:187"}}

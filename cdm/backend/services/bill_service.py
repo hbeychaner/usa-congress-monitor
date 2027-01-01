@@ -13,7 +13,7 @@ from cdm.config.query_reads import QueryReadConfig
 from cdm.contracts.api import BillDetail, BillDetailResponse, BillsResponse, BillSummary
 from cdm.contracts.hydration import HydrationAssessment
 from cdm.store.bill_scope import BillReadScope
-from cdm.store.client import SearchCompletion
+from cdm.store.bill_search import BillFinder, BillHit, BillQueryBuilder
 from cdm.store.opensearch import read_alias
 from cdm.utils.json_types import JsonObject
 from cdm.utils.lemmatize import try_lemmatize_query
@@ -27,10 +27,12 @@ class BillService:
         client: Elasticsearch,
         vote_index: BillVoteIndex,
         reads: QueryReadConfig | None = None,
+        finder: BillFinder | None = None,
     ) -> None:
         self._client = client
         self._vote_index = vote_index
         self._reads = reads or QueryReadConfig()
+        self._finder = finder or BillFinder(client, BillQueryBuilder(try_lemmatize_query))
 
     def list_recent(
         self,
@@ -43,11 +45,11 @@ class BillService:
         subject: str | None = None,
         has_votes: bool = False,
     ) -> BillsResponse:
-        """Return the most recently updated bills from the legislation read alias."""
+        """Return the best matches for *query*, or the most recently updated bills."""
         offset = self._reads.offset(page, limit)
         if query:
             self._reads.text(query, "query")
-        filters: list[dict[str, Any]] = [BillReadScope.query()]
+        filters: list[JsonObject] = []
         if congress is not None:
             filters.append({"term": {"congress": congress}})
         if bill_type:
@@ -58,40 +60,19 @@ class BillService:
             filters.append(self._subject_filter(subject))
         if has_votes:
             filters.append({"terms": {"id": self._vote_index.bill_ids(congress)}})
-        search_query: dict[str, Any] = {"bool": {"filter": filters}}
         if query and query.strip():
-            search_query["bool"]["must"] = [self._text_query(query.strip())]
-        response = self._client.search(
-            index=read_alias("bill"),
-            allow_partial_search_results=False,
-            body={
-                "from": offset,
-                "size": limit,
-                "_source": list(self._reads.bill_fields),
-                "track_total_hits": True,
-                "query": search_query,
-                "sort": [
-                    {"update_date": {"order": "desc", "missing": "_last"}},
-                    {"id": "asc"},
-                ],
-            },
-        )
-        SearchCompletion.model_validate(response.body).require_complete()
-        hits = response.get("hits", {})
-        total = hits.get("total", 0)
-        if isinstance(total, dict):
-            total = total.get("value", 0)
-        bills = [
-            summary
-            for hit in hits.get("hits", [])
-            if (summary := self._summary(hit)) is not None
-        ]
+            found = self._finder.find(
+                query.strip(), self._reads.bill_fields, limit, offset, filters
+            )
+        else:
+            found = self._finder.recent(self._reads.bill_fields, limit, offset, filters)
+        bills = [self._summary(hit) for hit in found.hits]
         vote_counts = self._vote_index.counts([bill.bill_id for bill in bills])
         for bill in bills:
             bill.vote_count = vote_counts.get(bill.bill_id, 0)
         return BillsResponse(
             bills=bills,
-            total=int(total),
+            total=found.total.value,
             page=page,
             limit=limit,
             max_result_window=self._reads.max_result_window,
@@ -106,7 +87,9 @@ class BillService:
             if isinstance(exc.body, dict) and exc.body.get("found") is False:
                 raise EntityNotFoundError(f"Bill not found: {normalized_id}") from exc
             raise
-        source = TypeAdapter(JsonObject).validate_python(response.get("_source", {}))
+        source: dict[str, Any] = TypeAdapter(JsonObject).validate_python(
+            response.get("_source", {})
+        )
         if not BillReadScope.contains(source, normalized_id):
             raise EntityNotFoundError(f"Bill not found: {normalized_id}")
 
@@ -174,41 +157,13 @@ class BillService:
         }
 
     @staticmethod
-    def _text_query(text: str) -> dict[str, Any]:
-        identity = BillReadScope.identity_query(text)
-        if identity is not None:
-            return identity
-        should: list[dict[str, Any]] = [
-            {
-                "multi_match": {
-                    "query": text,
-                    "fields": [
-                        "title^3",
-                        "id",
-                        "policy_area.name",
-                        "sponsors.full_name",
-                    ],
-                }
-            }
-        ]
-        lemma_query = try_lemmatize_query(text)
-        if lemma_query:
-            should.append(
-                {"match": {"title_lemma": {"query": lemma_query, "boost": 2}}}
-            )
-        return {"bool": {"should": should, "minimum_should_match": 1}}
-
-    @staticmethod
-    def _summary(hit: dict[str, Any]) -> BillSummary | None:
-        source: dict[str, Any] = hit.get("_source", {})
-        bill_id = str(source.get("id") or hit.get("_id") or "")
-        if not bill_id:
-            return None
+    def _summary(hit: BillHit) -> BillSummary:
+        source = hit.source
         return BillSummary(
-            bill_id=bill_id,
-            title=str(source.get("title") or bill_id),
+            bill_id=hit.id,
+            title=str(source.get("title") or hit.id),
             congress=source.get("congress"),
-            bill_type=source.get("bill_type"),
+            bill_type=source.get("bill_type") or source.get("type"),
             number=str(source["number"]) if source.get("number") is not None else None,
             chamber=source.get("origin_chamber") or source.get("chamber"),
             updated_at=source.get("update_date"),

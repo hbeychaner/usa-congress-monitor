@@ -119,8 +119,9 @@ def test_grouped_search_does_not_starve_bills_or_hide_a_fifty_result_cap(
         response(
             {
                 "hits": {
+                    "total": {"value": limit},
                     "hits": [
-                        {"_source": {"id": f"bill:119:hr:{n}", "title": "Health Bill"}}
+                        {"_id": f"bill:119:hr:{n}", "_source": {"title": "Health Bill"}}
                         for n in range(limit)
                     ]
                 }

@@ -41,12 +41,14 @@ from cdm.jobs.freshness import SourceFreshnessService
 from cdm.jobs.store import JobStore
 from cdm.store.bill_merge import BillMerger
 from cdm.store.bill_repair import BillListRepair
+from cdm.store.bill_search import BillFinder, BillQueryBuilder
 from cdm.store.bill_writer import BillWriter
 from cdm.store.client import ElasticClientFactory
 from cdm.store.embedding_store import EmbeddingStore
 from cdm.store.perspective_repository import PerspectiveRepository
 from cdm.store.topic_publication import TopicPublicationStore
 from cdm.topics.retirement import RetirementReporter
+from cdm.utils.lemmatize import try_lemmatize_query
 from cdm.utils.ollama_client import OllamaClient
 from cdm.utils.topic_labeler import TopicLabeler
 from cdm.workers.celery_app import celery_app
@@ -162,6 +164,14 @@ class Container:
             self.elastic_client,
             BillVoteIndex(self.elastic_client, self.config.query_reads),
             self.config.query_reads,
+            self.bill_finder,
+        )
+
+    @cached_property
+    def bill_finder(self) -> BillFinder:
+        settings = self.config.bill_search
+        return BillFinder(
+            self.elastic_client, BillQueryBuilder(try_lemmatize_query, settings), settings
         )
 
     @cached_property
@@ -179,7 +189,8 @@ class Container:
     @cached_property
     def search_service(self) -> SearchService:
         return SearchService(
-            self.elastic_client, self.state_service, self.config.query_reads
+            self.elastic_client, self.state_service, self.config.query_reads,
+            self.bill_finder,
         )
 
     @cached_property

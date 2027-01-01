@@ -49,7 +49,7 @@ export function BillsPage() {
               <TextField.Root
                 value={draft.query ?? ''}
                 onChange={(event) => setDraft({ ...draft, query: event.target.value })}
-                placeholder="Title, sponsor, policy area, or bill ID"
+                placeholder="Words, sponsor, subject, or H.R. 3590"
               />
             </label>
             <label>

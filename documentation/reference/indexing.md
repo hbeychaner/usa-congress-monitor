@@ -209,8 +209,7 @@ than increasing its allocation or weakening the text/projection contract.
 A lock serializes loading and inference because
 spaCy memory zones cannot overlap on a shared model.
 The `en_core_web_md` model excludes the unused parser and NER components.
-Each input retains the existing 200,000-character head-only derived-lemma cap
-(or the model's smaller limit). Within that allowance, inference uses chunks
+The whole text is lemmatized, in chunks
 of at most `LEMMA_CHUNK_CHARS` (default 8,192), preferring whitespace boundaries
 and hard-splitting delimiter-free runs when necessary.
 This microbatch is not a Congress.gov request or an indexing-job batch.

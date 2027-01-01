@@ -32,8 +32,7 @@ freshness, not proof that the document is missing.
 The default managed topology runs the API, frontend, a serial
 index/maintenance worker and an analytics worker over Elasticsearch, Redis and RabbitMQ.
 The operations worker has a 1 GiB memory limit and uses 32-document bulk/prefetch
-bounds. NLP processes 8,192-character chunks within a 200,000-character derived
-lemma limit; stored full source text remains intact.
+bounds. NLP processes the whole text in 8,192-character chunks.
 
 Capacity admission is required before startup. `make local` starts the scheduler with
 [every refresh](guides/ingestion.md#what-refreshes-when-and-from-where):

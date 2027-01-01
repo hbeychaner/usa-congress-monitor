@@ -96,38 +96,38 @@ def test_prefork_warmup_loads_only_the_shared_model_without_inference() -> None:
     assert probe.loader.call_count == 1
 
 
-def test_character_limit_preserves_the_existing_head_only_contract() -> None:
+def test_text_longer_than_the_model_allows_is_lemmatized_to_its_end() -> None:
     probe = PipeProbe()
     probe.language.max_length = 5
-    service = probe.service(LemmatizationConfig(lemma_max_chars=4))
-    assert service.lemmatize(["Passed House"]) == ["pass"]
-    assert probe.seen == ["Pass"]
+    service = probe.service(LemmatizationConfig(lemma_chunk_chars=5))
+    assert service.lemmatize(["Pass Border Acts"]) == ["pass borde r acts"]
+    assert max(map(len, probe.seen)) <= 5
 
 
-def test_large_text_chunks_preserve_words_output_shape_and_character_allowance() -> None:
+def test_large_text_chunks_preserve_words_and_output_shape() -> None:
     probe = PipeProbe()
     text = "Passed House\nBorder Acts ignored"
     service = probe.service(
-        LemmatizationConfig(lemma_max_chars=24, lemma_chunk_chars=13)
+        LemmatizationConfig(lemma_chunk_chars=13)
     )
     assert service.lemmatize([text, "", "Senate Votes"]) == [
-        "passed house border acts", "", "senate votes",
+        "passed house border acts ignored", "", "senate votes",
     ]
-    assert "".join(probe.seen[:2]) == text[:24]
+    assert "".join(probe.seen[:3]) == text
     assert all(len(chunk) <= 13 for chunk in probe.seen)
-    assert probe.zones == 4
+    assert probe.zones == 5
     assert not probe.inside
 
 
 def test_delimiter_free_text_still_has_a_strict_per_chunk_bound() -> None:
     probe = PipeProbe()
     service = probe.service(
-        LemmatizationConfig(lemma_max_chars=12, lemma_chunk_chars=5)
+        LemmatizationConfig(lemma_chunk_chars=5)
     )
-    assert service.lemmatize(["abcdefghijklmnop"]) == ["abcde fghij kl"]
-    assert "".join(probe.seen) == "abcdefghijkl"
+    assert service.lemmatize(["abcdefghijklmnop"]) == ["abcde fghij klmno p"]
+    assert "".join(probe.seen) == "abcdefghijklmnop"
     assert max(map(len, probe.seen)) == 5
-    assert probe.zones == 3
+    assert probe.zones == 4
 
 
 def test_concurrent_calls_do_not_overlap_zones_and_load_model_only_once() -> None:

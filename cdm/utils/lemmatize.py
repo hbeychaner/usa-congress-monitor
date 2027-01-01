@@ -48,11 +48,10 @@ class SpacyLemmatizer:
             return []
         with self._lock:
             model = self._model()
-            maximum = min(model.max_length, self._settings.lemma_max_chars)
             results: list[str] = []
             for text in texts:
                 parts: list[str] = []
-                for chunk in self._chunks((text or "")[:maximum]):
+                for chunk in self._chunks(text or ""):
                     # Only strings escape a chunk's zone, never Docs or Tokens.
                     with model.memory_zone():
                         parts.extend(
