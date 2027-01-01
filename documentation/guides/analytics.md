@@ -383,9 +383,9 @@ legislative effects, ideology, or factual policy outcomes.
 
 `CongressCorpusReader` marks a bill bipartisan when its major-party sponsor has
 at least two opposite-major-party cosponsors **or** `BipartisanVoteReader` finds a
-matching passage-question vote with more than 50% yea among voting members of
-each major party. The vote path requires a linked `legislation_id`; the question
-regex is a heuristic. Present/nonvoting people are not in its yea/nay denominator.
+final passage vote (`vote_class` is `passage`) with more than 50% yea among voting members of
+each major party. The vote path requires a linked `legislation_id`; see
+[what a vote decided](#what-a-vote-decided). Present/nonvoting people are not in its yea/nay denominator.
 
 `PerspectiveBuilder._bilateral` considers major-party-sponsored bills only.
 With at least ten such bills, a topic is bilateral at a bipartisan share >=25%.
@@ -675,3 +675,49 @@ Operational interpretation:
    independently prove complete source coverage or cross-index consistency.
 5. Keep example bills, support counts, party attribution, model versions, and
    low-confidence flags visible when interpreting generated labels or summaries.
+
+## 7. Relationship questions
+
+Who sponsored, voted for or amended which bills is answered from the member IDs
+already stored on bills, votes and amendments. There is no separate relationship index
+or graph database, so an answer is as current as the records.
+
+| Relationship | From | To | Source field | Date | ID |
+|---|---|---|---|---|---|
+| sponsored | member | bill | `sponsor_bioguide_ids` | introduced | bill ID + member ID |
+| cosponsored | member | bill | `cosponsor_bioguide_ids` | date of cosponsorship | bill ID + member ID |
+| voted | member | roll call, and its bill through `legislation_id` | `yea_ids`, `nay_ids`, `present_ids`, `not_voting_ids` | `date` | roll call ID + member ID |
+| sponsored an amendment | member | amendment | `sponsor_bioguide_ids` | submitted | amendment ID + member ID |
+| amends | amendment | bill | `amended_bill.id` | submitted | amendment ID |
+
+Topics join when a question is asked, and the answer names the topic model version,
+because topic IDs change when the model is retrained.
+
+Measured on 19,815 bills, the largest topic group, each question took 14 to 54 ms
+(median). Consider a separate index if a question must filter single relationships or
+takes longer than 500 ms, and a graph database if questions need open-ended paths of
+three or more steps.
+
+### What a vote decided
+
+[`VoteClassifier`](../../cdm/ingest/vote_classes.py) stores one `vote_class` per roll call:
+
+| Class | Examples | Shows support for the bill |
+|---|---|---|
+| `passage` | On Passage; Suspend the Rules and Pass; Conference Report; concurring in the other chamber's version; veto override | yes: yea is support, nay is opposition |
+| `amendment` | On Agreeing to the Amendment; On Retaining Title I | no |
+| `procedure` | Cloture; Previous Question; Recommit; Table; Motion to Proceed | no |
+| `nomination` | On the Nomination | no |
+| `other` | Election of the Speaker; Guilty or Not Guilty | no |
+| `unclear` | On the Motion, when nothing says which motion | no |
+
+A yea on a motion to table a bill is therefore never counted as support. Adopting a
+resolution counts as passage of that resolution, not of the bill it brings to the floor.
+
+Voteview labels some Senate votes only "On the Motion". These can be final votes on the
+House version or votes to waive a budget rule. The class then comes from the bill's action
+with the same record vote number and year. The daily vote refresh fills in the class once
+that action arrives.
+
+[`relationship_questions.json`](../../tests/fixtures/relationship_questions.json) holds a
+small set of records with the expected answer to each question.

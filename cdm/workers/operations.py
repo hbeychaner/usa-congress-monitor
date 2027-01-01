@@ -35,9 +35,11 @@ from cdm.ingest.changed_records import (
     RecheckSchedule,
 )
 from cdm.ingest.govinfo import GovInfoDiscovery
+from cdm.ingest.motion_texts import BillActionMotionTexts
 from cdm.ingest.record_library import RecordLibrary
 from cdm.ingest.stale_bills import IndexedBillStateReader
 from cdm.ingest.unchecked_bills import UncheckedBillReader
+from cdm.ingest.vote_classes import VoteClassifier
 from cdm.ingest.voteview import VoteIngestor, VoteviewClient
 from cdm.jobs.payloads import IndexPayload
 from cdm.jobs.store import JobKind
@@ -189,7 +191,9 @@ class OperationsContainer(Container):
     @cached_property
     def vote_ingestor(self) -> VoteIngestor:
         return VoteIngestor(
-            self.elastic_client, VoteviewClient(self.config.voteview.voteview_cache_dir)
+            self.elastic_client,
+            VoteviewClient(self.config.voteview.voteview_cache_dir),
+            VoteClassifier(BillActionMotionTexts(self.elastic_client)),
         )
 
     @cached_property

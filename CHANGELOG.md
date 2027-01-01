@@ -18,6 +18,11 @@
 - Report how complete the stored records are, for every index and Congress. The Admin page
   and `scripts/report_coverage.py` separate fields that are present, empty at the source,
   missing, and never checked. The system status now lists every index (#23).
+- Record what each roll call decided: final passage, an amendment, procedure, a nomination,
+  or something else. Only final passage counts as support for a bill. Senate votes that
+  Voteview labels just "On the Motion" are identified from the bill's own actions, and stay
+  "unclear" when no action names them. The bipartisan measure in the topic analysis now
+  uses the same rule (#26).
 - `BACKEND_PORT` changes the port of the local API, for computers where another program
   uses 8000.
 - `scripts/load_bill_text.py` loads the text of bills that GovInfo's bulk files do not

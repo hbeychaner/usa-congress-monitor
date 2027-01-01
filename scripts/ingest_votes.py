@@ -16,6 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cdm.config import get_config
 from cdm.container import Container
+from cdm.ingest.motion_texts import BillActionMotionTexts
+from cdm.ingest.vote_classes import VoteClassifier
 from cdm.ingest.voteview import (
     FIRST_CONGRESS,
     VoteIngestor,
@@ -33,8 +35,14 @@ def main() -> None:
 
     config = get_config()
     client = Container(config).elastic_client
-    IndexManager(client).create("rollcall")
-    ingestor = VoteIngestor(client, VoteviewClient(config.voteview.voteview_cache_dir))
+    indexes = IndexManager(client)
+    indexes.create("rollcall")
+    indexes.update("rollcall")
+    ingestor = VoteIngestor(
+        client,
+        VoteviewClient(config.voteview.voteview_cache_dir),
+        VoteClassifier(BillActionMotionTexts(client)),
+    )
     current = CongressCalendar.current(datetime.now(UTC).date())
     congresses = args.congress or range(FIRST_CONGRESS, current + 1)
     for congress, count in ingestor.ingest_range(

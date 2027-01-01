@@ -35,9 +35,9 @@ No declarations in this module.
 - function: [`_required(title: str, *paths: str, nested: bool=False) -> CoverageField`](../../../cdm/coverage/catalog.py#L55)
 - function: [`_optional(title: str, *paths: str, nested: bool=False) -> CoverageField`](../../../cdm/coverage/catalog.py#L61)
 - field: [`COVERAGE_ENTRIES: tuple[CoverageEntry, ...]`](../../../cdm/coverage/catalog.py#L65)
-- class: [`CoverageCatalog()`](../../../cdm/coverage/catalog.py#L258)
-- function: [`CoverageCatalog.__init__(self, entries: tuple[CoverageEntry, ...]=COVERAGE_ENTRIES) -> None`](../../../cdm/coverage/catalog.py#L259)
-- function: [`CoverageCatalog.named(self, resource: str) -> CoverageEntry \| None`](../../../cdm/coverage/catalog.py#L262)
+- class: [`CoverageCatalog()`](../../../cdm/coverage/catalog.py#L259)
+- function: [`CoverageCatalog.__init__(self, entries: tuple[CoverageEntry, ...]=COVERAGE_ENTRIES) -> None`](../../../cdm/coverage/catalog.py#L260)
+- function: [`CoverageCatalog.named(self, resource: str) -> CoverageEntry \| None`](../../../cdm/coverage/catalog.py#L263)
 
 ## cdm/coverage/counting.py
 

@@ -11,6 +11,7 @@ from elasticsearch.helpers import scan
 
 from cdm.config import PerspectiveConfig
 from cdm.graph.models import PartyGroup
+from cdm.ingest.vote_classes import VoteClass
 from cdm.perspectives.lexicon import BoilerplateLexicon
 from cdm.perspectives.models import MAJOR_PARTIES, PerspectiveBill
 from cdm.perspectives.terms import Tokenizer
@@ -111,9 +112,6 @@ class BipartisanVoteReader:
         self.client = client
         self.parties = parties
         self.min_share = config.perspective_vote_yea_min_share
-        self.passage = re.compile(
-            config.perspective_passage_question_pattern, re.IGNORECASE
-        )
 
     def read(self, congress: int) -> set[str]:
         hits = scan(
@@ -125,17 +123,16 @@ class BipartisanVoteReader:
                         "filter": [
                             {"term": {"congress": congress}},
                             {"exists": {"field": "legislation_id"}},
+                            {"term": {"vote_class": VoteClass.PASSAGE}},
                         ]
                     }
                 },
-                "_source": ["legislation_id", "question", "yea_ids", "nay_ids"],
+                "_source": ["legislation_id", "yea_ids", "nay_ids"],
             },
         )
         bills: set[str] = set()
         for hit in hits:
             source = hit["_source"]
-            if not self.passage.search(str(source.get("question") or "")):
-                continue
             if self.backed_by_both(source.get("yea_ids"), source.get("nay_ids")):
                 bills.add(str(source["legislation_id"]))
         return bills
