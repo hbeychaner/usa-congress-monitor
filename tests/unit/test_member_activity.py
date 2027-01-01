@@ -60,7 +60,7 @@ def test_activity_uses_one_bounded_query_and_preserves_item_fields() -> None:
                 "id": "bill:118:hr:1",
                 "title": "A Bill",
                 "congress": 118,
-                "latest_action_date": "2024-01-10",
+                "latest_action": {"action_date": "2024-01-10"},
                 "update_date": "2024-05-01",
                 "sponsor_bioguide_ids": ["A000001"],
             },

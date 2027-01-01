@@ -93,9 +93,7 @@ def _member_summary(source: dict[str, Any], fallback_id: str = "") -> MemberSumm
     term = _current_term(source)
     bioguide_id = str(source.get("bioguide_id") or fallback_id)
     depiction = source.get("depiction")
-    image_url = source.get("image_url")
-    if not image_url and isinstance(depiction, dict):
-        image_url = depiction.get("image_url")
+    image_url = depiction.get("image_url") if isinstance(depiction, dict) else None
     return MemberSummary(
         bioguide_id=bioguide_id,
         display_name=str(source.get("full_name") or source.get("name") or bioguide_id),
@@ -166,12 +164,13 @@ def _activity_type(source: dict[str, Any], bioguide_id: str) -> str:
 
 def _bill_activity_item(source: dict[str, Any], bioguide_id: str) -> MemberActivityItem:
     bill_id = str(source.get("id") or "")
+    latest_action = source.get("latest_action") or {}
     return MemberActivityItem(
         id=bill_id,
         document_type="bill",
         activity_type=_activity_type(source, bioguide_id),
         title=str(source.get("title") or "Untitled bill"),
-        date=source.get("latest_action_date") or source.get("update_date"),
+        date=latest_action.get("action_date") or source.get("update_date"),
         congress=source.get("congress"),
         bill_id=bill_id,
     )
@@ -363,7 +362,13 @@ class MemberService:
                 "runtime_mappings": {
                     "activity_date": {
                         "type": "date",
-                        "script": self._reads.activity_date_script,
+                        "script": {
+                            "source": self._reads.activity_date_script,
+                            "params": {
+                                kind.value: field for kind, field
+                                in self._reads.activity_date_fields.items()
+                            },
+                        },
                     }
                 },
                 "query": _member_link_query(
@@ -453,7 +458,7 @@ class MemberService:
                 "party_name",
                 "state",
                 "terms",
-                "image_url",
+                "depiction",
             )
         )
 
@@ -470,7 +475,13 @@ class MemberService:
                     bioguide_id, [BillReadScope.query()]
                 ),
                 "sort": [
-                    {"update_date": {"order": "desc", "missing": "_last"}},
+                    *(
+                        {field: {"order": "desc", "missing": "_last"}}
+                        for field in (
+                            self._reads.activity_date_fields[ActivityKind.BILL],
+                            "update_date",
+                        )
+                    ),
                     {"id": "asc"},
                 ],
             },

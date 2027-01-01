@@ -46,7 +46,7 @@
 
 # ── 1. legislation ────────────────────────────────────────────────────────────
 # Sources: bill + law
-# source_type="law" records populate law_number / law_type / is_enacted.
+# laws[] is filled for enacted bills, whatever their source_type.
 # summaries[] is populated at index-time by joining on congress:bill_type:number.
 legislation:
   settings:
@@ -70,12 +70,6 @@ legislation:
         type: date
         format: "strict_date_optional_time||yyyy-MM-dd"
       hydrated_sources: { type: keyword }
-      hydrated_relationships: { type: keyword }
-      hydration_errors: { type: keyword }
-      source_updated_at:
-        type: date
-        format: "strict_date_optional_time||yyyy-MM-dd"
-      raw_artifact_hash: { type: keyword }
       source_urls: { type: keyword }
       source_package_ids: { type: keyword }
       source_metadata:
@@ -234,7 +228,6 @@ legislation:
 
       # ── bill fields ──
       congress:      { type: integer }
-      bill_type:     { type: keyword }             # HR, S, HJRES, SRES, HRES, SCONRES…
       type:          { type: keyword }             # raw API bill type ("hr", "sjres", …)
       number:        { type: keyword }             # bill identifiers may be fractional (e.g. "260½")
       version_code:  { type: keyword }             # bill_text records only (ih, eh, enr, …)
@@ -290,18 +283,7 @@ legislation:
             format: "strict_date_optional_time||yyyy-MM-dd"
           action_time: { type: date, format: "strict_date_optional_time||yyyy-MM-dd" }
           text: { type: text }
-      latest_action_date:
-        type: date
-        format: "strict_date_optional_time||yyyy-MM-dd"
-      latest_action_text:
-        type: text
-        fields:
-          keyword:   { type: keyword, ignore_above: 512 }
 
-      # ── law-specific (null for non-law source_type) ──
-      is_enacted:    { type: boolean }             # true when laws[] is non-empty
-      law_number:    { type: keyword }             # e.g. "119-95"  (laws[0].number)
-      law_type:      { type: keyword }             # "Public Law" | "Private Law"
 
       # ── summaries (denormalised from summaries resource) ──
       # Populated at index-time; absent until summaries ingest runs.
@@ -344,18 +326,10 @@ amendment:
 
       # ── link to target bill (populated after item fetch) ──
       amended_bill_id:      { type: keyword }      # legislation.id e.g. "bill:119:hr:1"
-      amended_bill_congress: { type: integer }
-      amended_bill_type:    { type: keyword }
-      amended_bill_number:  { type: integer }
 
       # ── sponsor (populated after item fetch) ──
-      sponsor_bioguide_id:  { type: keyword }
       sponsor_bioguide_ids: { type: keyword }      # flattened from sponsors[] at index time
       cosponsor_bioguide_ids: { type: keyword }    # flattened from cosponsors[] at index time
-      sponsor_name:
-        type: text
-        fields:
-          keyword:    { type: keyword, ignore_above: 256 }
 
       description:
         type: text
@@ -394,12 +368,6 @@ communication:
       congress:      { type: integer }
       number:        { type: integer }
 
-      # ── communication_type flattened from {code, name} ──
-      communication_type_code: { type: keyword }  # "EC", "PM", "POM", …
-      communication_type_name:
-        type: text
-        fields:
-          keyword:   { type: keyword, ignore_above: 256 }
 
       update_date:
         type: date
@@ -425,18 +393,7 @@ committee:
         fields:
           keyword:   { type: keyword, ignore_above: 512 }
       chamber:             { type: keyword }       # House | Senate | Joint
-      committee_type_code: { type: keyword }       # "Committee" | "Subcommittee" | "Joint"
 
-      # ── parent (flattened from parent: {name, systemCode, url}) ──
-      parent_name:
-        type: text
-        fields:
-          keyword:   { type: keyword, ignore_above: 512 }
-      parent_system_code:  { type: keyword }
-      parent_url:          { type: keyword }
-
-      # ── subcommittees (flattened to array of system codes) ──
-      subcommittee_system_codes: { type: keyword }   # multi-value keyword array
 
       update_date:
         type: date
@@ -681,21 +638,10 @@ nomination:
         fields:
           keyword: { type: keyword, ignore_above: 512 }
 
-      # ── nomination_type flattened ──
-      is_civilian_nomination: { type: boolean }    # from nomination_type.is_civilian
 
       received_date:
         type: date
         format: "strict_date_optional_time||yyyy-MM-dd"
-
-      # ── latest_action flattened ──
-      latest_action_date:
-        type: date
-        format: "strict_date_optional_time||yyyy-MM-dd"
-      latest_action_text:
-        type: text
-        fields:
-          keyword: { type: keyword, ignore_above: 512 }
 
 
       update_date:

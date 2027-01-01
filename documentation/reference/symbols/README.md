@@ -14,10 +14,10 @@ remain authoritative in source. Follow the narrative chapters for intent.
 
 | Area | Files | Declarations |
 |---|---:|---:|
-| [backend](backend.md) | 43 | 537 |
+| [backend](backend.md) | 43 | 536 |
 | [backup](backup.md) | 9 | 150 |
 | [composition](composition.md) | 2 | 37 |
-| [config](config.md) | 16 | 425 |
+| [config](config.md) | 16 | 426 |
 | [contracts](contracts.md) | 8 | 683 |
 | [coverage](coverage.md) | 4 | 78 |
 | [data_collection](data_collection.md) | 23 | 62 |
