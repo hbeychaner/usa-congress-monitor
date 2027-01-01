@@ -3,6 +3,7 @@ import { expect, test, type ApiFixture } from './fixtures';
 
 const FRESHNESS = '/api/v1/admin/source-freshness';
 const BACKUP = '/api/v1/admin/backup-status';
+const COVERAGE = '/api/v1/admin/data-coverage';
 
 const backup = (overrides: Partial<Contracts.BackupStatusResponse>): Contracts.BackupStatusResponse => ({
   generated_at: '2027-01-05T13:40:00+00:00', timing: 'Every Monday at 14:00 UTC', state: 'current',
@@ -33,6 +34,36 @@ const report: Contracts.SourceFreshnessResponse = {
   ],
 };
 
+const field = (title: string, overrides: Partial<Contracts.FieldCoverage>): Contracts.FieldCoverage => ({
+  title, required: false, present: 2000, none_at_source: 0, missing: 0, unconfirmed: 0, ...overrides,
+});
+
+const billFields = [
+  field('Title', { required: true }),
+  ...['Actions', 'Sponsor', 'Cosponsors', 'Committees', 'Policy area', 'Subjects', 'Summaries'].map(title => field(title, {})),
+  field('Text', { present: 999, none_at_source: 1000, missing: 1 }),
+];
+
+const coverage: Contracts.DataCoverageResponse = {
+  generated_at: '2027-01-05T13:40:00+00:00',
+  indexes: [
+    {
+      index: 'congress-legislation', title: 'Bills and laws', state: 'measured', records: 2000,
+      first_congress: 118, last_congress: 119, updated_at: '2027-01-04T00:00:00.000Z', created_at: null, error: null,
+      fields: billFields, congresses: [{ congress: 119, records: 2000, fields: billFields }],
+    },
+    {
+      index: 'congress-treaty', title: 'Treaties', state: 'failed', records: null, first_congress: null,
+      last_congress: null, updated_at: null, created_at: null, error: 'ConnectionTimeout', fields: [], congresses: [],
+    },
+    {
+      index: `congress-embeddings-${'3cb440db'.repeat(8)}`, title: `congress-embeddings-${'3cb440db'.repeat(8)}`,
+      state: 'not_measured', records: 110953, first_congress: null, last_congress: null, updated_at: null,
+      created_at: '2026-11-04T00:00:00+00:00', error: null, fields: [], congresses: [],
+    },
+  ],
+};
+
 function serveAdmin(api: ApiFixture): void {
   const idle = { state: 'idle' };
   for (const path of ['topic-training', 'member-graph', 'perspectives']) {
@@ -48,6 +79,7 @@ function serveAdmin(api: ApiFixture): void {
     } satisfies Contracts.IngestProgressResponse,
   }));
   api.override(BACKUP, route => route.fulfill({ json: backup({}) }));
+  api.override(COVERAGE, route => route.fulfill({ json: coverage }));
 }
 
 test('admin shows the age and state of every data source without overflowing', async ({ page, api }) => {
@@ -101,4 +133,39 @@ test('a late and failed backup stands out without overflowing', async ({ page, a
   await expect(card).toContainText('The latest backup failed: 1 files are wrong');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('data coverage separates gaps, failures and unmeasured indexes without overflowing', async ({ page, api }) => {
+  serveAdmin(api);
+  api.override(FRESHNESS, route => route.fulfill({ json: report }));
+  await page.goto('/admin/ingest');
+  const card = page.getByRole('region', { name: 'Data coverage' });
+  const bills = card.getByRole('listitem', { name: 'Bills and laws' });
+  await expect(bills).toContainText('1 field with gaps');
+  await expect(bills).toContainText('2,000 records · Congress 118 to 119 · newest update 2027-01-04');
+  await expect(bills).toContainText('Text: 1 missing');
+  await bills.getByText('By Congress').click();
+  const row = card.getByRole('region', { name: 'Bills and laws by Congress' }).getByRole('row', { name: /^119/ });
+  await expect(row).toContainText('99.9%');
+  await expect(card.getByRole('listitem', { name: 'Treaties' })).toContainText('Could not be measured: ConnectionTimeout');
+  await expect(card.getByRole('listitem', { name: /congress-embeddings/ })).toContainText('Not measured');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('a slow or failed coverage report does not hold up the Admin page', async ({ page, api }) => {
+  serveAdmin(api);
+  api.override(FRESHNESS, route => route.fulfill({ json: report }));
+  let fail = () => {};
+  const held = new Promise<void>(resolve => { fail = resolve; });
+  api.override(COVERAGE, async route => {
+    await held;
+    await route.fulfill({ status: 503, json: { detail: 'Search unavailable' } });
+  });
+  await page.goto('/admin/ingest');
+  const card = page.getByRole('region', { name: 'Data coverage' });
+  await expect(card.getByText(/Measuring all records/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Backup' }).getByText('Up to date')).toBeVisible();
+  fail();
+  await expect(card.getByText(/Failed to load data coverage/)).toBeVisible();
 });

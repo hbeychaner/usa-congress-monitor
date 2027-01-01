@@ -25,6 +25,7 @@ from cdm.backend.services.vote_service import VoteService
 from cdm.backup.status import BackupStatusService
 from cdm.config import get_config
 from cdm.container import Container
+from cdm.coverage.service import CoverageService
 from cdm.jobs.analytics import AnalyticsJobs
 from cdm.jobs.freshness import SourceFreshnessService
 
@@ -84,6 +85,10 @@ def get_source_freshness_service(container: ContainerDep) -> SourceFreshnessServ
     return container.source_freshness_service
 
 
+def get_coverage_service(container: ContainerDep) -> CoverageService:
+    return container.coverage_service
+
+
 def get_backup_status_service(container: ContainerDep) -> BackupStatusService:
     return container.backup_status_service
 
@@ -113,6 +118,7 @@ def get_party_service(container: ContainerDep) -> PartyService:
 
 
 AdminServiceDep = Annotated[AdminService, Depends(get_admin_service)]
+CoverageServiceDep = Annotated[CoverageService, Depends(get_coverage_service)]
 SourceFreshnessServiceDep = Annotated[
     SourceFreshnessService, Depends(get_source_freshness_service)
 ]

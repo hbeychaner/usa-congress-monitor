@@ -6,11 +6,13 @@ from cdm.backend.dependencies import (
     AdminServiceDep,
     AnalyticsJobsDep,
     BackupStatusServiceDep,
+    CoverageServiceDep,
     SourceFreshnessServiceDep,
 )
 from cdm.contracts.api import (
     AdminIngestSnapshot,
     BackupStatusResponse,
+    DataCoverageResponse,
     IngestProgressResponse,
     SourceFreshnessResponse,
     SystemStatusResponse,
@@ -106,3 +108,8 @@ def source_freshness(service: SourceFreshnessServiceDep) -> SourceFreshnessRespo
 @router.get("/backup-status", response_model=BackupStatusResponse)
 def backup_status(service: BackupStatusServiceDep) -> BackupStatusResponse:
     return service.report(datetime.now(UTC))
+
+
+@router.get("/data-coverage", response_model=DataCoverageResponse)
+def data_coverage(service: CoverageServiceDep) -> DataCoverageResponse:
+    return service.report()

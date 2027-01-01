@@ -725,6 +725,31 @@ expected-count archive fallback, see
 These mechanisms are repeatable delivery/upsert behavior, not an exactly-once
 transaction spanning HTTP, SQLite, Redis, broker, and search server.
 
+## How complete the data is
+
+The "Data coverage" card on the Admin page and this command count the key fields of every
+index, in total and by Congress:
+
+```bash
+uv run python scripts/report_coverage.py                          # every index
+uv run python scripts/report_coverage.py --resource bill --congress 109
+uv run python scripts/report_coverage.py --json
+```
+
+| Result | Meaning |
+|---|---|
+| Present | The field has a value. |
+| None | The field is empty, and the record was fetched with all its details, so the source has nothing. |
+| Missing | The record should have it: a required field is empty, or the bill lists text versions but has no text. |
+| Unconfirmed | The field is empty, and the record was never fetched with all its details. |
+| Not measured | Nobody described the index, so only its size is shown. |
+
+The first four add up to the number of records. The report only reads, and is kept for
+ten minutes. It does not compare the number of records with the source.
+
+[`coverage.py`](../../cdm/config/coverage.py) lists the fields. A test fails if an API
+resource has no entry there.
+
 ## GovInfo acquisition
 
 [`GovInfoDiscovery`](../../cdm/ingest/govinfo.py) supports `BILLSTATUS`,
