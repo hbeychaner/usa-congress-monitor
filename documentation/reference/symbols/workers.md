@@ -310,8 +310,8 @@ No declarations in this module.
 - function: [`DetailBackfillPlanner.__init__(self, sources: SourceCatalog) -> None`](../../../cdm/workers/planners.py#L286)
 - function: [`DetailBackfillPlanner.payloads(self, today: date) -> list[IngestPayload]`](../../../cdm/workers/planners.py#L289)
 - class: [`UncheckedBillPlanner()`](../../../cdm/workers/planners.py#L315)
-- function: [`UncheckedBillPlanner.__init__(self, bills: UncheckedBillReader) -> None`](../../../cdm/workers/planners.py#L320)
-- function: [`UncheckedBillPlanner.payloads(self, today: date) -> Iterator[IngestPayload]`](../../../cdm/workers/planners.py#L323)
+- function: [`UncheckedBillPlanner.__init__(self, bills: Callable[[], UncheckedBillReader]) -> None`](../../../cdm/workers/planners.py#L321)
+- function: [`UncheckedBillPlanner.payloads(self, today: date) -> Iterator[IngestPayload]`](../../../cdm/workers/planners.py#L324)
 
 ## cdm/workers/results.py
 

@@ -250,7 +250,7 @@ class OperationsContainer(Container):
             StaticRefreshPlanner(sources),
             VoteRefreshPlanner(),
             DetailBackfillPlanner(sources),
-            UncheckedBillPlanner(UncheckedBillReader(self.elastic_client)),
+            UncheckedBillPlanner(lambda: UncheckedBillReader(self.elastic_client)),
         )
 
     @cached_property
