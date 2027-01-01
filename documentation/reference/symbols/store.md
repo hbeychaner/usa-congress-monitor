@@ -348,10 +348,10 @@ No declarations in this module.
 
 [Source](../../../cdm/store/indexer.py)
 
-- function: [`_collect_lemma_targets(container: object, path: tuple[str, ...], targets: list[tuple[dict, str, str]]) -> None`](../../../cdm/store/indexer.py#L26)
-- function: [`_apply_lemmas(doc: dict, target: str) -> None`](../../../cdm/store/indexer.py#L46)
-- field: [`_apply_lemmas.targets: list[tuple[dict, str, str]]`](../../../cdm/store/indexer.py#L48)
-- function: [`to_document(record: dict, resource: str, *, raw_record: dict \| None=None, preserve_raw: bool=False, ingest_metadata: Mapping[str, object] \| None=None) -> dict`](../../../cdm/store/indexer.py#L59)
+- function: [`_collect_lemma_targets(container: object, path: tuple[str, ...], targets: list[tuple[dict, str, str]]) -> None`](../../../cdm/store/indexer.py#L27)
+- function: [`_apply_lemmas(doc: dict, target: str) -> None`](../../../cdm/store/indexer.py#L47)
+- field: [`_apply_lemmas.targets: list[tuple[dict, str, str]]`](../../../cdm/store/indexer.py#L49)
+- function: [`to_document(record: dict, resource: str, *, raw_record: dict \| None=None, preserve_raw: bool=False, ingest_metadata: Mapping[str, object] \| None=None) -> dict`](../../../cdm/store/indexer.py#L60)
 
 ## cdm/store/lemma_refresh.py
 
@@ -414,8 +414,8 @@ No declarations in this module.
 - function: [`index_name(resource: str) -> str`](../../../cdm/store/opensearch.py#L51)
 - function: [`write_alias(resource: str) -> str`](../../../cdm/store/opensearch.py#L57)
 - function: [`read_alias(resource: str) -> str`](../../../cdm/store/opensearch.py#L61)
-- function: [`bill_text_parent_action(doc: dict, index: str) -> JsonObject \| None`](../../../cdm/store/opensearch.py#L85)
-- function: [`bulk_upsert(client: Elasticsearch, resource: str, docs: Iterable[dict], *, target_index: str \| None=None, replace: bool=False) -> dict[str, int \| bool]`](../../../cdm/store/opensearch.py#L124)
+- function: [`bill_text_parent_action(doc: dict, index: str) -> JsonObject \| None`](../../../cdm/store/opensearch.py#L87)
+- function: [`bulk_upsert(client: Elasticsearch, resource: str, docs: Iterable[dict], *, target_index: str \| None=None, replace: bool=False) -> dict[str, int \| bool]`](../../../cdm/store/opensearch.py#L126)
 
 ## cdm/store/perspective_repository.py
 
@@ -448,17 +448,23 @@ No declarations in this module.
 
 [Source](../../../cdm/store/text_versions.py)
 
-- class: [`TextVersionOrder()`](../../../cdm/store/text_versions.py#L9)
-- field: [`TextVersionOrder.INTRODUCED: ClassVar[int]`](../../../cdm/store/text_versions.py#L13)
-- field: [`TextVersionOrder.COMMITTEE: ClassVar[int]`](../../../cdm/store/text_versions.py#L14)
-- field: [`TextVersionOrder.PASSED: ClassVar[int]`](../../../cdm/store/text_versions.py#L15)
-- field: [`TextVersionOrder.ENROLLED: ClassVar[int]`](../../../cdm/store/text_versions.py#L16)
-- field: [`TextVersionOrder._STAGES: ClassVar[tuple[tuple[int, tuple[str, ...]], ...]]`](../../../cdm/store/text_versions.py#L20)
-- field: [`TextVersionOrder._POSITIONS: ClassVar[dict[str, tuple[int, int]]]`](../../../cdm/store/text_versions.py#L38)
-- field: [`TextVersionOrder._CODE: ClassVar[re.Pattern[str]]`](../../../cdm/store/text_versions.py#L43)
-- function: [`TextVersionOrder.key(cls, code: str) -> tuple[int, int, int]`](../../../cdm/store/text_versions.py#L46)
-- function: [`TextVersionOrder.rank(cls, code: str) -> int`](../../../cdm/store/text_versions.py#L55)
-- function: [`TextVersionOrder.is_known(cls, code: str) -> bool`](../../../cdm/store/text_versions.py#L59)
+- class: [`TextVersionOrder()`](../../../cdm/store/text_versions.py#L11)
+- field: [`TextVersionOrder.INTRODUCED: ClassVar[int]`](../../../cdm/store/text_versions.py#L15)
+- field: [`TextVersionOrder.COMMITTEE: ClassVar[int]`](../../../cdm/store/text_versions.py#L16)
+- field: [`TextVersionOrder.PASSED: ClassVar[int]`](../../../cdm/store/text_versions.py#L17)
+- field: [`TextVersionOrder.ENROLLED: ClassVar[int]`](../../../cdm/store/text_versions.py#L18)
+- field: [`TextVersionOrder._STAGES: ClassVar[tuple[tuple[int, tuple[str, ...]], ...]]`](../../../cdm/store/text_versions.py#L22)
+- field: [`TextVersionOrder._POSITIONS: ClassVar[dict[str, tuple[int, int]]]`](../../../cdm/store/text_versions.py#L40)
+- field: [`TextVersionOrder._CODE: ClassVar[re.Pattern[str]]`](../../../cdm/store/text_versions.py#L45)
+- function: [`TextVersionOrder.key(cls, code: str) -> tuple[int, int, int]`](../../../cdm/store/text_versions.py#L48)
+- function: [`TextVersionOrder.rank(cls, code: str) -> int`](../../../cdm/store/text_versions.py#L57)
+- function: [`TextVersionOrder.is_known(cls, code: str) -> bool`](../../../cdm/store/text_versions.py#L61)
+- class: [`PrintedVersion(BaseModel)`](../../../cdm/store/text_versions.py#L65)
+- field: [`PrintedVersion._HEADING: ClassVar[re.Pattern[str]]`](../../../cdm/store/text_versions.py#L71)
+- field: [`PrintedVersion._HEADING_WITHIN: ClassVar[int]`](../../../cdm/store/text_versions.py#L74)
+- field: [`PrintedVersion.full_text_version_code: str`](../../../cdm/store/text_versions.py#L76)
+- field: [`PrintedVersion.full_text_version_rank: int`](../../../cdm/store/text_versions.py#L77)
+- function: [`PrintedVersion.read(cls, text: str) -> Self \| None`](../../../cdm/store/text_versions.py#L80)
 
 ## cdm/store/topic_publication.py
 

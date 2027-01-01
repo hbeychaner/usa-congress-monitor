@@ -7,7 +7,7 @@ import logging
 import re
 import xml.etree.ElementTree as ET
 import zlib
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,7 +15,7 @@ from typing import ClassVar, Self
 
 import requests
 from elasticsearch import Elasticsearch
-from elasticsearch.helpers import scan
+from elasticsearch.helpers import bulk, scan
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import BLOB, Column, MetaData, String, Table, create_engine, select
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
@@ -26,8 +26,8 @@ from cdm.ingest.govinfo import GovInfoParseError
 from cdm.ingest.source_contract import SourceMetadata, SourceName
 from cdm.jobs.payloads import IndexPayload
 from cdm.store.create_only import MeasureType
-from cdm.store.opensearch import read_alias
-from cdm.store.text_versions import TextVersionOrder
+from cdm.store.opensearch import read_alias, write_alias
+from cdm.store.text_versions import PrintedVersion, TextVersionOrder
 from cdm.utils.json_types import JsonObject
 from cdm.utils.rate_limiter import TokenBucket
 
@@ -238,28 +238,88 @@ class BillTextPageDownloader:
         )
 
 
-class MissingBillText:
-    """Finds the bills in the index that have no text."""
+class _StoredText(BaseModel):
+    full_text: str = ""
+    full_text_version_code: str = ""
+
+
+class _StoredBill(BaseModel):
+    id: str = Field(alias="_id")
+    seq_no: int = Field(alias="_seq_no")
+    primary_term: int = Field(alias="_primary_term")
+    text: _StoredText = Field(alias="_source", default_factory=_StoredText)
+
+
+class StoredBillText:
+    """What the index holds: bills without text, and the version of the others."""
+
+    _PAGE = 100
 
     def __init__(self, client: Elasticsearch) -> None:
         self._client = client
 
-    def bill_ids(self, congress: int) -> set[str]:
-        query: JsonObject = {
+    def missing(self, congress: int) -> set[str]:
+        """Bills that have no text."""
+        query = self._bills(congress, must_not=["full_text_lemma"])
+        return {bill.id for bill in self._scan(query, [])}
+
+    def record_versions(self, congress: int) -> int:
+        """Note the version of texts from the API, which alone are never replaced."""
+        query = self._bills(
+            congress, having=["full_text_lemma"], must_not=["full_text_version_rank"]
+        )
+        updated, _ = bulk(
+            self._client, self._version_updates(query), raise_on_error=False,
+            stats_only=True,
+        )
+        # The next question is answered from the index.
+        self._client.indices.refresh(index=read_alias("bill"))
+        return updated
+
+    def outdated(
+        self, congress: int, listed: Mapping[str, BillTextVersion]
+    ) -> set[str]:
+        """Bills whose stored text is an earlier version than the listed one."""
+        query = self._bills(congress, having=["full_text_version_rank"])
+        return {
+            bill.id
+            for bill in self._scan(query, ["full_text_version_code"])
+            if (version := listed.get(bill.id)) is not None
+            and TextVersionOrder.key(version.code)
+            > TextVersionOrder.key(bill.text.full_text_version_code)
+        }
+
+    def _version_updates(self, query: JsonObject) -> Iterator[JsonObject]:
+        for bill in self._scan(query, ["full_text"]):
+            printed = PrintedVersion.read(bill.text.full_text)
+            if printed is None:
+                continue
+            yield {
+                "_op_type": "update", "_index": write_alias("bill"), "_id": bill.id,
+                "if_seq_no": bill.seq_no, "if_primary_term": bill.primary_term,
+                "doc": printed.model_dump(mode="json"),
+            }
+
+    def _scan(self, query: JsonObject, fields: Sequence[str]) -> Iterator[_StoredBill]:
+        for hit in scan(
+            self._client, index=read_alias("bill"), size=self._PAGE,
+            query={"query": query, "_source": list(fields), "seq_no_primary_term": True},
+        ):
+            yield _StoredBill.model_validate(hit)
+
+    @staticmethod
+    def _bills(
+        congress: int, having: Sequence[str] = (), must_not: Sequence[str] = ()
+    ) -> JsonObject:
+        return {
             "bool": {
                 "filter": [
                     {"terms": {"source_type": ["bill", "law"]}},
                     {"term": {"congress": congress}},
+                    *({"exists": {"field": name}} for name in having),
                 ],
-                "must_not": {"exists": {"field": "full_text_lemma"}},
+                "must_not": [{"exists": {"field": name}} for name in must_not],
             }
-        }
-        return {
-            str(hit["_id"])
-            for hit in scan(
-                self._client, index=read_alias("bill"),
-                query={"query": query, "_source": False},
-            )
         }
 
 
@@ -267,6 +327,8 @@ class BillTextLoadReport(BaseModel):
     congress: int
     without_text: int
     not_listed: int
+    versions_recorded: int = 0
+    outdated: int = 0
     queued: int = 0
     rejected: dict[str, str] = Field(default_factory=dict)
 
@@ -277,26 +339,30 @@ class BillTextLoader:
     def __init__(
         self,
         source: BillTextList,
-        missing: MissingBillText,
+        stored: StoredBillText,
         downloader: BillTextPageDownloader,
         parser: BillTextPageParser,
         config: BillTextPageConfig,
         submit: Callable[[IndexPayload], None],
     ) -> None:
         self._source = source
-        self._missing = missing
+        self._stored = stored
         self._downloader = downloader
         self._parser = parser
         self._config = config
         self._submit = submit
 
     def load(self, congress: int, limit: int | None = None) -> BillTextLoadReport:
-        wanted = self._missing.bill_ids(congress)
         listed = self._source.latest(congress)
-        versions = [listed[bill] for bill in sorted(wanted & listed.keys())][:limit]
+        recorded = self._stored.record_versions(congress)
+        missing = self._stored.missing(congress)
+        outdated = self._stored.outdated(congress, listed)
+        wanted = sorted((missing & listed.keys()) | outdated)
+        versions = [listed[bill] for bill in wanted][:limit]
         report = BillTextLoadReport(
-            congress=congress, without_text=len(wanted),
-            not_listed=len(wanted - listed.keys()),
+            congress=congress, without_text=len(missing),
+            not_listed=len(missing - listed.keys()), versions_recorded=recorded,
+            outdated=len(outdated),
         )
         root = self._config.bill_text_root / f"congress-{congress}"
         store = BillTextPageStore(root / "pages.sqlite3")
