@@ -28,9 +28,12 @@ def bill(number: int, **fields: object) -> JsonObject:
 
 
 BILLS = [
-    bill(1, hydration_status="complete", cosponsors=COSPONSOR, text_versions=VERSIONS),
+    bill(1, hydration_status="complete", committees=[{"system_code": "hsju00"}], cosponsors=COSPONSOR, text_versions=VERSIONS),
     bill(2, source_metadata=[{"source": "govinfo:billstatus"}], full_text_lemma="word"),
-    bill(3),
+    bill(
+        3, committees={"count": 1, "url": "https://api.congress.gov/v3/bill/109/hr/3"},
+        checked_details=["subjects"],
+    ),
     # Text of a bill is its own document in old indexes, and not a record.
     {**bill(4), "source_type": "bill_text"},
 ]
@@ -85,6 +88,9 @@ def test_bills(server: Elasticsearch) -> None:
         assert counts(fields, "Actions") == (0, 0, 3, 0)
         # Bill 2 was checked in full, so it has no cosponsors; bill 3 never was.
         assert counts(fields, "Cosponsors") == (1, 1, 0, 1)
+        # A count with a link is no committee, and "complete" does not vouch for it.
+        assert counts(fields, "Committees") == (1, 1, 0, 1)
+        assert counts(fields, "Subjects") == (0, 2, 0, 1)
         # Bill 1 lists a text version whose text is not stored.
         assert counts(fields, "Text") == (1, 0, 1, 1)
     assert (item.updated_at or "").startswith("2026-01-03")

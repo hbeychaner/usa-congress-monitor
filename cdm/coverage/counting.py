@@ -22,8 +22,8 @@ class FieldReader(Protocol):
         """Which documents of the index are records."""
         ...
 
-    def checked(self) -> JsonObject:
-        """Records that were fetched with all their details."""
+    def checked(self, field: CoverageField) -> JsonObject:
+        """Records whose source was asked for this field."""
         ...
 
     def has(self, field: CoverageField) -> JsonObject: ...
@@ -44,11 +44,16 @@ class IndexedFieldReader:
     def scope(self) -> JsonObject:
         return BillReadScope.query()
 
-    def checked(self) -> JsonObject:
+    def checked(self, field: CoverageField) -> JsonObject:
+        received: JsonObject = (
+            {"term": {"checked_details": field.detail.value}}
+            if field.detail is not None
+            else {"term": {"hydration_status": HydrationStatus.COMPLETE.value}}
+        )
         return {
             "bool": {
                 "should": [
-                    {"term": {"hydration_status": HydrationStatus.COMPLETE.value}},
+                    received,
                     {"term": {"source_metadata.source": self._CHECKED_SOURCE}},
                 ]
             }
@@ -56,14 +61,17 @@ class IndexedFieldReader:
 
     def has(self, field: CoverageField) -> JsonObject:
         if field.nested:
-            return {"bool": {"should": [self._entries(path) for path in field.paths]}}
+            return {"bool": {"should": [self._entries(path, field) for path in field.paths]}}
         return {
             "bool": {"should": [{"exists": {"field": path}} for path in field.paths]}
         }
 
     @staticmethod
-    def _entries(path: str) -> JsonObject:
-        return {"nested": {"path": path, "query": {"match_all": {}}}}
+    def _entries(path: str, field: CoverageField) -> JsonObject:
+        # A count with a link is stored as an entry too, but it names nothing.
+        named = [{"exists": {"field": f"{path}.{name}"}} for name in field.identified_by]
+        query: JsonObject = {"bool": {"should": named}} if named else {"match_all": {}}
+        return {"nested": {"path": path, "query": query}}
 
 
 class StoredFieldReader:
@@ -118,7 +126,7 @@ class StoredFieldReader:
     def scope(self) -> JsonObject:
         return {"match_all": {}}
 
-    def checked(self) -> JsonObject:
+    def checked(self, field: CoverageField) -> JsonObject:
         return self._any(self._entry.checked_by)
 
     def has(self, field: CoverageField) -> JsonObject:

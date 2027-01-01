@@ -16,6 +16,7 @@ from cdm.workers.planners import (
     CoverageGapPlanner,
     DailyIngestPlanner,
     DetailBackfillPlanner,
+    MissingDetailPlanner,
     StaticRefreshPlanner,
     UncheckedBillPlanner,
     VoteRefreshPlanner,
@@ -58,6 +59,7 @@ class SourceRefreshScheduler:
         votes: VoteRefreshPlanner,
         older_details: DetailBackfillPlanner,
         unchecked_bills: UncheckedBillPlanner,
+        missing_details: MissingDetailPlanner,
     ) -> None:
         self._store = store
         self._submitter = submitter
@@ -68,6 +70,7 @@ class SourceRefreshScheduler:
         self._votes = votes
         self._older_details = older_details
         self._unchecked_bills = unchecked_bills
+        self._missing_details = missing_details
 
     def submit_daily(self, today: date) -> list[str]:
         return [self._submit(payload)["id"] for payload in self._daily.payloads(today)]
@@ -107,9 +110,16 @@ class SourceRefreshScheduler:
         """Queue the next job only when idle, so regular refreshes never wait long."""
         if any(
             self._store.has_active(kind)
-            for kind in (JobKind.INGEST, JobKind.INDEX, JobKind.VOTE_REFRESH)
+            for kind in (
+                JobKind.INGEST, JobKind.INDEX, JobKind.VOTE_REFRESH, JobKind.BILL_DETAILS
+            )
         ):
             return []
+        # Two requests complete one of these bills; the others need nine or more.
+        for details in self._missing_details.payloads(today):
+            if not self._submitter.exists(JobKind.BILL_DETAILS, details.to_json()):
+                job = self._submitter.submit(JobKind.BILL_DETAILS, details.to_json())
+                return [job["id"]]
         for payload in chain(
             self._unchecked_bills.payloads(today), self._older_details.payloads(today)
         ):

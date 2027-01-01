@@ -19,9 +19,12 @@ from cdm.backup.restore import IndexRestorer
 from cdm.backup.retention import RetentionPolicy
 from cdm.backup.service import BackupService, RevisionReader
 from cdm.config.app_config import ENV_FILES, REPO_ROOT
+from cdm.config.bill_lists import BillListPolicy
 from cdm.config.sources import SourceCatalog
 from cdm.container import Container
+from cdm.data_collection.client import get_client
 from cdm.graph.store import GraphStore
+from cdm.ingest.bill_details import BillDetailLoader, MissingDetailReader
 from cdm.ingest.bill_text_pages import (
     BillTextList,
     BillTextLoader,
@@ -43,11 +46,15 @@ from cdm.ingest.vote_classes import VoteClassifier
 from cdm.ingest.voteview import VoteIngestor, VoteviewClient
 from cdm.jobs.payloads import IndexPayload
 from cdm.jobs.store import JobKind
+from cdm.store.bill_merge import BillMerger
+from cdm.store.bill_writer import BillWriter
 from cdm.store.client import ElasticClientFactory
+from cdm.store.index_manager import IndexManager
 from cdm.store.opensearch import read_alias
 from cdm.topics.cleanup import AnalyticsCleanup, CleanupRequest
 from cdm.utils.rate_limiter import SharedTokenBucket, TokenBucket
 from cdm.workers.backup_runner import BackupJobs, BackupRunner
+from cdm.workers.bill_details_runner import BillDetailsRunner
 from cdm.workers.celery_app import celery_app
 from cdm.workers.failures import FailureClassifier
 from cdm.workers.govinfo_runner import (
@@ -66,9 +73,11 @@ from cdm.workers.maintenance import (
     RetentionService,
 )
 from cdm.workers.planners import (
+    INGEST_CONCURRENCY,
     CoverageGapPlanner,
     DailyIngestPlanner,
     DetailBackfillPlanner,
+    MissingDetailPlanner,
     StaticRefreshPlanner,
     UncheckedBillPlanner,
     VoteRefreshPlanner,
@@ -201,6 +210,26 @@ class OperationsContainer(Container):
         return VoteRefreshRunner(self.job_store, self.vote_ingestor)
 
     @cached_property
+    def bill_detail_loader(self) -> BillDetailLoader:
+        return BillDetailLoader(
+            MissingDetailReader(self.elastic_client),
+            partial(
+                get_client, self.config.congress_api.congress_api_key,
+                rate_limiter=self.congress_rate_limiter,
+            ),
+            BillWriter(self.elastic_client, BillMerger(BillListPolicy())),
+            self.record_library.archive(BillDetailLoader.LIBRARY_RESOURCE),
+            INGEST_CONCURRENCY,
+        )
+
+    @cached_property
+    def bill_details_runner(self) -> BillDetailsRunner:
+        return BillDetailsRunner(
+            self.job_store, self.bill_detail_loader, IndexManager(self.elastic_client),
+            self.config.queue.ingest_max_failed_share,
+        )
+
+    @cached_property
     def page_session(self) -> requests.Session:
         """Retries short outages, so one busy moment does not lose a page."""
         session = requests.Session()
@@ -264,6 +293,7 @@ class OperationsContainer(Container):
             VoteRefreshPlanner(),
             DetailBackfillPlanner(sources),
             UncheckedBillPlanner(lambda: UncheckedBillReader(self.elastic_client)),
+            MissingDetailPlanner(lambda: MissingDetailReader(self.elastic_client)),
         )
 
     @cached_property

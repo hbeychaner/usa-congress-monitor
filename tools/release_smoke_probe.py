@@ -205,6 +205,7 @@ print(json.dumps({
     def expected_queues(self) -> dict[JobKind, str]:
         return {
             JobKind.INGEST: self.queues.celery_ingest_queue,
+            JobKind.BILL_DETAILS: self.queues.celery_ingest_queue,
             JobKind.INDEX: self.queues.celery_index_queue,
             JobKind.RECONCILE: self.queues.celery_index_queue,
             JobKind.GOVINFO_BULK: self.queues.celery_bulk_queue,
