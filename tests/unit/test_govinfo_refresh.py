@@ -191,6 +191,24 @@ def test_failure_before_index_job_is_durable_keeps_the_change(
     assert harness.upstream.statuses == [200, 304]
 
 
+def test_amendments_in_a_changed_bill_are_indexed_too(tmp_path: Path) -> None:
+    amendment = (
+        "</title><amendments><amendment><congress>119</congress><type>SAMDT</type>"
+        "<number>5</number></amendment></amendments><title>"
+    )
+    harness = RefreshHarness(
+        tmp_path, Upstream(StatusZip.build({1: f"One{amendment}", 2: f"Two{amendment}"}))
+    )
+    jobs = harness.refresh(0).index_jobs or []
+    payloads = [
+        IndexPayload.model_validate(harness.store.get(job)["payload"]) for job in jobs
+    ]
+    # Both bills list the same amendment, which is stored once.
+    assert [(p.resource, p.expected_count, p.part) for p in payloads] == [
+        ("bill", 2, 1), ("amendment", 1, 2),
+    ]
+
+
 def test_parser_upgrade_reindexes_an_unchanged_zip(
     harness: RefreshHarness, monkeypatch: pytest.MonkeyPatch
 ) -> None:

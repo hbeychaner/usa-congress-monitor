@@ -16,6 +16,7 @@ class BillStatusTag(StrEnum):
     ACTION_CODE = "actionCode"
     ACTION_DATE = "actionDate"
     ACTION_TIME = "actionTime"
+    BILL = "bill"
     CHAMBER = "chamber"
     CHAMBER_NAME = "chamberName"
     CODE = "code"
@@ -48,7 +49,7 @@ class XmlElement:
     def __init__(self, element: ET.Element) -> None:
         self._element = element
 
-    def children(self, tag: BillStatusTag) -> Iterator[XmlElement]:
+    def children(self, tag: StrEnum) -> Iterator[XmlElement]:
         for child in self._element:
             if child.tag.rsplit("}", 1)[-1] == tag:
                 yield XmlElement(child)
@@ -59,7 +60,7 @@ class XmlElement:
             for entry in element._element:
                 yield XmlElement(entry)
 
-    def text(self, tag: BillStatusTag) -> str | None:
+    def text(self, tag: StrEnum) -> str | None:
         for child in self.children(tag):
             value = " ".join("".join(child._element.itertext()).split())
             if value:

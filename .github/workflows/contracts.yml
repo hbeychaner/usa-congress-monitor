@@ -127,6 +127,7 @@ jobs:
           tests/unit/test_bill_search.py
           tests/unit/test_query_fields_filled.py
           tests/unit/test_bill_details.py
+          tests/unit/test_billstatus_amendments.py
           tests/unit/test_coverage.py
           tests/unit/test_source_freshness.py
           tests/unit/test_source_refresh.py

@@ -104,3 +104,15 @@ def test_stored_records(server: Elasticsearch) -> None:
     assert counts(item.fields, "Meeting") == (1, 2, 0, 0)
     assert [(c.congress, c.records) for c in item.congresses] == [(119, 1), (118, 1)]
     assert (item.updated_at or "").startswith("2026-02-03")
+
+
+def test_amendments(server: Elasticsearch) -> None:
+    link = {"count": 2, "url": "https://api.congress.gov/v3/amendment/117/samdt/1"}
+    item = measure(server, "amendment", "amendment", [
+        {"congress": 117, "actions": link, "cosponsors": link},
+        {"congress": 117, "actions": [{"text": "Agreed to"}], "cosponsors": [{"bioguide_id": "A000001"}], "checked_details": ["actions", "cosponsors"]},
+        {"congress": 117, "actions": [{"text": "Offered"}], "cosponsors": [], "checked_details": ["actions", "cosponsors"]},
+    ])
+    # A count with a link is neither the list nor proof that there is none.
+    assert counts(item.fields, "Actions") == (2, 0, 1, 0)
+    assert counts(item.fields, "Cosponsors") == (1, 1, 0, 1)

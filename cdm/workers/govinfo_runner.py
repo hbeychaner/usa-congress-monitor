@@ -18,6 +18,7 @@ from redis import Redis
 from cdm.config.app_config import RedisConfig
 from cdm.contracts.hydration import HydrationAssessment
 from cdm.ingest.archive import JsonlRecordArchive
+from cdm.ingest.billstatus_amendments import BillStatusAmendments
 from cdm.ingest.govinfo import (
     GovInfoBillsParser,
     GovInfoBillStatusParser,
@@ -97,6 +98,7 @@ class GovInfoPackageRunner:
 
     MAX_REPORTED_REJECTIONS = 5
     NOT_PUBLISHED = "not_published"
+    _AMENDMENT = "amendment"
 
     def __init__(
         self,
@@ -246,21 +248,34 @@ class GovInfoPackageRunner:
         """Queue bounded index jobs, so memory never depends on the ZIP's size."""
         outcome = ZipOutcome()
         records: list[tuple[str, JsonObject]] = []
+        # Keyed by identity, because two bills can list the same amendment.
+        amendments: dict[str, JsonObject] = {}
         parsed: list[ZipXmlFile] = []
+        # A rebuild writes bills to an index of its own, which holds no amendments.
+        has_amendments = (
+            package.collection == GovInfoCollection.BILLSTATUS
+            and payload.target_index is None
+        )
 
         def flush() -> None:
             if not records:
                 return
-            index_job = self._queue_index(
-                job, payload, spec, records, evidence,
-                part=len(outcome.index_jobs) + 1,
-            )
-            outcome.index_jobs.append(index_job)
+            queued: list[str] = []
+            for resource, batch in (
+                (spec.resource, records), (self._AMENDMENT, list(amendments.items()))
+            ):
+                if batch:
+                    queued.append(self._queue_index(
+                        job, payload, spec, batch, evidence, resource=resource,
+                        part=len(outcome.index_jobs) + len(queued) + 1,
+                    ))
+            outcome.index_jobs.extend(queued)
             # Marked only after the index job is durable, so a crash repeats work.
             if on_queued is not None:
                 on_queued(parsed)
-            self._dispatch_index([index_job])
+            self._dispatch_index(queued)
             records.clear()
+            amendments.clear()
             parsed.clear()
 
         for file in files:
@@ -274,6 +289,9 @@ class GovInfoPackageRunner:
                 outcome.rejected.append(file.name)
                 continue
             records.append((entry_package.package_id, record))
+            if has_amendments:
+                for amendment in BillStatusAmendments(file.content).records():
+                    amendments[str(amendment["id"])] = amendment
             parsed.append(file)
             if len(records) >= self._batch_records:
                 flush()
@@ -344,32 +362,34 @@ class GovInfoPackageRunner:
         evidence: SourceEvidence,
         *,
         part: int | None = None,
+        resource: str | None = None,
     ) -> str:
         """Archive records, publish single packages, and create the index job."""
+        resource = resource or spec.resource
         job_id, attempt = job["id"], int(job["attempts"])
         snapshot_root = Path(payload.outdir) / (
             f"{job_id}:{evidence.artifact_hash}:{spec.parser_version}"
             f":{evidence.checked_at}"
         )
-        stream_name = RedisRecordStream.stream_name(job_id, spec.resource)
+        stream_name = RedisRecordStream.stream_name(job_id, resource)
         if part is not None:
             # Each part needs its own archive to verify its own count.
             snapshot_root /= f"attempt-{attempt}-part-{part}"
             stream_name = f"{stream_name}.{attempt}.{part}"
         archive = JsonlRecordArchive(snapshot_root, attempt)
         if part is not None:
-            archive.write_many(spec.resource, [record for _, record in records])
+            archive.write_many(resource, [record for _, record in records])
         else:
             stream = RedisRecordStream(
                 self._redis, stream_name, maxlen=self._redis_config.redis_stream_maxlen
             )
             for record_id, record in records:
-                archive.write(spec.resource, record, record_id=record_id)
-                stream.publish(spec.resource, record)
+                archive.write(resource, record, record_id=record_id)
+                stream.publish(resource, record)
         expected_count = len(records)
         index_payload = IndexPayload(
             stream=stream_name,
-            resource=spec.resource,
+            resource=resource,
             batch_size=1 if expected_count <= 1 else min(500, expected_count),
             preserve_raw=True,
             consumer_group=self._redis_config.redis_consumer_group,

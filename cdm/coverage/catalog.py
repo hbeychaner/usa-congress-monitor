@@ -31,6 +31,8 @@ class CoverageField(BaseModel):
     paths: tuple[str, ...]
     need: FieldNeed = FieldNeed.OPTIONAL
     nested: bool = False
+    # A count with a link is only a reference to the list.
+    listed: bool = False
     # If this nested list has entries, an empty field is a gap, not "none".
     expected_with: str | None = None
     # An entry of this nested list counts only if it has one of these attributes.
@@ -61,6 +63,10 @@ def _required(title: str, *paths: str, nested: bool = False) -> CoverageField:
     return CoverageField(
         title=title, paths=paths, need=FieldNeed.REQUIRED, nested=nested
     )
+
+
+def _listed(title: str, path: str, need: FieldNeed) -> CoverageField:
+    return CoverageField(title=title, paths=(path,), need=need, listed=True)
 
 
 def _optional(title: str, *paths: str, nested: bool = False) -> CoverageField:
@@ -97,11 +103,11 @@ COVERAGE_ENTRIES: tuple[CoverageEntry, ...] = (
         title="Amendments", resources=("amendment",), checked_by=("actions",),
         fields=(
             _required("Date", "submitted_date", "proposed_date"),
-            _required("Actions", "actions"),
+            _listed("Actions", "actions", FieldNeed.REQUIRED),
             _required("Amended measure", "amended_bill", "amended_treaty", "amended_amendment"),
             _optional("Sponsor", "sponsors"),
             _optional("Searchable sponsor", "sponsor_bioguide_ids"),
-            _optional("Cosponsors", "cosponsors"),
+            _listed("Cosponsors", "cosponsors", FieldNeed.OPTIONAL),
             _optional("Purpose or description", "purpose", "description"),
             _optional("Text versions", "text_versions"),
         ),

@@ -20,6 +20,10 @@
   now records which of these details were received, so a bill without subjects at the source
   is told apart from one that was never asked for, also in the coverage report. Bills
   fetched from the Congress.gov API now keep their subcommittees (#101).
+- Store the cosponsors and actions of amendments since 2003, read from the official bill
+  files. Amendments can now be found by cosponsor, and the daily refresh keeps both up to
+  date. Until now only a count and a link were stored. `scripts/load_amendment_details.py`
+  reads the files already downloaded (#104).
 - Report how complete the stored records are, for every index and Congress. The Admin page
   and `scripts/report_coverage.py` separate fields that are present, empty at the source,
   missing, and never checked. The system status now lists every index (#23).

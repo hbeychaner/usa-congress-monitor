@@ -19,20 +19,20 @@ remain authoritative in source. Follow the narrative chapters for intent.
 | [composition](composition.md) | 2 | 37 |
 | [config](config.md) | 16 | 426 |
 | [contracts](contracts.md) | 8 | 683 |
-| [coverage](coverage.md) | 4 | 78 |
+| [coverage](coverage.md) | 4 | 82 |
 | [data_collection](data_collection.md) | 23 | 62 |
 | [deployment](deployment.md) | 3 | 64 |
 | [frontend](frontend.md) | 55 | 2488 |
 | [graph](graph.md) | 11 | 432 |
-| [ingest](ingest.md) | 28 | 1016 |
+| [ingest](ingest.md) | 30 | 1054 |
 | [jobs](jobs.md) | 5 | 202 |
 | [models](models.md) | 16 | 826 |
 | [perspectives](perspectives.md) | 13 | 190 |
-| [scripts](scripts.md) | 27 | 92 |
+| [scripts](scripts.md) | 28 | 93 |
 | [store](store.md) | 21 | 436 |
 | [tools](tools.md) | 2 | 105 |
 | [topics](topics.md) | 4 | 101 |
 | [utils](utils.md) | 16 | 225 |
-| [workers](workers.md) | 22 | 317 |
+| [workers](workers.md) | 22 | 319 |
 
-Total: 328 source files; 8466 declarations.
+Total: 331 source files; 8511 declarations.

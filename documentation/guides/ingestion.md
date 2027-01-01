@@ -71,6 +71,10 @@ These schedules keep the system itself in order:
   93rd to 107th Congress: 1,000 per job, with two requests per bill. `checked_details`
   records what was received, also when the source has none, so each bill is asked for once.
   The responses are kept in the record library under `bill_details`.
+- **Amendments.** The API's amendment records hold only a count and a link for cosponsors
+  and actions. The official file of each bill holds both for every amendment to it, so the
+  daily bill refresh stores them. `scripts/load_amendment_details.py --congress N --write`
+  does the same for files downloaded earlier.
 - **Weekly API lists.** These endpoints ignore date filters, so the whole list is read
   again. One group runs per night: the one refreshed longest ago. A computer that is
   often off therefore still reaches every group, and a failed group runs again in the
