@@ -163,7 +163,7 @@ class BillService:
             bill_id=hit.id,
             title=str(source.get("title") or hit.id),
             congress=source.get("congress"),
-            bill_type=source.get("bill_type") or source.get("type"),
+            bill_type=str(source.get("bill_type") or source.get("type") or "").upper() or None,
             number=str(source["number"]) if source.get("number") is not None else None,
             chamber=source.get("origin_chamber") or source.get("chamber"),
             updated_at=source.get("update_date"),
