@@ -21,7 +21,7 @@ links and its own navigation.
 Keep the root README focused on helping someone unfamiliar with the system
 start using it. Put implementation details in the owning guide/reference,
 operational procedures in the runbook, completed changes in the changelog and
-dated recovery evidence in the implementation plan. Link those pages instead
+dated evidence in the issue it belongs to. Link those pages instead
 of appending internal progress reports to the README.
 
 ## Regenerate and validate

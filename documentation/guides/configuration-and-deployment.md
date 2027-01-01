@@ -155,6 +155,7 @@ has a worker:
 | `operations` | One `api`-image prefork worker, concurrency 1; index + maintenance + bulk queues | On |
 | `analytics` | Full-image worker for topics, member graph and perspectives, one job at a time | On |
 | `scheduler` | 96 MiB Beat with [every enabled schedule](ingestion.md#what-refreshes-when-and-from-where) | On |
+| `backup` | Worker for the [weekly backup](../OPERATIONS_RUNBOOK.md#weekly-backups); does nothing until a destination is set | On |
 | `acquisition` | Ingest worker and bulk/default-queue worker | Not started |
 | `dedicated` | Separate index and maintenance workers, instead of `operations` | Not started |
 | `observability` | Infrastructure Kibana/setup | Not started |

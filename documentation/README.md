@@ -8,11 +8,16 @@ These repository files are the **canonical documentation**; the
 [GitHub wiki](https://github.com/hbeychaner/usa-congress-monitor/wiki) is
 generated automatically from this directory.
 
-By default, the local Docker Compose stack runs the web UI, the FastAPI
-backend, Elasticsearch, RabbitMQ, Redis, and one indexing/maintenance worker.
-Data acquisition, machine-learning analytics, and scheduled refresh jobs are
-opt-in profiles described in
-[configuration and deployment](guides/configuration-and-deployment.md).
+`make local` runs the web UI, the FastAPI backend, Elasticsearch, RabbitMQ, Redis, one
+worker that fetches and indexes, one analytics worker, one backup worker, and the
+scheduler. Together they keep every source current; see
+[what refreshes when](guides/ingestion.md#what-refreshes-when-and-from-where). Extra
+workers for large imports and Kibana are
+[optional profiles](guides/configuration-and-deployment.md#managed-stack-compose).
+
+Planned work and its order are in the
+[roadmap issue](https://github.com/hbeychaner/usa-congress-monitor/issues/54), which is
+the only plan.
 
 ## Start here
 

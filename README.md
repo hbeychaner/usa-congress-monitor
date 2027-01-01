@@ -75,13 +75,17 @@ All backend endpoints live under `/api/v1`.
 
 ### Loading data into a fresh installation
 
-A fresh installation starts with an empty search index—starting the app does
-not automatically download historical data or train machine-learning models. By
-default, `make local` runs the web UI, the FastAPI backend, one
-ingest/indexing/maintenance worker, one analytics worker and the scheduler that keeps
-the current Congress up to date.
+A fresh installation starts with an empty search index. `make local` runs the web app,
+the API, one worker that fetches and indexes, one analytics worker, one backup worker,
+and the scheduler. From then on:
 
-When you are ready to load legislative records:
+| Loads by itself | You start it |
+|---|---|
+| The current Congress: bills, summaries, text and votes from bulk files; other records from the Congress.gov API | Bills, text and votes of earlier Congresses |
+| Topics, member graph and party perspectives, every Sunday | An earlier analytics build |
+| | Weekly backups, which need a [destination](documentation/OPERATIONS_RUNBOOK.md#weekly-backups) |
+
+To load earlier Congresses:
 1. Follow the [ingestion guide](documentation/guides/ingestion.md) and prefer
    bulk GovInfo ZIP packages (`scripts/queue_govinfo_bulk.py`) and Voteview CSVs
    (`scripts/ingest_votes.py`) for full Congress backfills, using the
@@ -162,5 +166,7 @@ For troubleshooting failed jobs, restarts, or backups, consult the
   (including [testing and contracts](documentation/guides/configuration-and-deployment.md#testing-and-contracts))
 - [Data collection and replay](documentation/guides/ingestion.md)
 - [Analytics guide](documentation/guides/analytics.md)
+- [Roadmap](https://github.com/hbeychaner/usa-congress-monitor/issues/54): planned work and
+  its order
 - [Changelog](CHANGELOG.md)
 - [Security policy](.github/SECURITY.md)
