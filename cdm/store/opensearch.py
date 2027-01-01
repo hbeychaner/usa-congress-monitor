@@ -10,6 +10,7 @@ from elasticsearch.helpers import bulk
 from cdm.config.bill_lists import BillListPolicy
 from cdm.store.bill_merge import BillMerger
 from cdm.store.bill_writer import BillWriter
+from cdm.store.text_versions import TextVersionOrder
 from cdm.utils.json_types import JsonObject
 
 INDEX_PREFIX = "congress"
@@ -61,21 +62,6 @@ def read_alias(resource: str) -> str:
     return f"{index_name(resource)}-read"
 
 
-# Later stages of the legislative text lifecycle rank higher.
-TEXT_VERSION_RANKS = {
-    "ih": 0,
-    "is": 0,
-    "rh": 1,
-    "rs": 1,
-    "rds": 1,
-    "rcs": 1,
-    "pcs": 1,
-    "eh": 2,
-    "es": 2,
-    "eas": 2,
-    "enr": 3,
-}
-
 # Applies a bill-text record to its parent bill: identity fields fill only
 # when absent, and full_text is replaced only by an equal-or-later version
 # (API-hydrated text, which carries no rank, is never overwritten).
@@ -123,7 +109,7 @@ def bill_text_parent_action(doc: dict, index: str) -> JsonObject | None:
             "source": _TEXT_MERGE_SCRIPT,
             "params": {
                 "base": base,
-                "rank": TEXT_VERSION_RANKS.get(version_code, 0),
+                "rank": TextVersionOrder.rank(version_code),
                 "full_text": full_text,
                 "full_text_lemma": doc.get("full_text_lemma"),
                 "version_code": version_code,

@@ -753,6 +753,31 @@ The package runner later records `parsed` state in SQLite; JSON and SQLite
 manifests are separate writes. Parser-version fields document interpretation,
 not a global automatic cache-invalidation system.
 
+### Bill text from 2003 to 2012
+
+GovInfo's bulk `BILLS` files start at the 113th Congress. For the 108th to 112th,
+[`scripts/load_bill_text.py`](../../scripts/load_bill_text.py) reads GovInfo's yearly
+lists and downloads the public page of each bill that has no text yet. These pages are
+outside the rate-limited API.
+
+```bash
+docker compose -f docker-compose.fullstack.yml exec -w /workspace worker-analytics \
+  python scripts/load_bill_text.py --congress 109
+```
+
+- It loads the latest version of each bill, in the order set by
+  [`TextVersionOrder`](../../cdm/store/text_versions.py).
+- A page is rejected if its heading names another bill or Congress.
+- Pages are saved in `data/full_history/bill_text_pages/`, so a repeated run continues
+  where the last one stopped.
+- Only the text, its lemmas and its version change. Other fields of the bill stay as
+  they are.
+- The report lists the number of bills that GovInfo does not list, and every page that
+  was missing or rejected.
+
+`--limit` loads a few bills as a trial. The same command fills gaps in later
+Congresses. GovInfo has no text for 1973 to 1988.
+
 ### Recurring ZIP refresh
 
 `GovInfoRefreshScheduler` puts the UTC date in each package payload

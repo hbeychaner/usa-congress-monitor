@@ -59,6 +59,7 @@ and `ApiConfig.cors_origins_csv` uses `CORS_ORIGINS`.
 | `backup` | `BACKUP_REMOTE`, `BACKUP_RCLONE_DIR`, `BACKUP_KEEP_WEEKLY`, `BACKUP_KEEP_MONTHLY`, `BACKUP_OVERDUE_DAYS`, `BACKUP_MIN_FREE_BYTES`, `BACKUP_SAMPLE_DOCS` | Backup destination and its rclone settings folder, retention, when a backup counts as late, required free disk space, and records restored from each index as a check |
 | `voteview` | `VOTEVIEW_CACHE_DIR` | Downloaded roll-call files |
 | `ledger` | `JOB_DB_PATH`, `RETENTION_DAYS`, `RETENTION_DELETE_ARCHIVES`, `COVERAGE_LOOKBACK_DAYS`, `RECORD_LIBRARY_ROOT` | Durable ledger, retention and latest-record library |
+| `bill_text_pages` | `BILL_TEXT_PER_HOUR`, `BILL_TEXT_CONCURRENCY`, `BILL_TEXT_BATCH`, `BILL_TEXT_ROOT` | Pacing, parallel downloads, bills per index job and storage for single bill pages from GovInfo |
 | `govinfo` | `GOVINFO_RATE_LIMIT_PER_HOUR`, `GOVINFO_INDEX_BATCH_RECORDS`, `GOVINFO_ARCHIVE_ROOT` | Local bulk-download pacing, bills per index job and archive location |
 | `indexing` | `INDEX_BATCH_JOBS`, `INDEX_SHARED_RECORDS_MAX`, `INDEX_BATCH_DOCS`, `INGEST_PARTIAL_INDEX_EVERY` | Bounded indexing batches and incremental dispatch; managed operations overrides the bulk/prefetch bound to 32 documents |
 | `lemmatization` | `SPACY_MODEL`, `LEMMA_MAX_CHARS`, `LEMMA_CHUNK_CHARS`, `LEMMA_BATCH_SIZE`, `LEMMA_EXCLUDED_COMPONENTS` | Defaults: `en_core_web_md`, 200,000-character total allowance, 8,192-character inference chunks, one chunk per microbatch, excluded `parser`/`ner`; each chunk owns a serialized memory zone |
