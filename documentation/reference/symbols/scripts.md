@@ -176,6 +176,16 @@ Generated from declarations; see the catalogue scope in the index.
 - class: [`SourceRepairCommand()`](../../../scripts/repair_graph_sources.py#L27)
 - function: [`SourceRepairCommand.run(self) -> None`](../../../scripts/repair_graph_sources.py#L28)
 
+## scripts/report_coverage.py
+
+[Source](../../../scripts/report_coverage.py)
+
+- class: [`CoverageTable()`](../../../scripts/report_coverage.py#L22)
+- function: [`CoverageTable.__init__(self, congress: int \| None) -> None`](../../../scripts/report_coverage.py#L27)
+- function: [`CoverageTable.render(self, item: IndexCoverage) -> str`](../../../scripts/report_coverage.py#L30)
+- function: [`CoverageTable._row(field: FieldCoverage) -> str`](../../../scripts/report_coverage.py#L52)
+- function: [`main() -> None`](../../../scripts/report_coverage.py#L59)
+
 ## scripts/report_govinfo_coverage.py
 
 [Source](../../../scripts/report_govinfo_coverage.py)

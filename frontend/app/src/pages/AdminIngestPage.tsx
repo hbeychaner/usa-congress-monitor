@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchIngestProgress, fetchMemberGraph, fetchPerspectives, startMemberGraph, startPerspectives, fetchSystemStatus, type IngestProgressResponse, type SystemStatusResponse } from '../api/admin';
 import { BuildStatusCard } from '../components/BuildStatusCard';
 import { BackupStatusCard } from '../components/BackupStatusCard';
+import { DataCoverageCard } from '../components/DataCoverageCard';
 import { SourceFreshnessCard } from '../components/SourceFreshnessCard';
 import { TopicTrainingCard } from '../components/TopicTrainingCard';
 
@@ -122,6 +123,7 @@ export function AdminIngestPage() {
 
             <SourceFreshnessCard />
             <BackupStatusCard />
+            <DataCoverageCard />
             <TopicTrainingCard />
             <BuildStatusCard
                 title="Member graph"

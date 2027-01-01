@@ -224,9 +224,22 @@ export type CommitteeDetailResponse = {
     total: number;
 };
 
+export type CongressCoverage = {
+    congress: number;
+    fields: Array<FieldCoverage>;
+    records: number;
+};
+
 export type CongressGroup = {
     congress: number;
     members: Array<TimelineMember>;
+};
+
+export type CoverageState = 'measured' | 'not_measured' | 'failed';
+
+export type DataCoverageResponse = {
+    generated_at: string;
+    indexes: Array<IndexCoverage>;
 };
 
 export type DataSourceName = 'bill_status' | 'bill_summaries' | 'bill_text' | 'roll_calls' | 'committees' | 'committee_meetings' | 'committee_prints' | 'laws' | 'members' | 'nominations' | 'treaties' | 'amendments' | 'house_communications' | 'senate_communications' | 'hearings' | 'committee_reports' | 'bound_record' | 'daily_record' | 'crs_reports' | 'congresses' | 'house_requirements' | 'house_votes' | 'topics' | 'member_graph' | 'party_perspectives';
@@ -269,6 +282,15 @@ export type DistrictProperties = {
 
 export type ErrorResponse = {
     detail: string;
+};
+
+export type FieldCoverage = {
+    missing: number;
+    none_at_source: number;
+    present: number;
+    required: boolean;
+    title: string;
+    unconfirmed: number;
 };
 
 export type FreshnessState = 'current' | 'overdue' | 'never' | 'disabled';
@@ -369,6 +391,20 @@ export type HydrationAssessment = {
 };
 
 export type HydrationStatus = 'unknown' | 'partial' | 'complete';
+
+export type IndexCoverage = {
+    congresses: Array<CongressCoverage>;
+    created_at: string | null;
+    error: string | null;
+    fields: Array<FieldCoverage>;
+    first_congress: number | null;
+    index: string;
+    last_congress: number | null;
+    records: number | null;
+    state: CoverageState;
+    title: string;
+    updated_at: string | null;
+};
 
 export type IndexStatus = {
     documents: number;
@@ -1056,6 +1092,25 @@ export type BackupStatusApiV1AdminBackupStatusGetResponses = {
 };
 
 export type BackupStatusApiV1AdminBackupStatusGetResponse = BackupStatusApiV1AdminBackupStatusGetResponses[keyof BackupStatusApiV1AdminBackupStatusGetResponses];
+
+export type DataCoverageApiV1AdminDataCoverageGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/data-coverage';
+};
+
+export type DataCoverageApiV1AdminDataCoverageGetErrors = {
+    503: AnalysisErrorResponse;
+};
+
+export type DataCoverageApiV1AdminDataCoverageGetError = DataCoverageApiV1AdminDataCoverageGetErrors[keyof DataCoverageApiV1AdminDataCoverageGetErrors];
+
+export type DataCoverageApiV1AdminDataCoverageGetResponses = {
+    200: DataCoverageResponse;
+};
+
+export type DataCoverageApiV1AdminDataCoverageGetResponse = DataCoverageApiV1AdminDataCoverageGetResponses[keyof DataCoverageApiV1AdminDataCoverageGetResponses];
 
 export type IngestProgressApiV1AdminIngestProgressGetData = {
     body?: never;

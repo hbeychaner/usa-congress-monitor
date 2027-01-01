@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from functools import cached_property
+from datetime import UTC, datetime
+from functools import cached_property, partial
 
 from elasticsearch import Elasticsearch
 from sqlalchemy import create_engine
@@ -35,6 +36,8 @@ from cdm.backup.status import BackupStatusService
 from cdm.config import AppConfig
 from cdm.config.bill_lists import BillListPolicy
 from cdm.config.sources import SourceCatalog
+from cdm.coverage.catalog import CoverageCatalog
+from cdm.coverage.service import CoverageService
 from cdm.graph.store import GraphStore
 from cdm.jobs.analytics import AnalyticsJobs
 from cdm.jobs.freshness import SourceFreshnessService
@@ -218,7 +221,20 @@ class Container:
 
     @cached_property
     def admin_service(self) -> AdminService:
-        return AdminService(self.elastic_client, self.config, self.jobs_engine)
+        return AdminService(
+            self.elastic_client, self.config, self.jobs_engine, self.coverage_catalog
+        )
+
+    @cached_property
+    def coverage_catalog(self) -> CoverageCatalog:
+        return CoverageCatalog()
+
+    @cached_property
+    def coverage_service(self) -> CoverageService:
+        return CoverageService(
+            self.elastic_client, self.coverage_catalog, self.config.coverage,
+            partial(datetime.now, UTC),
+        )
 
     @cached_property
     def source_freshness_service(self) -> SourceFreshnessService:

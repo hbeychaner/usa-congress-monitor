@@ -616,6 +616,52 @@ class SourceFreshnessResponse(ResponseModel):
     sources: list[SourceFreshness]
 
 
+class CoverageState(StrEnum):
+    MEASURED = "measured"
+    NOT_MEASURED = "not_measured"
+    FAILED = "failed"
+
+
+class FieldCoverage(ResponseModel):
+    """Four counts that add up to the number of records."""
+
+    title: str
+    required: bool
+    present: int
+    none_at_source: int = Field(description="Empty, and the source has nothing either.")
+    missing: int = Field(description="Empty, although the record should have it.")
+    unconfirmed: int = Field(
+        description="Empty, and the record was never fetched with all its details."
+    )
+
+
+class CongressCoverage(ResponseModel):
+    congress: int
+    records: int
+    fields: list[FieldCoverage]
+
+
+class IndexCoverage(ResponseModel):
+    index: str
+    title: str
+    state: CoverageState
+    records: int | None = None
+    first_congress: int | None = None
+    last_congress: int | None = None
+    updated_at: str | None = Field(
+        default=None, description="Newest update date among the records."
+    )
+    created_at: str | None = None
+    error: str | None = None
+    fields: list[FieldCoverage] = Field(default_factory=list)
+    congresses: list[CongressCoverage] = Field(default_factory=list)
+
+
+class DataCoverageResponse(ResponseModel):
+    generated_at: str
+    indexes: list[IndexCoverage]
+
+
 class SimilarMember(ResponseModel):
     member: MemberSummary
     score: float
