@@ -8,14 +8,14 @@ from itertools import batched, groupby
 
 from cdm.config.app_config import LedgerConfig
 from cdm.config.sources import SourceCatalog, WeeklyGroup
-from cdm.ingest.bill_details import MissingDetailReader
+from cdm.ingest.missing_details import MissingDetailReader
 from cdm.ingest.resource_config import RESOURCE_CONFIGS, congress_scoped, date_windowed
 from cdm.ingest.runner import Resource
 from cdm.ingest.unchecked_bills import UncheckedBillReader
 from cdm.jobs.payloads import (
-    BillDetailsPayload,
     IngestMode,
     IngestPayload,
+    MissingDetailsPayload,
     VoteRefreshPayload,
 )
 from cdm.jobs.store import CoverageRow, JobStatus, JobStore
@@ -349,15 +349,13 @@ class UncheckedBillPlanner:
 
 
 class MissingDetailPlanner:
-    """Small jobs for bills that lack only their committees or subjects."""
+    """Small jobs for records that lack only a few of their details."""
 
-    # Two requests per bill; one job fits in the ten minutes between two runs.
-    BILLS_PER_JOB = 1000
+    def __init__(self, readers: Callable[[], Sequence[MissingDetailReader]]) -> None:
+        self._readers = readers
 
-    def __init__(self, bills: Callable[[], MissingDetailReader]) -> None:
-        self._bills = bills
-
-    def payloads(self, today: date) -> Iterator[BillDetailsPayload]:
+    def payloads(self, today: date) -> Iterator[MissingDetailsPayload]:
         before = min(CongressCalendar.refreshed(today))
-        for page in self._bills().before(before, self.BILLS_PER_JOB):
-            yield BillDetailsPayload(bill_ids=page)
+        for reader in self._readers():
+            for page in reader.before(before):
+                yield MissingDetailsPayload(resource=reader.resource, ids=page)

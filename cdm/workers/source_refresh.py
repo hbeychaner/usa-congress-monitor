@@ -111,14 +111,14 @@ class SourceRefreshScheduler:
         if any(
             self._store.has_active(kind)
             for kind in (
-                JobKind.INGEST, JobKind.INDEX, JobKind.VOTE_REFRESH, JobKind.BILL_DETAILS
+                JobKind.INGEST, JobKind.INDEX, JobKind.VOTE_REFRESH, JobKind.MISSING_DETAILS
             )
         ):
             return []
-        # Two requests complete one of these bills; the others need nine or more.
+        # One or two requests complete these; an unchecked bill needs nine or more.
         for details in self._missing_details.payloads(today):
-            if not self._submitter.exists(JobKind.BILL_DETAILS, details.to_json()):
-                job = self._submitter.submit(JobKind.BILL_DETAILS, details.to_json())
+            if not self._submitter.exists(JobKind.MISSING_DETAILS, details.to_json()):
+                job = self._submitter.submit(JobKind.MISSING_DETAILS, details.to_json())
                 return [job["id"]]
         for payload in chain(
             self._unchecked_bills.payloads(today), self._older_details.payloads(today)
