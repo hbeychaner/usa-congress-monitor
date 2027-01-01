@@ -100,6 +100,14 @@ class ListMerger:
             merged.extend(self._pair(before, after, size))
         return merged
 
+    @classmethod
+    def is_envelope(cls, value: JsonValue) -> bool:
+        return (
+            isinstance(value, dict)
+            and "count" in value
+            and value.keys() <= cls._ENVELOPE
+        )
+
     def _rows(self, value: JsonValue) -> dict[EntryKey, list[JsonValue]]:
         """Group entries by identity, with one row per genuine occurrence."""
         marked: dict[EntryKey, list[JsonValue]] = {}
@@ -151,7 +159,7 @@ class ListMerger:
                 continue
             if not isinstance(entry, dict):
                 yield entry
-            elif not entry.keys() <= self._ENVELOPE or "count" not in entry:
+            elif not self.is_envelope(entry):
                 yield self._canonical(entry)
 
     def _canonical(self, entry: JsonObject) -> JsonObject:
@@ -291,7 +299,8 @@ class BillMerger:
         if isinstance(value, list):
             authoritative = complete and merger.removable
             if not value and not authoritative:
-                return None
+                # An empty list is an answer; a count with a link is not.
+                return [] if ListMerger.is_envelope(stored) else None
             return merger.merge(stored, value, authoritative=authoritative)
         if value is None or value == "":
             return None

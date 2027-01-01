@@ -113,6 +113,10 @@ class VoteRefreshPayload(JobPayload):
     may_be_unpublished: bool = False
 
 
+class BillDetailsPayload(JobPayload):
+    bill_ids: list[str]
+
+
 class BackupPayload(JobPayload):
     requested_for: date
     origin: BackupOrigin = BackupOrigin.SCHEDULED

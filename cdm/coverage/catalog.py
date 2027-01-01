@@ -6,6 +6,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
+from cdm.contracts.hydration import BillDetailKind
 from cdm.store.opensearch import index_name
 
 
@@ -32,6 +33,10 @@ class CoverageField(BaseModel):
     nested: bool = False
     # If this nested list has entries, an empty field is a gap, not "none".
     expected_with: str | None = None
+    # An entry of this nested list counts only if it has one of these attributes.
+    identified_by: tuple[str, ...] = ()
+    # Bills record separately whether this detail was received.
+    detail: BillDetailKind | None = None
 
 
 class CoverageEntry(BaseModel):
@@ -72,9 +77,15 @@ COVERAGE_ENTRIES: tuple[CoverageEntry, ...] = (
             _required("Actions", "actions", nested=True),
             _optional("Sponsor", "sponsor_bioguide_ids", "sponsors.full_name"),
             _optional("Cosponsors", "cosponsors", nested=True),
-            _optional("Committees", "committees", nested=True),
+            CoverageField(
+                title="Committees", paths=("committees",), nested=True,
+                identified_by=("system_code", "name"), detail=BillDetailKind.COMMITTEES,
+            ),
             _optional("Policy area", "policy_area.name"),
-            _optional("Subjects", "subjects.legislative_subjects", nested=True),
+            CoverageField(
+                title="Subjects", paths=("subjects.legislative_subjects",), nested=True,
+                detail=BillDetailKind.SUBJECTS,
+            ),
             _optional("Summaries", "summaries", nested=True),
             _optional("Related bills", "related_bills", nested=True),
             CoverageField(

@@ -128,6 +128,9 @@ validated evidence remains in `_source` for the API, without dynamically indexin
 endpoint keys or duplicating searchable status fields. Queries use the existing
 `hydration_status` keyword, which the projection derives from that assessment;
 unversioned labels alone do not prove completeness.
+`checked_details` lists the details of a bill that were received in full, also when the
+source has none. The coverage report uses it for committees and subjects, because earlier
+imports stored a count and a link for these and still marked the bill as complete.
 An enacted bill is found by its nested `laws` (`laws.number`, `laws.law_type`).
 
 ### Other nested fields and source-only values
@@ -260,7 +263,7 @@ attribute names are stored under the common name (`title_type` becomes `type`).
   version already applied. The applied version is stored in `applied_snapshot`.
 - An older BILLSTATUS file only fills fields that are still empty.
 - Nulls, empty strings, empty lists and count-only API placeholders never
-  replace a stored list.
+  replace a stored list. An empty list does replace a count-only placeholder.
 - The official files list some actions twice under different codes. Those repeats
   are kept.
 - Withdrawn cosponsors stay in `cosponsors` with their withdrawal date but are

@@ -64,6 +64,7 @@ legislation:
 
       # ── ingest provenance and completeness ──
       hydration_status: { type: keyword }
+      checked_details: { type: keyword }           # details received in full, even if empty
       hydration_assessment: { type: object, enabled: false }
       hydrated_at:
         type: date

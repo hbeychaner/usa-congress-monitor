@@ -404,6 +404,9 @@ store.engine.dispose()
         assert len(delivery.deliveries) == len(JobKind)
         expected = {
             JobKind.INGEST: (TaskName.RUN_INGEST, release.queues.celery_ingest_queue),
+            JobKind.BILL_DETAILS: (
+                TaskName.RUN_BILL_DETAILS, release.queues.celery_ingest_queue,
+            ),
             JobKind.INDEX: (TaskName.RUN_INDEX, release.queues.celery_index_queue),
             JobKind.RECONCILE: (
                 TaskName.RUN_RECONCILIATION,

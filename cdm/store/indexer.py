@@ -10,7 +10,7 @@ import re
 from collections.abc import Mapping
 
 from cdm.config.source_policy import SourcePolicy
-from cdm.contracts.hydration import HydrationAssessment
+from cdm.contracts.hydration import BillDetailKind, DetailEvidence, HydrationAssessment
 from cdm.data_collection.id_utils import UrlIdParser
 from cdm.store.amendment_links import AmendmentLinks
 from cdm.store.bill_merge import AppliedSnapshot, BillField, CosponsorLinks
@@ -58,6 +58,11 @@ def _apply_lemmas(doc: dict, target: str) -> None:
             container[f"{field}_lemma"] = lemma
 
 
+def checked_kinds(details: Mapping[BillDetailKind, DetailEvidence]) -> list[str]:
+    """Details that were received in full, even if the source has none."""
+    return sorted(kind.value for kind, evidence in details.items() if evidence.complete)
+
+
 def to_document(
     record: dict,
     resource: str,
@@ -96,6 +101,8 @@ def to_document(
         assessment = HydrationAssessment.from_record(doc)
         doc["hydration_assessment"] = assessment.model_dump(mode="json")
         doc["hydration_status"] = assessment.status.value
+        if checked := checked_kinds(assessment.details):
+            doc["checked_details"] = checked
         match = _BILL_ID_DATE_SUFFIX.match(str(doc.get("id") or ""))
         if match:
             doc["id"] = match.group(1)

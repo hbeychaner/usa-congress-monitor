@@ -282,6 +282,9 @@ class TestJobRouting:
                 TaskName.RUN_ANALYTICS_CLEANUP, queues.celery_maintenance_queue,
             ),
             JobKind.INGEST: (TaskName.RUN_INGEST, queues.celery_ingest_queue),
+            JobKind.BILL_DETAILS: (
+                TaskName.RUN_BILL_DETAILS, queues.celery_ingest_queue,
+            ),
             JobKind.INDEX: (TaskName.RUN_INDEX, queues.celery_index_queue),
             JobKind.GOVINFO_BULK: (
                 TaskName.RUN_GOVINFO_BULK,

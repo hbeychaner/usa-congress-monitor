@@ -350,6 +350,7 @@ class CommitteeMetadata(BaseModel):
     system_code: str | None = Field(default=None, alias="systemCode")
     type: str | None = None
     url: HttpUrl | None = None
+    subcommittees: list[CommitteeMetadata] | None = None
 
 
 class RecordedVote(BaseModel):

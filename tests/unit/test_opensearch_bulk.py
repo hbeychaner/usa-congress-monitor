@@ -3,6 +3,7 @@ from unittest.mock import Mock
 import pytest
 from elasticsearch import Elasticsearch
 
+from cdm.store.bill_writer import BillWriter
 from cdm.store.opensearch import bulk_upsert
 
 
@@ -24,7 +25,9 @@ def test_new_bill_is_created_through_the_mapped_write_alias(
 
     assert result == {"updated": 1, "errors": False, "skipped_missing_ids": 0}
     assert client.mget.call_args.kwargs["index"] == "congress-legislation-write"
-    assert bulk.call_args.kwargs == {"raise_on_error": False}
+    assert bulk.call_args.kwargs == {
+        "raise_on_error": False, "max_chunk_bytes": BillWriter.MAX_REQUEST_BYTES,
+    }
     assert bulk.call_args.args[1] == [
         {
             "_op_type": "create",
@@ -38,7 +41,7 @@ def test_new_bill_is_created_through_the_mapped_write_alias(
 def test_bulk_upsert_merges_bill_text_onto_parent_bill(monkeypatch):
     captured = {}
 
-    def fake_bulk(client, actions, raise_on_error):
+    def fake_bulk(client, actions, raise_on_error, max_chunk_bytes):
         captured["actions"] = list(actions)
         return 1, []
 
@@ -80,7 +83,7 @@ def test_bulk_upsert_merges_bill_text_onto_parent_bill(monkeypatch):
 def test_bulk_upsert_keeps_non_bill_actions_on_doc_upsert(monkeypatch):
     captured = {}
 
-    def fake_bulk(client, actions, raise_on_error):
+    def fake_bulk(client, actions, raise_on_error, max_chunk_bytes):
         captured["actions"] = list(actions)
         return 1, []
 
@@ -99,7 +102,7 @@ def test_bulk_upsert_keeps_non_bill_actions_on_doc_upsert(monkeypatch):
 def test_bulk_upsert_can_target_staging_index(monkeypatch):
     captured = {}
 
-    def fake_bulk(client, actions, raise_on_error):
+    def fake_bulk(client, actions, raise_on_error, max_chunk_bytes):
         captured["actions"] = list(actions)
         return 1, []
 
@@ -117,7 +120,7 @@ def test_bulk_upsert_can_target_staging_index(monkeypatch):
 def test_bulk_upsert_can_replace_complete_bill_document(monkeypatch):
     captured = {}
 
-    def fake_bulk(client, actions, raise_on_error):
+    def fake_bulk(client, actions, raise_on_error, max_chunk_bytes):
         captured["actions"] = list(actions)
         return 1, []
 
@@ -139,7 +142,7 @@ def test_bulk_upsert_can_replace_complete_bill_document(monkeypatch):
 def test_bulk_upsert_replacement_is_available_for_non_bill_resources(monkeypatch):
     captured = {}
 
-    def fake_bulk(client, actions, raise_on_error):
+    def fake_bulk(client, actions, raise_on_error, max_chunk_bytes):
         captured["actions"] = list(actions)
         return 1, []
 
@@ -161,7 +164,7 @@ def test_bulk_upsert_replacement_is_available_for_non_bill_resources(monkeypatch
 def test_bulk_upsert_reports_missing_ids(monkeypatch):
     captured = {}
 
-    def fake_bulk(client, actions, raise_on_error):
+    def fake_bulk(client, actions, raise_on_error, max_chunk_bytes):
         captured["actions"] = list(actions)
         return 1, []
 
@@ -178,7 +181,7 @@ def test_bulk_upsert_reports_missing_ids(monkeypatch):
 
 
 def test_bulk_upsert_reports_partial_failures(monkeypatch):
-    def fake_bulk(client, actions, raise_on_error):
+    def fake_bulk(client, actions, raise_on_error, max_chunk_bytes):
         return 1, [{"index": {"status": 400}}]
 
     monkeypatch.setattr("cdm.store.bill_writer.bulk", fake_bulk)
@@ -253,3 +256,26 @@ class TestCanonicalTextProjection:
 
         bulk.assert_not_called()
         client.indices.create.assert_not_called()
+
+
+def test_long_bill_texts_are_spread_over_several_requests(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sizes: list[int] = []
+
+    def accept(
+        _: Elasticsearch, *, operations: list[bytes | str], **__: object
+    ) -> Mock:
+        # Every update is two lines: what to do, and the new fields.
+        sizes.append(len(operations) // 2)
+        items = [{"update": {"status": 200}} for _ in range(sizes[-1])]
+        return Mock(body={"items": items})
+
+    monkeypatch.setattr(Elasticsearch, "bulk", accept)
+    half = "x" * (BillWriter.MAX_REQUEST_BYTES // 2)
+    result = bulk_upsert(
+        Elasticsearch("http://localhost:1"), "amendment",
+        [{"id": str(number), "text": half} for number in range(3)],
+    )
+    assert result["updated"] == 3
+    assert sizes == [1, 1, 1]

@@ -15,6 +15,11 @@
 - The same schedule fetches the sponsor, actions, subjects and summaries of 26,694 bills
   of the 94th and 95th Congress (1975 to 1978), which were known only from a list. They
   were missing from every search and analysis by sponsor or subject (#24).
+- It also fetches the committees and subjects that most bills of 1973 to 2002 lack. Earlier
+  imports had stored only a count and a link, and marked the bills as complete. Each bill
+  now records which of these details were received, so a bill without subjects at the source
+  is told apart from one that was never asked for, also in the coverage report. Bills
+  fetched from the Congress.gov API now keep their subcommittees (#101).
 - Report how complete the stored records are, for every index and Congress. The Admin page
   and `scripts/report_coverage.py` separate fields that are present, empty at the source,
   missing, and never checked. The system status now lists every index (#23).
@@ -57,7 +62,8 @@
   last edited the record, because the field they asked for was empty on every bill. The
   index definition no longer declares 25 fields that nothing ever filled, and a test
   compares what reads ask for with what indexing stores (#102).
-
+- Write long bill texts in requests of at most 10 MB. Loading the text of a whole Congress
+  could stop with a timeout, because one request held up to 100 MB (#80).
 - Load topics and a topic's bills faster, by reading only the fields that are used (#29).
 - Store the published text of bills that were first fetched before they had one. The
   blank text stored then was never replaced (#80).

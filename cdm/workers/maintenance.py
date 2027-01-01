@@ -97,6 +97,7 @@ class JobRecoveryService:
         JobKind.PERSPECTIVES.value,
         JobKind.ANALYTICS_CLEANUP.value,
         JobKind.VOTE_REFRESH.value,
+        JobKind.BILL_DETAILS.value,
     )
     # Index jobs are re-sent only when the broker queue is nearly empty,
     # topping it up to the high watermark.
