@@ -9,6 +9,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field, computed_field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from cdm.config.bill_search import BillSearchConfig
 from cdm.config.query_reads import QueryReadConfig
 from cdm.config.request_rate import RequestRate
 from cdm.config.schedules import ScheduleCatalog, ScheduleName
@@ -205,7 +206,6 @@ class LemmaExcludedComponent(StrEnum):
 
 class LemmatizationConfig(_Section):
     spacy_model: str = "en_core_web_md"
-    lemma_max_chars: int = Field(default=200_000, gt=0)
     lemma_chunk_chars: int = Field(default=8192, gt=0)
     lemma_batch_size: int = Field(default=1, gt=0)
     lemma_excluded_components: tuple[LemmaExcludedComponent, ...] = (
@@ -363,6 +363,7 @@ class AppConfig(BaseModel):
     bill_text_pages: BillTextPageConfig = Field(default_factory=BillTextPageConfig)
     backup: BackupConfig = Field(default_factory=BackupConfig)
     query_reads: QueryReadConfig = Field(default_factory=QueryReadConfig)
+    bill_search: BillSearchConfig = Field(default_factory=BillSearchConfig)
     graph_repair: GraphRepairConfig = Field(default_factory=GraphRepairConfig)
     analytics_retention: AnalyticsRetentionConfig = Field(
         default_factory=AnalyticsRetentionConfig

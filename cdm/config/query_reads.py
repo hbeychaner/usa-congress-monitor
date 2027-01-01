@@ -53,6 +53,7 @@ class QueryReadConfig(BaseModel):
         "title",
         "congress",
         "bill_type",
+        "type",
         "number",
         "origin_chamber",
         "chamber",
@@ -88,6 +89,7 @@ class QueryReadConfig(BaseModel):
         "title",
         "congress",
         "bill_type",
+        "type",
         "number",
     )
     activity_fields: tuple[str, ...] = (

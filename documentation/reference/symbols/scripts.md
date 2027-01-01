@@ -142,6 +142,12 @@ Generated from declarations; see the catalogue scope in the index.
 
 - function: [`main() -> None`](../../../scripts/reconcile_govinfo_bulk.py#L14)
 
+## scripts/refresh_long_lemmas.py
+
+[Source](../../../scripts/refresh_long_lemmas.py)
+
+- function: [`main() -> None`](../../../scripts/refresh_long_lemmas.py#L22)
+
 ## scripts/repair_bill_lists.py
 
 [Source](../../../scripts/repair_bill_lists.py)

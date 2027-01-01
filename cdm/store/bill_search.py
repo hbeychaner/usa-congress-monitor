@@ -1,0 +1,275 @@
+"""One definition of which bills match a search, and in which order."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Sequence
+from typing import Any, ClassVar, Self
+
+from elasticsearch import Elasticsearch
+from pydantic import BaseModel, ConfigDict, Field
+
+from cdm.config.bill_search import BillSearchConfig, MatchTier
+from cdm.store.bill_scope import BillReadScope
+from cdm.store.client import SearchCompletion
+from cdm.store.create_only import MeasureType
+from cdm.store.opensearch import read_alias
+from cdm.utils.json_types import JsonObject
+
+
+class BillCitation(BaseModel):
+    """A bill named the way people write it, such as "H.R. 3590" or "118 S. 12"."""
+
+    model_config = ConfigDict(frozen=True)
+    _PATTERN: ClassVar[re.Pattern[str]] = re.compile(
+        r"(?:(?P<before>\d{1,3})(?:st|nd|rd|th)?[\s:-]+)?"
+        r"(?P<type>[hs][a-z.\s]*?)[\s:]*"
+        r"(?P<number>[1-9]\d{0,5})"
+        r"(?:[\s,(]+(?P<after>\d{1,3})(?:st|nd|rd|th)(?:\s+congress)?\)?)?"
+    )
+
+    type: MeasureType
+    number: int = Field(gt=0)
+    congress: int | None = Field(default=None, gt=0)
+
+    @classmethod
+    def parse(cls, text: str) -> Self | None:
+        match = cls._PATTERN.fullmatch(text.strip().lower())
+        if match is None:
+            return None
+        kind = re.sub(r"[.\s]", "", match["type"])
+        if kind not in MeasureType:
+            return None
+        congress = match["before"] or match["after"]
+        return cls(
+            type=MeasureType(kind),
+            number=int(match["number"]),
+            congress=int(congress) if congress and int(congress) else None,
+        )
+
+    def bill_ids(self, congresses: Sequence[int]) -> list[str]:
+        selected = congresses if self.congress is None else [self.congress]
+        return [f"bill:{item}:{self.type.value}:{self.number}" for item in selected]
+
+
+class BillHit(BaseModel):
+    id: str = Field(validation_alias="_id")
+    source: dict[str, Any] = Field(default_factory=dict, validation_alias="_source")
+
+
+class HitTotal(BaseModel):
+    value: int = Field(ge=0)
+
+
+class BillHits(BaseModel):
+    """One page of matching bills, and how many there are in all."""
+
+    total: HitTotal
+    hits: list[BillHit]
+
+
+class BillQueryBuilder:
+    """Turns search text into queries; knows nothing about filters or paging."""
+
+    def __init__(
+        self, lemmatize: Callable[[str], str], config: BillSearchConfig | None = None
+    ) -> None:
+        self._lemmatize = lemmatize
+        self._config = config or BillSearchConfig()
+
+    def identity(self, text: str) -> JsonObject | None:
+        exact = BillReadScope.identity_query(text)
+        if exact is not None:
+            return exact
+        citation = BillCitation.parse(text)
+        if citation is None:
+            return None
+        congresses = range(
+            self._config.first_congress, self._config.last_congress + 1
+        )
+        return {"terms": {"id": citation.bill_ids(congresses)}}
+
+    def exact(self, text: str) -> JsonObject:
+        """Bills that contain every word of *text* in one place."""
+        lemmas = self._lemmatize(text)
+        tiers = [
+            self._tier(MatchTier.TITLE_PHRASE, [
+                {"match_phrase_prefix": {"title": {"query": text}}},
+                self._nested("titles", {"match_phrase": {"titles.title": text}}),
+            ]),
+            self._tier(MatchTier.TITLE_WORDS, [
+                self._words("title", text),
+                self._nested("titles", self._words("titles.title", text)),
+                *([self._words("title_lemma", lemmas)] if lemmas else []),
+            ]),
+            self._tier(MatchTier.LABEL, [
+                self._words("sponsors.full_name", text),
+                self._keyword("policy_area.name", text),
+                self._nested(
+                    "subjects.legislative_subjects",
+                    self._keyword("subjects.legislative_subjects.name", text),
+                ),
+            ]),
+        ]
+        if text.isascii() and text.isdigit():
+            tiers.append(self._tier(MatchTier.NUMBER, [{"term": {"number": text}}]))
+        if lemmas:
+            tiers += [
+                self._tier(MatchTier.BODY_PHRASE, [
+                    {"match_phrase": {"full_text_lemma": lemmas}},
+                    self._nested(
+                        "summaries", {"match_phrase": {"summaries.text_lemma": lemmas}}
+                    ),
+                ]),
+                self._tier(MatchTier.BODY_WORDS, [
+                    self._words("full_text_lemma", lemmas),
+                    self._nested(
+                        "summaries", self._words("summaries.text_lemma", lemmas)
+                    ),
+                ]),
+            ]
+        return {"dis_max": {"queries": tiers}}
+
+    def misspelled(self, text: str) -> JsonObject:
+        """Bills whose title or sponsor has every word, give or take a letter."""
+        fuzzy: JsonObject = {
+            "query": text,
+            "operator": "and",
+            "fuzziness": "AUTO",
+            "prefix_length": self._config.fuzzy_prefix,
+        }
+        return self._tier(MatchTier.MISSPELLED, [
+            {"match": {"title": fuzzy}},
+            self._nested("titles", {"match": {"titles.title": fuzzy}}),
+            {"match": {"sponsors.full_name": fuzzy}},
+        ])
+
+    def similar(self, text: str) -> JsonObject:
+        """Bills with misspelled words, or with most of the words."""
+        queries = [self.misspelled(text)]
+        lemmas = self._lemmatize(text)
+        if lemmas:
+            most: JsonObject = {"query": lemmas, "minimum_should_match": self._config.similar_words}
+            queries.append(
+                self._tier(MatchTier.SIMILAR, [
+                    {"match": {"title_lemma": most}},
+                    {"match": {"full_text_lemma": most}},
+                    self._nested("summaries", {"match": {"summaries.text_lemma": most}}),
+                ])
+            )
+        return {"dis_max": {"queries": queries}}
+
+    def _tier(self, tier: MatchTier, queries: list[JsonObject]) -> JsonObject:
+        bonuses: list[JsonObject] = [
+            {"match_all": {"boost": float(tier * self._config.tier_step + 1)}}
+        ]
+        if tier in self._config.enacted_first:
+            enacted = self._nested("laws", {"exists": {"field": "laws.number"}})
+            bonuses.append(
+                {"constant_score": {"filter": enacted, "boost": self._config.enacted_bonus}}
+            )
+        return {
+            "bool": {"must": [{"dis_max": {"queries": queries}}], "should": bonuses}
+        }
+
+    @staticmethod
+    def _words(field: str, text: str) -> JsonObject:
+        return {"match": {field: {"query": text, "operator": "and"}}}
+
+    @staticmethod
+    def _keyword(field: str, text: str) -> JsonObject:
+        return {"term": {field: {"value": text, "case_insensitive": True}}}
+
+    @staticmethod
+    def _nested(path: str, query: JsonObject) -> JsonObject:
+        return {
+            "nested": {
+                "path": path, "score_mode": "max", "ignore_unmapped": True, "query": query,
+            }
+        }
+
+
+class BillFinder:
+    """Finds bills by text; allows for misspellings when hardly anything matches."""
+
+    _BEST_FIRST: ClassVar[tuple[str | JsonObject, ...]] = (
+        "_score",
+        {"congress": {"order": "desc", "missing": "_last"}},
+        {"id": "asc"},
+    )
+    _NEWEST_FIRST: ClassVar[tuple[str | JsonObject, ...]] = (
+        {"update_date": {"order": "desc", "missing": "_last"}},
+        {"id": "asc"},
+    )
+
+    def __init__(
+        self,
+        client: Elasticsearch,
+        builder: BillQueryBuilder,
+        config: BillSearchConfig | None = None,
+    ) -> None:
+        self._client = client
+        self._builder = builder
+        self._config = config or BillSearchConfig()
+
+    def find(
+        self,
+        text: str,
+        fields: Sequence[str],
+        limit: int,
+        offset: int = 0,
+        filters: Sequence[JsonObject] = (),
+    ) -> BillHits:
+        identity = self._builder.identity(text)
+        if identity is not None:
+            return self._run(identity, fields, limit, offset, filters)
+        exact = self._builder.exact(text)
+        hits = self._run(exact, fields, limit, offset, filters)
+        total = hits.total.value
+        if total >= self._config.few_matches:
+            return hits
+        # The same typing error may occur in a bill, so a few matches are not enough.
+        closest: JsonObject = (
+            {"dis_max": {"queries": [exact, self._builder.misspelled(text)]}}
+            if total
+            else self._builder.similar(text)
+        )
+        return self._run(closest, fields, limit, offset, filters)
+
+    def recent(
+        self,
+        fields: Sequence[str],
+        limit: int,
+        offset: int = 0,
+        filters: Sequence[JsonObject] = (),
+    ) -> BillHits:
+        """Return the bills that were updated last."""
+        return self._run(
+            {"match_all": {}}, fields, limit, offset, filters, self._NEWEST_FIRST
+        )
+
+    def _run(
+        self,
+        query: JsonObject,
+        fields: Sequence[str],
+        limit: int,
+        offset: int,
+        filters: Sequence[JsonObject],
+        order: Sequence[str | JsonObject] = _BEST_FIRST,
+    ) -> BillHits:
+        response = self._client.search(
+            index=read_alias("bill"),
+            allow_partial_search_results=False,
+            body={
+                "from": offset,
+                "size": limit,
+                "_source": list(fields),
+                "track_total_hits": True,
+                "query": {
+                    "bool": {"filter": [BillReadScope.query(), *filters], "must": [query]}
+                },
+                "sort": list(order),
+            },
+        )
+        SearchCompletion.model_validate(response.body).require_complete()
+        return BillHits.model_validate(response.body["hits"])

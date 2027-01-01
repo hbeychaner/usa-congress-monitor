@@ -1,0 +1,363 @@
+[
+ {
+  "kind": "name",
+  "query": "affordable care act",
+  "expected": [
+   "bill:111:hr:3590"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "Inflation Reduction Act",
+  "expected": [
+   "bill:117:hr:5376"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "USA PATRIOT Act",
+  "expected": [
+   "bill:107:hr:3162"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "No Child Left Behind",
+  "expected": [
+   "bill:107:hr:1"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "CHIPS and Science Act",
+  "expected": [
+   "bill:117:hr:4346"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "Dodd-Frank",
+  "expected": [
+   "bill:111:hr:4173"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "Sarbanes-Oxley",
+  "expected": [
+   "bill:107:hr:3763"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "Infrastructure Investment and Jobs Act",
+  "expected": [
+   "bill:117:hr:3684"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "CARES Act",
+  "expected": [
+   "bill:116:hr:748"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "Tax Cuts and Jobs Act",
+  "expected": [
+   "bill:115:hr:1"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "One Big Beautiful Bill",
+  "expected": [
+   "bill:119:hr:1"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "Respect for Marriage Act",
+  "expected": [
+   "bill:117:hr:8404"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "Americans with Disabilities Act of 1990",
+  "expected": [
+   "bill:101:s:933"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "Family and Medical Leave Act of 1993",
+  "expected": [
+   "bill:103:hr:1"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "Laken Riley Act",
+  "expected": [
+   "bill:119:s:5"
+  ]
+ },
+ {
+  "kind": "name",
+  "query": "H.R. 3590",
+  "expected": [
+   "bill:111:hr:3590"
+  ]
+ },
+ {
+  "kind": "misspelling",
+  "query": "Sarbanes Oxly",
+  "expected": [
+   "bill:107:hr:3763"
+  ]
+ },
+ {
+  "kind": "misspelling",
+  "query": "Infrastucture Investment and Jobs Act",
+  "expected": [
+   "bill:117:hr:3684"
+  ]
+ },
+ {
+  "kind": "misspelling",
+  "query": "Laken Rily Act",
+  "expected": [
+   "bill:119:s:5"
+  ]
+ },
+ {
+  "kind": "misspelling",
+  "query": "Respect for Mariage Act",
+  "expected": [
+   "bill:117:hr:8404"
+  ]
+ },
+ {
+  "kind": "misspelling",
+  "query": "Afordable Care Act",
+  "expected": [
+   "bill:111:hr:3590"
+  ]
+ },
+ {
+  "kind": "text",
+  "query": "Fifteenth Amendment each expressly grant Congress the power",
+  "expected": [
+   "bill:119:hres:1539"
+  ]
+ },
+ {
+  "kind": "text",
+  "query": "technology training programs who have not received information",
+  "expected": [
+   "bill:106:s:2347"
+  ]
+ },
+ {
+  "kind": "text",
+  "query": "applied to monthly payments of the Commission in",
+  "expected": [
+   "bill:114:hr:3049"
+  ]
+ },
+ {
+  "kind": "text",
+  "query": "in furtherance of its constitutional power to provide",
+  "expected": [
+   "bill:106:hr:691"
+  ]
+ },
+ {
+  "kind": "text",
+  "query": "France and are held sacred by both peoples",
+  "expected": [
+   "bill:101:hconres:43"
+  ]
+ },
+ {
+  "kind": "text",
+  "query": "agreement for membership in the United Nations or",
+  "expected": [
+   "bill:118:hr:6645"
+  ]
+ },
+ {
+  "kind": "text",
+  "query": "regulatory reporting requirements for health plans and pharmacy",
+  "expected": [
+   "bill:118:s:2254"
+  ]
+ },
+ {
+  "kind": "text",
+  "query": "of the Yakama Indian Nation as redesignated under",
+  "expected": [
+   "bill:103:s:1146"
+  ]
+ },
+ {
+  "kind": "text",
+  "query": "incurred to mitigate the risk posed to real",
+  "expected": [
+   "bill:118:hr:5574"
+  ]
+ },
+ {
+  "kind": "text",
+  "query": "Budget shall update the website created pursuant to",
+  "expected": [
+   "bill:114:hr:2807"
+  ]
+ },
+ {
+  "kind": "text",
+  "query": "unit of general local government stating that specific",
+  "expected": [
+   "bill:105:hr:3062"
+  ]
+ },
+ {
+  "kind": "text",
+  "query": "the assistance they need to better serve their",
+  "expected": [
+   "bill:119:hres:691"
+  ]
+ },
+ {
+  "kind": "text",
+  "query": "activities of nonprofit volunteer pilot organizations flying for",
+  "expected": [
+   "bill:107:hr:5518"
+  ]
+ },
+ {
+  "kind": "text",
+  "query": "that an insurer offering or renewing health insurance",
+  "expected": [
+   "bill:104:hr:4008"
+  ]
+ },
+ {
+  "kind": "summary",
+  "query": "allowable for the first year the taxpayer elects",
+  "expected": [
+   "bill:98:s:2691"
+  ]
+ },
+ {
+  "kind": "summary",
+  "query": "or local education programs to provide health care",
+  "expected": [
+   "bill:110:s:2005"
+  ]
+ },
+ {
+  "kind": "summary",
+  "query": "control overcharges made in violation of the Emergency",
+  "expected": [
+   "bill:97:hr:5290"
+  ]
+ },
+ {
+  "kind": "summary",
+  "query": "to permit an alien to temporarily remain in",
+  "expected": [
+   "bill:112:s:1195"
+  ]
+ },
+ {
+  "kind": "summary",
+  "query": "State to acquire shipwrecks lying beneath the navigable",
+  "expected": [
+   "bill:97:hr:132"
+  ]
+ },
+ {
+  "kind": "summary",
+  "query": "efforts of countries violating human rights and terrorist",
+  "expected": [
+   "bill:108:sconres:13"
+  ]
+ },
+ {
+  "kind": "summary",
+  "query": "any further emission standards enacted by Congress and",
+  "expected": [
+   "bill:94:hr:1109"
+  ]
+ },
+ {
+  "kind": "summary",
+  "query": "of Defense in Vietnam under the code names",
+  "expected": [
+   "bill:93:hr:1968"
+  ]
+ },
+ {
+  "kind": "summary",
+  "query": "families with children to provide that the State",
+  "expected": [
+   "bill:95:hr:2455"
+  ]
+ },
+ {
+  "kind": "summary",
+  "query": "eligibility requirements with respect to the use of",
+  "expected": [
+   "bill:111:s:1641"
+  ]
+ },
+ {
+  "kind": "example",
+  "query": "intentionally knowingly perform woman pregnant viable unborn",
+  "expected": [
+   "bill:107:hr:3243"
+  ]
+ },
+ {
+  "kind": "example",
+  "query": "devices trolling Federal Waterway Navigation Information general",
+  "expected": [
+   "bill:118:s:3786"
+  ]
+ },
+ {
+  "kind": "example",
+  "query": "criticized treatment Uyghurs Government Whereas later sentenced",
+  "expected": [
+   "bill:119:sres:728"
+  ]
+ },
+ {
+  "kind": "subject",
+  "query": "congressional tributes",
+  "expected_subject": "Congressional tributes"
+ },
+ {
+  "kind": "subject",
+  "query": "health personnel",
+  "expected_subject": "Health personnel"
+ },
+ {
+  "kind": "subject",
+  "query": "infectious and parasitic diseases",
+  "expected_subject": "Infectious and parasitic diseases"
+ },
+ {
+  "kind": "subject",
+  "query": "land transfers",
+  "expected_subject": "Land transfers"
+ },
+ {
+  "kind": "subject",
+  "query": "foreign trade and international finance",
+  "expected_subject": "Foreign Trade and International Finance"
+ }
+]

@@ -8,7 +8,7 @@ from cdm.backend.services.state_service import StateService
 from cdm.config.query_reads import QueryReadConfig, SearchKind
 from cdm.contracts.api import SearchResponse, SearchResultItem
 from cdm.data_collection.id_utils import IdPrefix
-from cdm.store.bill_scope import BillReadScope
+from cdm.store.bill_search import BillFinder, BillQueryBuilder
 from cdm.store.client import SearchCompletion
 from cdm.store.opensearch import read_alias
 from cdm.utils.json_types import JsonObject
@@ -21,10 +21,12 @@ class SearchService:
         client: Elasticsearch,
         states: StateService,
         reads: QueryReadConfig | None = None,
+        bills: BillFinder | None = None,
     ) -> None:
         self._client = client
         self._states = states
         self._reads = reads or QueryReadConfig()
+        self._bills = bills or BillFinder(client, BillQueryBuilder(try_lemmatize_query))
 
     def search(self, q: str, types: str, limit: int) -> SearchResponse:
         self._reads.offset(1, limit)
@@ -97,23 +99,12 @@ class SearchService:
         return items
 
     def _search_bills(self, query: str, limit: int) -> list[SearchResultItem]:
-        body = self._bill_query(query, limit)
-        body["_source"] = list(self._reads.bill_search_fields)
-        response = self._client.search(
-            index=read_alias("bill"),
-            body=body,
-            allow_partial_search_results=False,
-        )
-        SearchCompletion.model_validate(response.body).require_complete()
-        hits = response.get("hits", {}).get("hits", [])
+        found = self._bills.find(query, self._reads.bill_search_fields, limit)
         items: list[SearchResultItem] = []
-        for hit in hits:
-            source = hit.get("_source", {})
-            bill_id = str(source.get("id") or hit.get("_id") or "")
-            if not bill_id:
-                continue
+        for hit in found.hits:
+            source, bill_id = hit.source, hit.id
             congress = source.get("congress")
-            bill_type = source.get("bill_type")
+            bill_type = source.get("bill_type") or source.get("type")
             number = source.get("number")
             subtitle = " ".join(str(part) for part in (bill_type, number) if part)
             if congress:
@@ -189,53 +180,5 @@ class SearchService:
         return {
             "size": size,
             "query": {"bool": {"should": should, "minimum_should_match": 1}},
-            "sort": ["_score", {"id": "asc"}],
-        }
-
-    @staticmethod
-    def _bill_query(query: str, size: int) -> JsonObject:
-        identity = BillReadScope.identity_query(query)
-        if identity is not None:
-            return {
-                "size": size,
-                "query": {"bool": {"filter": [BillReadScope.query(), identity]}},
-                "sort": ["_score", {"id": "asc"}],
-            }
-        should: list[JsonObject] = [
-            {"term": {"id": {"value": query.lower(), "boost": 6}}},
-            {"term": {"number": {"value": query, "boost": 4}}},
-            {"match_phrase_prefix": {"title": {"query": query, "boost": 3}}},
-            {
-                "multi_match": {
-                    "query": query,
-                    "fields": [
-                        "title^3",
-                        "latest_action_text^2",
-                        "latest_action.text^2",
-                        "actions.text",
-                    ],
-                    "fuzziness": "AUTO",
-                }
-            },
-        ]
-        lemma_query = try_lemmatize_query(query)
-        if lemma_query:
-            should.append(
-                {
-                    "multi_match": {
-                        "query": lemma_query,
-                        "fields": ["title_lemma^2", "full_text_lemma"],
-                    }
-                }
-            )
-        return {
-            "size": size,
-            "query": {
-                "bool": {
-                    "filter": [BillReadScope.query()],
-                    "should": should,
-                    "minimum_should_match": 1,
-                }
-            },
             "sort": ["_score", {"id": "asc"}],
         }

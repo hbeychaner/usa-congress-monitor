@@ -46,7 +46,7 @@ def search_response(
         {
             "timed_out": timed_out,
             "_shards": {"failed": failed},
-            "hits": {"hits": hits or []},
+            "hits": {"total": {"value": len(hits or [])}, "hits": hits or []},
         },
         meta(),
     )

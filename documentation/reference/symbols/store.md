@@ -124,6 +124,47 @@ No declarations in this module.
 - function: [`BillReadScope.query() -> JsonObject`](../../../cdm/store/bill_scope.py#L25)
 - function: [`BillReadScope.contains(source: JsonObject, identity: str) -> bool`](../../../cdm/store/bill_scope.py#L42)
 
+## cdm/store/bill_search.py
+
+[Source](../../../cdm/store/bill_search.py)
+
+- class: [`BillCitation(BaseModel)`](../../../cdm/store/bill_search.py#L20)
+- field: [`BillCitation._PATTERN: ClassVar[re.Pattern[str]]`](../../../cdm/store/bill_search.py#L24)
+- field: [`BillCitation.type: MeasureType`](../../../cdm/store/bill_search.py#L31)
+- field: [`BillCitation.number: int`](../../../cdm/store/bill_search.py#L32)
+- field: [`BillCitation.congress: int \| None`](../../../cdm/store/bill_search.py#L33)
+- function: [`BillCitation.parse(cls, text: str) -> Self \| None`](../../../cdm/store/bill_search.py#L36)
+- function: [`BillCitation.bill_ids(self, congresses: Sequence[int]) -> list[str]`](../../../cdm/store/bill_search.py#L50)
+- class: [`BillHit(BaseModel)`](../../../cdm/store/bill_search.py#L55)
+- field: [`BillHit.id: str`](../../../cdm/store/bill_search.py#L56)
+- field: [`BillHit.source: dict[str, Any]`](../../../cdm/store/bill_search.py#L57)
+- class: [`HitTotal(BaseModel)`](../../../cdm/store/bill_search.py#L60)
+- field: [`HitTotal.value: int`](../../../cdm/store/bill_search.py#L61)
+- class: [`BillHits(BaseModel)`](../../../cdm/store/bill_search.py#L64)
+- field: [`BillHits.total: HitTotal`](../../../cdm/store/bill_search.py#L67)
+- field: [`BillHits.hits: list[BillHit]`](../../../cdm/store/bill_search.py#L68)
+- class: [`BillQueryBuilder()`](../../../cdm/store/bill_search.py#L71)
+- function: [`BillQueryBuilder.__init__(self, lemmatize: Callable[[str], str], config: BillSearchConfig \| None=None) -> None`](../../../cdm/store/bill_search.py#L74)
+- function: [`BillQueryBuilder.identity(self, text: str) -> JsonObject \| None`](../../../cdm/store/bill_search.py#L80)
+- function: [`BillQueryBuilder.exact(self, text: str) -> JsonObject`](../../../cdm/store/bill_search.py#L92)
+- function: [`BillQueryBuilder.misspelled(self, text: str) -> JsonObject`](../../../cdm/store/bill_search.py#L133)
+- field: [`BillQueryBuilder.misspelled.fuzzy: JsonObject`](../../../cdm/store/bill_search.py#L135)
+- function: [`BillQueryBuilder.similar(self, text: str) -> JsonObject`](../../../cdm/store/bill_search.py#L147)
+- field: [`BillQueryBuilder.similar.most: JsonObject`](../../../cdm/store/bill_search.py#L152)
+- function: [`BillQueryBuilder._tier(self, tier: MatchTier, queries: list[JsonObject]) -> JsonObject`](../../../cdm/store/bill_search.py#L162)
+- field: [`BillQueryBuilder._tier.bonuses: list[JsonObject]`](../../../cdm/store/bill_search.py#L163)
+- function: [`BillQueryBuilder._words(field: str, text: str) -> JsonObject`](../../../cdm/store/bill_search.py#L176)
+- function: [`BillQueryBuilder._keyword(field: str, text: str) -> JsonObject`](../../../cdm/store/bill_search.py#L180)
+- function: [`BillQueryBuilder._nested(path: str, query: JsonObject) -> JsonObject`](../../../cdm/store/bill_search.py#L184)
+- class: [`BillFinder()`](../../../cdm/store/bill_search.py#L192)
+- field: [`BillFinder._BEST_FIRST: ClassVar[tuple[str \| JsonObject, ...]]`](../../../cdm/store/bill_search.py#L195)
+- field: [`BillFinder._NEWEST_FIRST: ClassVar[tuple[str \| JsonObject, ...]]`](../../../cdm/store/bill_search.py#L200)
+- function: [`BillFinder.__init__(self, client: Elasticsearch, builder: BillQueryBuilder, config: BillSearchConfig \| None=None) -> None`](../../../cdm/store/bill_search.py#L205)
+- function: [`BillFinder.find(self, text: str, fields: Sequence[str], limit: int, offset: int=0, filters: Sequence[JsonObject]=()) -> BillHits`](../../../cdm/store/bill_search.py#L215)
+- field: [`BillFinder.find.closest: JsonObject`](../../../cdm/store/bill_search.py#L232)
+- function: [`BillFinder.recent(self, fields: Sequence[str], limit: int, offset: int=0, filters: Sequence[JsonObject]=()) -> BillHits`](../../../cdm/store/bill_search.py#L239)
+- function: [`BillFinder._run(self, query: JsonObject, fields: Sequence[str], limit: int, offset: int, filters: Sequence[JsonObject], order: Sequence[str \| JsonObject]=_BEST_FIRST) -> BillHits`](../../../cdm/store/bill_search.py#L251)
+
 ## cdm/store/bill_writer.py
 
 [Source](../../../cdm/store/bill_writer.py)
@@ -312,6 +353,21 @@ No declarations in this module.
 - function: [`_apply_lemmas(doc: dict, target: str) -> None`](../../../cdm/store/indexer.py#L46)
 - field: [`_apply_lemmas.targets: list[tuple[dict, str, str]]`](../../../cdm/store/indexer.py#L48)
 - function: [`to_document(record: dict, resource: str, *, raw_record: dict \| None=None, preserve_raw: bool=False, ingest_metadata: Mapping[str, object] \| None=None) -> dict`](../../../cdm/store/indexer.py#L59)
+
+## cdm/store/lemma_refresh.py
+
+[Source](../../../cdm/store/lemma_refresh.py)
+
+- class: [`LemmaRefreshReport(BaseModel)`](../../../cdm/store/lemma_refresh.py#L15)
+- field: [`LemmaRefreshReport.long_bills: int`](../../../cdm/store/lemma_refresh.py#L16)
+- field: [`LemmaRefreshReport.updated: int`](../../../cdm/store/lemma_refresh.py#L17)
+- field: [`LemmaRefreshReport.unchanged: int`](../../../cdm/store/lemma_refresh.py#L18)
+- field: [`LemmaRefreshReport.changed_meanwhile: list[str]`](../../../cdm/store/lemma_refresh.py#L19)
+- class: [`LongTextLemmaRefresh()`](../../../cdm/store/lemma_refresh.py#L22)
+- function: [`LongTextLemmaRefresh.__init__(self, client: Elasticsearch, lemmatize: Callable[[str], str], logger: logging.Logger) -> None`](../../../cdm/store/lemma_refresh.py#L27)
+- function: [`LongTextLemmaRefresh.run(self, longer_than: int, part: int=0, parts: int=1) -> LemmaRefreshReport`](../../../cdm/store/lemma_refresh.py#L34)
+- function: [`LongTextLemmaRefresh._long_bills(self, longer_than: int) -> Iterator[str]`](../../../cdm/store/lemma_refresh.py#L44)
+- function: [`LongTextLemmaRefresh._refresh(self, bill_id: str, report: LemmaRefreshReport) -> None`](../../../cdm/store/lemma_refresh.py#L57)
 
 ## cdm/store/mapping_validation.py
 
