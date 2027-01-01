@@ -79,7 +79,7 @@ SPONSORS = RelationshipSource(
     },
     chamber_field="origin_chamber",
     chambers={Chamber.HOUSE: ("House",), Chamber.SENATE: ("Senate",)},
-    fields=("id", "title", "congress", "introduced_date", "latest_action_text", "latest_action.text"),
+    fields=("id", "title", "congress", "introduced_date", "latest_action.text"),
 )
 VOTERS = RelationshipSource(
     question=RelationshipQuestion.VOTERS, resource="rollcall",
@@ -178,7 +178,6 @@ class _StoredRecord(BaseModel):
     amended_bill_id: str | None = None
     vote_class: VoteClass | None = None
     result: str | None = None
-    latest_action_text: str | None = None
     latest_action: _ActionText | None = None
 
     def to_record(self, question: RelationshipQuestion) -> RelationshipRecord:
@@ -194,7 +193,7 @@ class _StoredRecord(BaseModel):
             bill_id=self.id if question is RelationshipQuestion.SPONSORS
             else self.legislation_id or self.amended_bill_id,
             vote_class=self.vote_class,
-            outcome=self.result or self.latest_action_text or action,
+            outcome=self.result or action,
         )
 
 

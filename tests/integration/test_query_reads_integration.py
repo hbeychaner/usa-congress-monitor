@@ -54,7 +54,7 @@ class QueryFixture:
                         if resource == "bill"
                         else "2020-01-01",
                         **(
-                            {"latest_action_date": "2026-01-01"}
+                            {"latest_action": {"action_date": "2026-01-01"}}
                             if resource == "bill"
                             else {"submitted_date": "2020-01-01"}
                         ),
@@ -87,7 +87,7 @@ class QueryFixture:
             (
                 "bill:118:hr:1",
                 "bill",
-                {"latest_action_date": "2025-01-01", "update_date": "2027-01-01"},
+                {"latest_action": {"action_date": "2025-01-01"}, "update_date": "2027-01-01"},
             ),
             (
                 "bill:118:hr:2",
@@ -99,12 +99,12 @@ class QueryFixture:
             (
                 "amendment:118:hamdt:1",
                 "amendment",
-                {"submitted_date": "2026-01-01", "latest_action_date": "2099-01-01"},
+                {"submitted_date": "2026-01-01", "latest_action": {"action_date": "2099-01-01"}},
             ),
             (
                 "amendment:118:hamdt:2",
                 "amendment",
-                {"update_date": "2023-01-01", "latest_action_date": "2099-01-01"},
+                {"update_date": "2023-01-01", "latest_action": {"action_date": "2099-01-01"}},
             ),
         ):
             yield {
@@ -157,10 +157,10 @@ class QueryFixture:
                             field: {"type": "date"}
                             for field in (
                                 "update_date",
-                                "latest_action_date",
                                 "submitted_date",
                             )
                         },
+                        "latest_action": {"properties": {"action_date": {"type": "date"}}},
                         "congress": {"type": "integer"},
                         "legislation_number": {"type": "integer"},
                         "title": {"type": "text"},

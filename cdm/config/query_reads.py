@@ -52,11 +52,9 @@ class QueryReadConfig(BaseModel):
         "id",
         "title",
         "congress",
-        "bill_type",
         "type",
         "number",
         "origin_chamber",
-        "chamber",
         "update_date",
     )
     member_search_fields: tuple[str, ...] = (
@@ -82,13 +80,11 @@ class QueryReadConfig(BaseModel):
         "terms",
         "district",
         "depiction.image_url",
-        "image_url",
     )
     bill_search_fields: tuple[str, ...] = (
         "id",
         "title",
         "congress",
-        "bill_type",
         "type",
         "number",
     )
@@ -97,7 +93,7 @@ class QueryReadConfig(BaseModel):
         "title",
         "congress",
         "update_date",
-        "latest_action_date",
+        "latest_action.action_date",
         "sponsor_bioguide_ids",
         "type",
         "number",
@@ -108,9 +104,13 @@ class QueryReadConfig(BaseModel):
         "amended_bill.title",
         "amended_bill_id",
     )
+    activity_date_fields: dict[ActivityKind, str] = {
+        ActivityKind.BILL: "latest_action.action_date",
+        ActivityKind.AMENDMENT: "submitted_date",
+    }
     activity_date_script: str = """
         String primary = doc['id'].value.startsWith('bill:')
-            ? 'latest_action_date' : 'submitted_date';
+            ? params.bill : params.amendment;
         for (String field : [primary, 'update_date']) {
             if (doc.containsKey(field) && doc[field].size() != 0) {
                 emit(doc[field].value.toInstant().toEpochMilli()); return;

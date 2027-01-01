@@ -104,7 +104,7 @@ class SearchService:
         for hit in found.hits:
             source, bill_id = hit.source, hit.id
             congress = source.get("congress")
-            bill_type = str(source.get("bill_type") or source.get("type") or "").upper()
+            bill_type = str(source.get("type") or "").upper()
             number = source.get("number")
             subtitle = " ".join(str(part) for part in (bill_type, number) if part)
             if congress:

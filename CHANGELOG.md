@@ -62,6 +62,10 @@
 
 ### Fixed
 
+- Date and order a member's bills by their latest action. They used the day Congress.gov
+  last edited the record, because the field they asked for was empty on every bill. The
+  index definition no longer declares 25 fields that nothing ever filled, and a test
+  compares what reads ask for with what indexing stores (#102).
 - Write long bill texts in requests of at most 10 MB. Loading the text of a whole Congress
   could stop with a timeout, because one request held up to 100 MB (#80).
 - Load topics and a topic's bills faster, by reading only the fields that are used (#29).
