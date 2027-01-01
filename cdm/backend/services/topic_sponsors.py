@@ -17,6 +17,7 @@ from cdm.store.opensearch import read_alias
 from cdm.utils.json_types import JsonObject
 
 ID_CHUNK = 1024
+ASSIGNMENT_PAGE = 10_000
 SPONSOR_BUCKETS = 600
 
 
@@ -67,13 +68,18 @@ class AssignedBillReader:
         }
         try:
             return [
-                str(hit["_source"]["doc_id"])
+                str(hit["fields"]["doc_id"][0])
                 for hit in scan(
                     self.client,
                     index=self.index,
-                    query={"query": query, "_source": ["doc_id"]},
+                    size=ASSIGNMENT_PAGE,
+                    query={
+                        "query": query,
+                        "stored_fields": "_none_",
+                        "docvalue_fields": ["doc_id"],
+                    },
                 )
-                if hit["_source"].get("doc_id")
+                if hit.get("fields")
             ]
         except NotFoundError:
             return []

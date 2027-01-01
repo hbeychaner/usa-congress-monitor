@@ -719,5 +719,32 @@ House version or votes to waive a budget rule. The class then comes from the bil
 with the same record vote number and year. The daily vote refresh fills in the class once
 that action arrives.
 
+### Asking the questions
+
+| Question | Endpoint under `/api/v1/relationships` |
+|---|---|
+| Who sponsored these bills, or bills on this topic? | `/sponsors` |
+| Who voted for them? | `/voters` |
+| Who amends them? | `/amenders` |
+
+```bash
+curl 'localhost:8000/api/v1/relationships/voters?topic=5&congress=118&party=republican'
+curl 'localhost:8000/api/v1/relationships/sponsors?bill=bill:118:hr:815&bill=bill:118:s:2073'
+```
+
+Add a member's ID to the path, such as `/voters/{bioguide_id}`, to list the records
+behind their count. An answer also states the number of bills and records it covers, the
+Congresses they come from, the topic model version, and whether the member list was cut
+off. `records_without_member` counts records with no member stored, such as amendments
+whose sponsor is unknown. `/voters` lists the votes of every class, including those not
+counted.
+
+`chamber` means where the bill or amendment started or the vote took place. `party` is
+the member's current party, not their party at the time.
+
+An unknown topic, metasubject or subject returns 404. Without a topic model the answer is
+503 `not_built`. Known bills without any matching records return an empty list.
+
 [`relationship_questions.json`](../../tests/fixtures/relationship_questions.json) holds a
-small set of records with the expected answer to each question.
+small set of records with the expected answer to each question, and the endpoints are
+tested against it.

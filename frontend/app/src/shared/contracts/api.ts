@@ -154,6 +154,8 @@ export type BillRef = {
     title: string;
 };
 
+export type BillScopeKind = 'bills' | 'topic' | 'metasubject' | 'subject';
+
 export type BillSummary = {
     bill_id: string;
     bill_type: string | null;
@@ -233,6 +235,11 @@ export type CongressCoverage = {
 export type CongressGroup = {
     congress: number;
     members: Array<TimelineMember>;
+};
+
+export type CongressRange = {
+    first: number;
+    last: number;
 };
 
 export type CoverageState = 'measured' | 'not_measured' | 'failed';
@@ -456,6 +463,8 @@ export type JsonObject = {
 export type LabelFallbackReason = 'disabled' | 'unavailable' | 'request_failed' | 'invalid_response' | 'name_collision';
 
 export type LabelSource = 'unknown' | 'llm' | 'keywords' | 'largest_topic' | 'override' | 'deterministic';
+
+export type LinkRole = 'sponsored' | 'cosponsored' | 'yea' | 'nay' | 'present' | 'not_voting' | 'amended';
 
 export type MemberActivityItem = {
     activity_type: string;
@@ -711,6 +720,30 @@ export type PositionMembers = {
     position: VotePosition;
 };
 
+export type RankedMember = {
+    bills: number | null;
+    counts: {
+        [key in LinkRole]?: number;
+    };
+    member: MemberSummary;
+};
+
+export type RankedMembersResponse = {
+    congresses: CongressRange | null;
+    first_vote_congress: number | null;
+    members: Array<RankedMember>;
+    question: RelationshipQuestion;
+    ranked_by: LinkRole;
+    records: number;
+    records_without_member: number;
+    scope: RelationshipScope;
+    total_members: number;
+    readonly truncated: boolean;
+    votes_by_class: {
+        [key in VoteClass]?: number;
+    } | null;
+};
+
 export type ReadinessResponse = {
     status: 'ready';
 };
@@ -725,6 +758,41 @@ export type RelatedTopic = {
     label: string;
     similarity: number;
     topic_id: number;
+};
+
+export type RelationshipQuestion = 'sponsors' | 'voters' | 'amenders';
+
+export type RelationshipRecord = {
+    bill_id: string | null;
+    congress: number | null;
+    date: string | null;
+    id: string;
+    outcome: string | null;
+    title: string;
+    vote_class: VoteClass | null;
+};
+
+export type RelationshipRecordsResponse = {
+    bioguide_id: string;
+    limit: number;
+    readonly max_page: number;
+    max_result_window: number;
+    page: number;
+    question: RelationshipQuestion;
+    records: Array<RelationshipRecord>;
+    role: LinkRole;
+    scope: RelationshipScope;
+    total: number;
+    readonly window_limited: boolean;
+};
+
+export type RelationshipScope = {
+    analysis: AnalysisStatus | null;
+    bills: number;
+    key: string | null;
+    kind: BillScopeKind;
+    label: string | null;
+    unknown_bill_ids: Array<string>;
 };
 
 export type RepeatedAction = {
@@ -809,6 +877,8 @@ export type SourceFreshnessResponse = {
 export type SourceName = 'govinfo:billstatus' | 'govinfo:billsum' | 'govinfo:bills' | 'govinfo:statute' | 'congress.gov_api' | 'unknown';
 
 export type SourceOrigin = 'GovInfo bulk files' | 'Voteview files' | 'Congress.gov API' | 'Computed from the index';
+
+export type SponsorRole = 'sponsored' | 'cosponsored';
 
 export type StagingStatus = {
     connected: boolean;
@@ -980,6 +1050,8 @@ export type VoteBreakdownResponse = {
     vote_id: string;
 };
 
+export type VoteClass = 'passage' | 'amendment' | 'procedure' | 'nomination' | 'other' | 'unclear';
+
 export type VoteMember = {
     bioguide_id: string;
     name: string;
@@ -1045,6 +1117,33 @@ export type MembersResponseWritable = {
     max_result_window: number;
     members: Array<MemberSummary>;
     page: number;
+    total: number;
+};
+
+export type RankedMembersResponseWritable = {
+    congresses: CongressRange | null;
+    first_vote_congress: number | null;
+    members: Array<RankedMember>;
+    question: RelationshipQuestion;
+    ranked_by: LinkRole;
+    records: number;
+    records_without_member: number;
+    scope: RelationshipScope;
+    total_members: number;
+    votes_by_class: {
+        [key in VoteClass]?: number;
+    } | null;
+};
+
+export type RelationshipRecordsResponseWritable = {
+    bioguide_id: string;
+    limit: number;
+    max_result_window: number;
+    page: number;
+    question: RelationshipQuestion;
+    records: Array<RelationshipRecord>;
+    role: LinkRole;
+    scope: RelationshipScope;
     total: number;
 };
 
@@ -1681,6 +1780,204 @@ export type PartyTopicApiV1PartiesTopicsTopicIdGetResponses = {
 };
 
 export type PartyTopicApiV1PartiesTopicsTopicIdGetResponse = PartyTopicApiV1PartiesTopicsTopicIdGetResponses[keyof PartyTopicApiV1PartiesTopicsTopicIdGetResponses];
+
+export type AmendersApiV1RelationshipsAmendersGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        bill?: Array<string>;
+        topic?: number | null;
+        metasubject?: number | null;
+        subject?: string | null;
+        congress?: number | null;
+        start_date?: string | null;
+        end_date?: string | null;
+        chamber?: Chamber | null;
+        party?: Array<PartyGroup>;
+        limit?: number;
+    };
+    url: '/api/v1/relationships/amenders';
+};
+
+export type AmendersApiV1RelationshipsAmendersGetErrors = {
+    422: HTTPValidationError;
+    503: AnalysisErrorResponse;
+};
+
+export type AmendersApiV1RelationshipsAmendersGetError = AmendersApiV1RelationshipsAmendersGetErrors[keyof AmendersApiV1RelationshipsAmendersGetErrors];
+
+export type AmendersApiV1RelationshipsAmendersGetResponses = {
+    200: RankedMembersResponse;
+};
+
+export type AmendersApiV1RelationshipsAmendersGetResponse = AmendersApiV1RelationshipsAmendersGetResponses[keyof AmendersApiV1RelationshipsAmendersGetResponses];
+
+export type AmendedRecordsApiV1RelationshipsAmendersBioguideIdGetData = {
+    body?: never;
+    path: {
+        bioguide_id: string;
+    };
+    query?: {
+        bill?: Array<string>;
+        topic?: number | null;
+        metasubject?: number | null;
+        subject?: string | null;
+        congress?: number | null;
+        start_date?: string | null;
+        end_date?: string | null;
+        chamber?: Chamber | null;
+        page?: number;
+        limit?: number;
+    };
+    url: '/api/v1/relationships/amenders/{bioguide_id}';
+};
+
+export type AmendedRecordsApiV1RelationshipsAmendersBioguideIdGetErrors = {
+    422: HTTPValidationError;
+    503: AnalysisErrorResponse;
+};
+
+export type AmendedRecordsApiV1RelationshipsAmendersBioguideIdGetError = AmendedRecordsApiV1RelationshipsAmendersBioguideIdGetErrors[keyof AmendedRecordsApiV1RelationshipsAmendersBioguideIdGetErrors];
+
+export type AmendedRecordsApiV1RelationshipsAmendersBioguideIdGetResponses = {
+    200: RelationshipRecordsResponse;
+};
+
+export type AmendedRecordsApiV1RelationshipsAmendersBioguideIdGetResponse = AmendedRecordsApiV1RelationshipsAmendersBioguideIdGetResponses[keyof AmendedRecordsApiV1RelationshipsAmendersBioguideIdGetResponses];
+
+export type SponsorsApiV1RelationshipsSponsorsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        bill?: Array<string>;
+        topic?: number | null;
+        metasubject?: number | null;
+        subject?: string | null;
+        congress?: number | null;
+        start_date?: string | null;
+        end_date?: string | null;
+        chamber?: Chamber | null;
+        party?: Array<PartyGroup>;
+        limit?: number;
+        ranked_by?: SponsorRole;
+    };
+    url: '/api/v1/relationships/sponsors';
+};
+
+export type SponsorsApiV1RelationshipsSponsorsGetErrors = {
+    422: HTTPValidationError;
+    503: AnalysisErrorResponse;
+};
+
+export type SponsorsApiV1RelationshipsSponsorsGetError = SponsorsApiV1RelationshipsSponsorsGetErrors[keyof SponsorsApiV1RelationshipsSponsorsGetErrors];
+
+export type SponsorsApiV1RelationshipsSponsorsGetResponses = {
+    200: RankedMembersResponse;
+};
+
+export type SponsorsApiV1RelationshipsSponsorsGetResponse = SponsorsApiV1RelationshipsSponsorsGetResponses[keyof SponsorsApiV1RelationshipsSponsorsGetResponses];
+
+export type SponsoredRecordsApiV1RelationshipsSponsorsBioguideIdGetData = {
+    body?: never;
+    path: {
+        bioguide_id: string;
+    };
+    query?: {
+        bill?: Array<string>;
+        topic?: number | null;
+        metasubject?: number | null;
+        subject?: string | null;
+        congress?: number | null;
+        start_date?: string | null;
+        end_date?: string | null;
+        chamber?: Chamber | null;
+        page?: number;
+        limit?: number;
+        role?: SponsorRole;
+    };
+    url: '/api/v1/relationships/sponsors/{bioguide_id}';
+};
+
+export type SponsoredRecordsApiV1RelationshipsSponsorsBioguideIdGetErrors = {
+    422: HTTPValidationError;
+    503: AnalysisErrorResponse;
+};
+
+export type SponsoredRecordsApiV1RelationshipsSponsorsBioguideIdGetError = SponsoredRecordsApiV1RelationshipsSponsorsBioguideIdGetErrors[keyof SponsoredRecordsApiV1RelationshipsSponsorsBioguideIdGetErrors];
+
+export type SponsoredRecordsApiV1RelationshipsSponsorsBioguideIdGetResponses = {
+    200: RelationshipRecordsResponse;
+};
+
+export type SponsoredRecordsApiV1RelationshipsSponsorsBioguideIdGetResponse = SponsoredRecordsApiV1RelationshipsSponsorsBioguideIdGetResponses[keyof SponsoredRecordsApiV1RelationshipsSponsorsBioguideIdGetResponses];
+
+export type VotersApiV1RelationshipsVotersGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        bill?: Array<string>;
+        topic?: number | null;
+        metasubject?: number | null;
+        subject?: string | null;
+        congress?: number | null;
+        start_date?: string | null;
+        end_date?: string | null;
+        chamber?: Chamber | null;
+        party?: Array<PartyGroup>;
+        limit?: number;
+        ranked_by?: VotePosition;
+        vote_class?: VoteClass;
+    };
+    url: '/api/v1/relationships/voters';
+};
+
+export type VotersApiV1RelationshipsVotersGetErrors = {
+    422: HTTPValidationError;
+    503: AnalysisErrorResponse;
+};
+
+export type VotersApiV1RelationshipsVotersGetError = VotersApiV1RelationshipsVotersGetErrors[keyof VotersApiV1RelationshipsVotersGetErrors];
+
+export type VotersApiV1RelationshipsVotersGetResponses = {
+    200: RankedMembersResponse;
+};
+
+export type VotersApiV1RelationshipsVotersGetResponse = VotersApiV1RelationshipsVotersGetResponses[keyof VotersApiV1RelationshipsVotersGetResponses];
+
+export type VotedRecordsApiV1RelationshipsVotersBioguideIdGetData = {
+    body?: never;
+    path: {
+        bioguide_id: string;
+    };
+    query?: {
+        bill?: Array<string>;
+        topic?: number | null;
+        metasubject?: number | null;
+        subject?: string | null;
+        congress?: number | null;
+        start_date?: string | null;
+        end_date?: string | null;
+        chamber?: Chamber | null;
+        page?: number;
+        limit?: number;
+        role?: VotePosition;
+        vote_class?: VoteClass;
+    };
+    url: '/api/v1/relationships/voters/{bioguide_id}';
+};
+
+export type VotedRecordsApiV1RelationshipsVotersBioguideIdGetErrors = {
+    422: HTTPValidationError;
+    503: AnalysisErrorResponse;
+};
+
+export type VotedRecordsApiV1RelationshipsVotersBioguideIdGetError = VotedRecordsApiV1RelationshipsVotersBioguideIdGetErrors[keyof VotedRecordsApiV1RelationshipsVotersBioguideIdGetErrors];
+
+export type VotedRecordsApiV1RelationshipsVotersBioguideIdGetResponses = {
+    200: RelationshipRecordsResponse;
+};
+
+export type VotedRecordsApiV1RelationshipsVotersBioguideIdGetResponse = VotedRecordsApiV1RelationshipsVotersBioguideIdGetResponses[keyof VotedRecordsApiV1RelationshipsVotersBioguideIdGetResponses];
 
 export type SearchApiV1SearchGetData = {
     body?: never;
