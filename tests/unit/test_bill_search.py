@@ -124,3 +124,8 @@ def test_a_bill_changed_meanwhile_is_reported_and_not_overwritten(long_bills: Mo
 def test_parts_cover_every_long_bill_once(long_bills: Mock) -> None:
     refresh = LongTextLemmaRefresh(long_bills, str.lower, logging.getLogger())
     assert [refresh.run(5, part, 2).long_bills for part in (0, 1)] == [1, 1]
+
+
+def test_an_interrupted_refresh_continues_after_the_last_bill(long_bills: Mock) -> None:
+    refresh = LongTextLemmaRefresh(long_bills, str.lower, logging.getLogger())
+    assert [refresh.run(5, after=last).long_bills for last in ("", "bill:2", "bill:3")] == [2, 1, 0]

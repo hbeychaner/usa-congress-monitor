@@ -50,6 +50,8 @@
 - Find amendments by sponsor again. Each weekly list refresh erased the searchable sponsor
   IDs, so only 7,332 of 129,159 amendments had them.
   `scripts/repair_amendment_sponsors.py` restores them from the stored sponsors (#95).
+- Allow background jobs 120 seconds for a search request (`ES_WORKER_TIMEOUT_SECONDS`).
+  Writing very long bill texts stopped after 10 seconds when the computer was busy (#80).
 - Replace bill texts from the API when a later version is published. Their version is now
   read from the printed heading, and `scripts/load_bill_text.py` also loads later
   versions of texts already stored (#80).

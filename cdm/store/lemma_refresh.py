@@ -31,10 +31,14 @@ class LongTextLemmaRefresh:
         self._lemmatize = lemmatize
         self._logger = logger
 
-    def run(self, longer_than: int, part: int = 0, parts: int = 1) -> LemmaRefreshReport:
+    def run(
+        self, longer_than: int, part: int = 0, parts: int = 1, after: str = ""
+    ) -> LemmaRefreshReport:
         """Refresh every *parts*-th long bill, so that several runs can share the work."""
         # All ids first: lemmatizing takes longer than a scan may stay open.
-        selected = sorted(self._long_bills(longer_than))[part::parts]
+        selected = sorted(
+            bill_id for bill_id in self._long_bills(longer_than) if bill_id > after
+        )[part::parts]
         report = LemmaRefreshReport(long_bills=len(selected))
         for position, bill_id in enumerate(selected, start=1):
             self._refresh(bill_id, report)

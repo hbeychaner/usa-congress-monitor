@@ -226,9 +226,9 @@ No declarations in this module.
 - function: [`SearchCompletion.require_complete(self) -> None`](../../../cdm/store/client.py#L24)
 - class: [`ElasticClientFactory()`](../../../cdm/store/client.py#L29)
 - function: [`ElasticClientFactory.__init__(self, config: ElasticConfig) -> None`](../../../cdm/store/client.py#L32)
-- function: [`ElasticClientFactory.create(self, *, url: str \| None=None, api_key: str \| None=None) -> Elasticsearch`](../../../cdm/store/client.py#L35)
-- function: [`get_opensearch_client(*, url: str \| None=None, api_key: str \| None=None) -> Elasticsearch`](../../../cdm/store/client.py#L52)
-- function: [`check_opensearch_connection(client: Elasticsearch) -> JsonObject`](../../../cdm/store/client.py#L59)
+- function: [`ElasticClientFactory.create(self, *, url: str \| None=None, api_key: str \| None=None, request_timeout: float \| None=None) -> Elasticsearch`](../../../cdm/store/client.py#L35)
+- function: [`get_opensearch_client(*, url: str \| None=None, api_key: str \| None=None) -> Elasticsearch`](../../../cdm/store/client.py#L59)
+- function: [`check_opensearch_connection(client: Elasticsearch) -> JsonObject`](../../../cdm/store/client.py#L66)
 
 ## cdm/store/create_only.py
 
@@ -386,9 +386,9 @@ No declarations in this module.
 - field: [`LemmaRefreshReport.changed_meanwhile: list[str]`](../../../cdm/store/lemma_refresh.py#L19)
 - class: [`LongTextLemmaRefresh()`](../../../cdm/store/lemma_refresh.py#L22)
 - function: [`LongTextLemmaRefresh.__init__(self, client: Elasticsearch, lemmatize: Callable[[str], str], logger: logging.Logger) -> None`](../../../cdm/store/lemma_refresh.py#L27)
-- function: [`LongTextLemmaRefresh.run(self, longer_than: int, part: int=0, parts: int=1) -> LemmaRefreshReport`](../../../cdm/store/lemma_refresh.py#L34)
-- function: [`LongTextLemmaRefresh._long_bills(self, longer_than: int) -> Iterator[str]`](../../../cdm/store/lemma_refresh.py#L44)
-- function: [`LongTextLemmaRefresh._refresh(self, bill_id: str, report: LemmaRefreshReport) -> None`](../../../cdm/store/lemma_refresh.py#L57)
+- function: [`LongTextLemmaRefresh.run(self, longer_than: int, part: int=0, parts: int=1, after: str='') -> LemmaRefreshReport`](../../../cdm/store/lemma_refresh.py#L34)
+- function: [`LongTextLemmaRefresh._long_bills(self, longer_than: int) -> Iterator[str]`](../../../cdm/store/lemma_refresh.py#L48)
+- function: [`LongTextLemmaRefresh._refresh(self, bill_id: str, report: LemmaRefreshReport) -> None`](../../../cdm/store/lemma_refresh.py#L61)
 
 ## cdm/store/mapping_validation.py
 

@@ -14,9 +14,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cdm.config import get_config
-from cdm.container import Container
 from cdm.store.lemma_refresh import LongTextLemmaRefresh
 from cdm.utils.lemmatize import lemmatize_text
+from cdm.workers.operations import OperationsContainer
 
 
 def main() -> None:
@@ -24,13 +24,15 @@ def main() -> None:
     parser.add_argument("--longer-than", type=int, default=200_000)
     parser.add_argument("--part", type=int, default=0)
     parser.add_argument("--parts", type=int, default=1)
+    parser.add_argument("--after", default="", help="continue after this bill ID")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     logging.getLogger("elastic_transport").setLevel(logging.WARNING)
     refresh = LongTextLemmaRefresh(
-        Container(get_config()).elastic_client, lemmatize_text, logging.getLogger(__name__)
+        OperationsContainer(get_config()).elastic_client, lemmatize_text,
+        logging.getLogger(__name__),
     )
-    print(refresh.run(args.longer_than, args.part, args.parts).model_dump_json(indent=2))
+    print(refresh.run(args.longer_than, args.part, args.parts, args.after).model_dump_json(indent=2))
 
 
 if __name__ == "__main__":
