@@ -26,7 +26,7 @@
   reads the files already downloaded (#104).
 - Fetch the actions and cosponsors of amendments from 1981 to 2002 from the Congress.gov
   API, after the bills in the `older-details` schedule. GovInfo has no bill files for
-  those years (#104).
+  those years. About a hundred later amendments that no bill file holds are included (#104).
 - Report how complete the stored records are, for every index and Congress. The Admin page
   and `scripts/report_coverage.py` separate fields that are present, empty at the source,
   missing, and never checked. The system status now lists every index (#23).
