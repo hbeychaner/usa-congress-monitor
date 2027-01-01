@@ -11,6 +11,7 @@ from sqlalchemy.engine import Engine
 
 from cdm.backend.services.admin_service import AdminService
 from cdm.backend.services.bill_scope_resolver import BillScopeResolver
+from cdm.backend.services.bill_search import BillFilterCompiler, BillSearch
 from cdm.backend.services.bill_service import BillService
 from cdm.backend.services.bill_vote_index import BillVoteIndex
 from cdm.backend.services.committee_service import CommitteeService
@@ -170,10 +171,28 @@ class Container:
     @cached_property
     def bill_service(self) -> BillService:
         return BillService(
-            self.elastic_client,
-            BillVoteIndex(self.elastic_client, self.config.query_reads),
+            self.elastic_client, self.bill_search, self.bill_vote_index,
             self.config.query_reads,
+        )
+
+    @cached_property
+    def bill_vote_index(self) -> BillVoteIndex:
+        return BillVoteIndex(self.elastic_client, self.config.query_reads)
+
+    @cached_property
+    def bill_scope_resolver(self) -> BillScopeResolver:
+        return BillScopeResolver(
+            self.elastic_client,
+            self.topic_service,
+            AssignedBillReader(self.elastic_client, self.config.elastic.analysis_index),
+        )
+
+    @cached_property
+    def bill_search(self) -> BillSearch:
+        return BillSearch(
             self.bill_finder,
+            BillFilterCompiler(self.bill_vote_index, self.bill_scope_resolver),
+            self.config.query_reads,
         )
 
     @cached_property
@@ -198,8 +217,8 @@ class Container:
     @cached_property
     def search_service(self) -> SearchService:
         return SearchService(
-            self.elastic_client, self.state_service, self.config.query_reads,
-            self.bill_finder,
+            self.elastic_client, self.state_service, self.bill_search,
+            self.config.query_reads,
         )
 
     @cached_property
@@ -281,13 +300,7 @@ class Container:
     def relationship_service(self) -> RelationshipService:
         return RelationshipService(
             self.elastic_client,
-            BillScopeResolver(
-                self.elastic_client,
-                self.topic_service,
-                AssignedBillReader(
-                    self.elastic_client, self.config.elastic.analysis_index
-                ),
-            ),
+            self.bill_scope_resolver,
             self.member_service,
             MemberPartyLookup(self.elastic_client),
             QueryReadConfig(),

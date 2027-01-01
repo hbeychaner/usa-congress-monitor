@@ -6,7 +6,6 @@ import pytest
 import requests
 from pydantic import ValidationError
 
-from cdm.backend.services.bill_service import BillService
 from cdm.config.source_policy import SourceName
 from cdm.contracts.hydration import (
     BillDetailFetcher,
@@ -26,6 +25,7 @@ from cdm.models.people import Member, Sponsor
 from cdm.store.index_manager import load_definitions
 from cdm.store.indexer import to_document
 from cdm.utils.json_types import JsonObject
+from tests.search_fixture import SearchServices
 
 
 class HydrationFixture:
@@ -1081,7 +1081,7 @@ class TestHydrationReadBoundary:
                 "hydration_status": claimed,
             }
         }
-        result = BillService(client, Mock()).get("bill:119:hr:1")
+        result = SearchServices(client).bills.get("bill:119:hr:1")
         assert result.bill.hydration.status is HydrationStatus.UNKNOWN
         assert result.bill.title == "Title"
 
@@ -1095,4 +1095,4 @@ class TestHydrationReadBoundary:
             }
         }
         with pytest.raises(ValidationError):
-            BillService(client, Mock()).get("bill:119:hr:1")
+            SearchServices(client).bills.get("bill:119:hr:1")

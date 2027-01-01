@@ -1,4 +1,5 @@
 import { apiGet } from './client';
+import { billFilterParams, encode, type BILL_SORTS, type BILL_TYPES, type PARTY_GROUPS } from '../shared/queryState';
 import type * as Contracts from '../shared/contracts/api';
 
 export type BillSummary = Contracts.BillSummary;
@@ -12,21 +13,25 @@ export type SimilarBillsResponse = Contracts.SimilarBillsResponse;
 export type BillFilters = {
   query?: string;
   congress?: string;
-  chamber?: string;
-  billType?: string;
+  chamber?: 'House' | 'Senate';
+  billType?: typeof BILL_TYPES[number];
   subject?: string;
   hasVotes?: boolean;
+  sponsor?: string;
+  party?: typeof PARTY_GROUPS[number];
+  committee?: string;
+  policyArea?: string;
+  topic?: string;
+  metasubject?: string;
+  introducedFrom?: string;
+  introducedTo?: string;
+  enacted?: 'true' | 'false';
+  sort?: typeof BILL_SORTS[number];
 };
 
 export function fetchRecentBills(limit = 50, page = 1, filters: BillFilters = {}): Promise<BillsResponse> {
-    const params = new URLSearchParams({ limit: String(limit), page: String(page) });
-    if (filters.query) params.set('query', filters.query);
-    if (filters.congress) params.set('congress', filters.congress);
-    if (filters.chamber) params.set('chamber', filters.chamber);
-    if (filters.billType) params.set('bill_type', filters.billType);
-    if (filters.subject) params.set('subject', filters.subject);
-    if (filters.hasVotes) params.set('has_votes', 'true');
-    return apiGet<BillsResponse>(`/api/v1/bills/recent?${params.toString()}`);
+  const params = encode({ limit, page, query: filters.query, ...billFilterParams(filters) });
+  return apiGet<BillsResponse>(`/api/v1/bills/recent?${params.toString()}`);
 }
 
 export function fetchBill(billId: string): Promise<BillDetailResponse> {

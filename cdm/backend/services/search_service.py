@@ -3,16 +3,27 @@
 from __future__ import annotations
 
 from elasticsearch import Elasticsearch
+from pydantic import BaseModel
 
+from cdm.backend.services.bill_search import BillSearch
 from cdm.backend.services.state_service import StateService
 from cdm.config.query_reads import QueryReadConfig, SearchKind
 from cdm.contracts.api import SearchResponse, SearchResultItem
+from cdm.contracts.bill_filters import SearchQuery
 from cdm.data_collection.id_utils import IdPrefix
-from cdm.store.bill_search import BillFinder, BillQueryBuilder
 from cdm.store.client import SearchCompletion
 from cdm.store.opensearch import read_alias
 from cdm.utils.json_types import JsonObject
-from cdm.utils.lemmatize import try_lemmatize_query
+
+# The order in which the groups are listed.
+_GROUPS = (SearchKind.STATE, SearchKind.MEMBER, SearchKind.BILL)
+
+
+class SearchPage(BaseModel):
+    """One page of results of one type, and how many match in all."""
+
+    items: list[SearchResultItem]
+    total: int
 
 
 class SearchService:
@@ -20,47 +31,42 @@ class SearchService:
         self,
         client: Elasticsearch,
         states: StateService,
-        reads: QueryReadConfig | None = None,
-        bills: BillFinder | None = None,
+        bills: BillSearch,
+        reads: QueryReadConfig,
     ) -> None:
         self._client = client
         self._states = states
-        self._reads = reads or QueryReadConfig()
-        self._bills = bills or BillFinder(client, BillQueryBuilder(try_lemmatize_query))
+        self._bills = bills
+        self._reads = reads
 
-    def search(self, q: str, types: str, limit: int) -> SearchResponse:
-        self._reads.offset(1, limit)
-        self._reads.text(q, "q")
-        normalized_types = [
-            kind.value for kind in self._reads.selected(types, SearchKind)
-        ]
-        query = q.strip()
-        if not query:
-            return SearchResponse(
-                query=q, types=normalized_types, limit=limit, results=[]
-            )
-
-        results: list[SearchResultItem] = []
-
-        if "state" in normalized_types:
-            results.extend(self._state_results(query, limit))
-
-        if "member" in normalized_types:
-            results.extend(self.search_members(query, limit))
-        if "bill" in normalized_types:
-            results.extend(self._search_bills(query, limit))
-
+    def search(self, query: SearchQuery) -> SearchResponse:
+        offset = self._reads.offset(query.page, query.limit)
+        kinds = self._reads.selected(query.types, SearchKind)
+        text = query.q.strip()
+        pages: dict[SearchKind, SearchPage] = {}
+        for kind in sorted(kinds, key=_GROUPS.index) if text else ():
+            match kind:
+                case SearchKind.STATE:
+                    pages[kind] = self._state_results(text, query.limit, offset)
+                case SearchKind.MEMBER:
+                    pages[kind] = self._member_results(text, query.limit, offset)
+                case SearchKind.BILL:
+                    pages[kind] = self._bill_results(text, query)
         return SearchResponse(
-            query=q,
-            types=normalized_types,
-            limit=limit,
-            results=results,
+            query=query.q,
+            types=[kind.value for kind in kinds],
+            limit=query.limit,
+            page=query.page,
+            totals={kind: page.total for kind, page in pages.items()},
+            results=[item for page in pages.values() for item in page.items],
         )
 
     def search_members(self, query: str, limit: int) -> list[SearchResultItem]:
-        self._reads.offset(1, limit)
         self._reads.text(query, "q")
-        body = self._member_query(query, limit)
+        return self._member_results(query, limit, self._reads.offset(1, limit)).items
+
+    def _member_results(self, query: str, limit: int, offset: int) -> SearchPage:
+        body = self._member_query(query, limit, offset)
         body["_source"] = list(self._reads.member_search_fields)
         response = self._client.search(
             index=read_alias("member"),
@@ -96,10 +102,13 @@ class SearchService:
                     subtitle=subtitle or None,
                 )
             )
-        return items
+        return SearchPage(items=items, total=response["hits"]["total"]["value"])
 
-    def _search_bills(self, query: str, limit: int) -> list[SearchResultItem]:
-        found = self._bills.find(query, self._reads.bill_search_fields, limit)
+    def _bill_results(self, text: str, query: SearchQuery) -> SearchPage:
+        found = self._bills.run(
+            text, query, query.sort, self._reads.bill_search_fields,
+            page=query.page, limit=query.limit,
+        )
         items: list[SearchResultItem] = []
         for hit in found.hits:
             source, bill_id = hit.source, hit.id
@@ -119,26 +128,18 @@ class SearchService:
                     subtitle=subtitle or None,
                 )
             )
-        return items
+        return SearchPage(items=items, total=found.total.value)
 
-    def _state_results(self, query: str, limit: int) -> list[SearchResultItem]:
-        needle = query.strip().lower()
-        if not needle:
-            return []
-        results: list[SearchResultItem] = []
-        for state in self._states.list_states():
-            if needle in state.name.lower() or needle in state.code.lower():
-                results.append(
-                    SearchResultItem(
-                        id=state.code,
-                        result_type="state",
-                        title=state.name,
-                        subtitle=state.code,
-                    )
-                )
-                if len(results) >= limit:
-                    break
-        return results
+    def _state_results(self, text: str, limit: int, offset: int) -> SearchPage:
+        needle = text.lower()
+        found = [
+            SearchResultItem(
+                id=state.code, result_type="state", title=state.name, subtitle=state.code
+            )
+            for state in self._states.list_states()
+            if needle in state.name.lower() or needle in state.code.lower()
+        ]
+        return SearchPage(items=found[offset : offset + limit], total=len(found))
 
     @staticmethod
     def _normalize_member_id(raw_id: str) -> str:
@@ -147,7 +148,7 @@ class SearchService:
         return raw_id
 
     @staticmethod
-    def _member_query(query: str, size: int) -> JsonObject:
+    def _member_query(query: str, size: int, offset: int) -> JsonObject:
         should: list[JsonObject] = [
             {"term": {"bioguide_id": {"value": query.upper(), "boost": 6}}},
             {"term": {"state_code": {"value": query.upper(), "boost": 4}}},
@@ -178,7 +179,9 @@ class SearchService:
             {"term": {"state": {"value": query.upper(), "boost": 2}}},
         ]
         return {
+            "from": offset,
             "size": size,
+            "track_total_hits": True,
             "query": {"bool": {"should": should, "minimum_should_match": 1}},
             "sort": ["_score", {"id": "asc"}],
         }

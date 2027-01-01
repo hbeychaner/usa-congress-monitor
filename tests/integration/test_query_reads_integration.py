@@ -14,6 +14,7 @@ from cdm.backend.app import app
 from cdm.backend.dependencies import get_container
 from cdm.config import AppConfig
 from cdm.container import Container
+from cdm.contracts.bill_filters import BillListQuery, SearchQuery
 from cdm.store.opensearch import read_alias
 from cdm.utils.json_types import JsonObject
 
@@ -254,7 +255,8 @@ def test_displayed_dates_fallbacks_missing_dates_and_source_filter_match_sort(
 def test_real_grouped_search_returns_each_requested_group_and_stable_ties(
     container: Container,
 ) -> None:
-    result = container.search_service.search("Fixture", "member,bill", 100)
+    query = SearchQuery(q="Fixture", types="member,bill", limit=100)
+    result = container.search_service.search(query)
     assert len(result.results) == 200 and result.ordering == "grouped"
     assert [item.result_type for item in result.results] == ["member"] * 100 + [
         "bill"
@@ -262,11 +264,13 @@ def test_real_grouped_search_returns_each_requested_group_and_stable_ties(
     assert [item.id for item in result.results[:100]] == [
         f"A{n:06}" for n in range(1, 101)
     ]
-    assert result == container.search_service.search("Fixture", "member,bill", 100)
+    assert result == container.search_service.search(query)
 
 
 def test_vote_scope_at_twenty_thousand_ids_is_complete(container: Container) -> None:
-    result = container.bill_service.list_recent(congress=119, has_votes=True)
+    result = container.bill_service.list_bills(
+        BillListQuery(congress=119, has_votes=True)
+    )
     assert result.total == 10001 and len(result.bills) == 50 and result.window_limited
     assert all(bill.vote_count == 1 for bill in result.bills)
 

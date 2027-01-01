@@ -21,8 +21,6 @@ from cdm.backend.dependencies import (
     get_member_service,
     get_search_service,
 )
-from cdm.backend.services.bill_service import BillService
-from cdm.backend.services.bill_vote_index import BillVoteIndex
 from cdm.backend.services.member_service import MemberService
 from cdm.backend.services.search_service import SearchService
 from cdm.backend.services.state_service import StateService
@@ -31,6 +29,7 @@ from cdm.container import Container
 from cdm.contracts.api import StateSummary
 from cdm.store.client import SearchConfigurationError
 from cdm.utils.json_types import JsonObject
+from tests.search_fixture import SearchServices
 
 
 def meta(status: int = 200) -> ApiResponseMeta:
@@ -76,7 +75,7 @@ async def test_bill_missing_document_is_404_but_missing_index_is_503(
             if missing == "document"
             else {"error": {"type": "index_not_found_exception"}},
         )
-    service = BillService(client, Mock(spec=BillVoteIndex))
+    service = SearchServices(client).bills
     monkeypatch.setitem(app.dependency_overrides, get_bill_service, lambda: service)
     response = await get("/api/v1/bills/bill:119:hr:1")
     assert response.status_code == (503 if missing == "index" else 404)
@@ -111,7 +110,7 @@ async def test_any_requested_search_source_failure_rejects_all_partial_results(
         client.search.side_effect = failure
     else:
         client.search.side_effect = [search_response(), failure]
-    service = SearchService(client, states)
+    service = SearchServices(client, states=states).search
     monkeypatch.setitem(app.dependency_overrides, get_search_service, lambda: service)
     response = await get("/api/v1/search?q=California")
     assert response.status_code == 503
@@ -133,7 +132,7 @@ async def test_incomplete_search_responses_are_not_reported_as_empty_success(
     client.search.return_value = search_response(
         timed_out=partial == "timeout", failed=int(partial == "shards")
     )
-    service = SearchService(client, StateService(client))
+    service = SearchServices(client, states=StateService(client)).search
     monkeypatch.setitem(app.dependency_overrides, get_search_service, lambda: service)
     response = await get(f"/api/v1/search?q=none&types={source}")
     assert response.status_code == 503
@@ -147,7 +146,7 @@ async def test_empty_search_is_success_and_invalid_input_is_422(
     client = Mock(spec=Elasticsearch)
     client.search.return_value = search_response()
     states = Mock(spec=StateService)
-    service = SearchService(client, states)
+    service = SearchServices(client, states=states).search
     monkeypatch.setitem(app.dependency_overrides, get_search_service, lambda: service)
     empty = await get("/api/v1/search?q=absent&types=bill")
     assert empty.status_code == 200 and empty.json()["results"] == []
@@ -163,7 +162,7 @@ async def test_partial_primary_queries_cannot_look_empty_or_missing(
 ) -> None:
     client = Mock(spec=Elasticsearch)
     client.search.return_value = search_response(timed_out=True)
-    bills = BillService(client, Mock(spec=BillVoteIndex))
+    bills = SearchServices(client).bills
     members = MemberService(client, Mock(spec=SearchService))
     monkeypatch.setitem(app.dependency_overrides, get_bill_service, lambda: bills)
     monkeypatch.setitem(app.dependency_overrides, get_member_service, lambda: members)

@@ -101,24 +101,37 @@ test('wrappers retain URL encoding, repeated filters, null omission, and request
         writeFileSync(join(root, 'client.mjs'),
             'export const apiGet = path => ({path, method: "GET"});\n' +
             'export const apiPost = path => ({path, method: "POST"});\n');
-        const load = async (name) => {
-            const source = readFileSync(join(app, `src/api/${name}.ts`), 'utf8');
+        const load = async (name, folder = 'api') => {
+            const source = readFileSync(join(app, `src/${folder}/${name}.ts`), 'utf8');
             const output = ts.transpileModule(source, {
                 compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
-            }).outputText.replaceAll("from './client'", "from './client.mjs'");
+            }).outputText.replaceAll("from './client'", "from './client.mjs'")
+                .replaceAll("from '../shared/queryState'", "from './queryState.mjs'");
             const file = join(root, `${name}.mjs`);
             writeFileSync(file, output);
             return import(pathToFileURL(file).href);
         };
+        await load('queryState', 'shared');
         const bills = await load('bills');
         assert.equal(bills.fetchBill('bill:119/hr 1').path, '/api/v1/bills/bill%3A119%2Fhr%201');
         const recent = new URL(bills.fetchRecentBills(50, 2, {
             query: 'health & care', congress: '119', chamber: 'House',
-            billType: 'hr', subject: 'Policy & law', hasVotes: true,
+            billType: 'hr', subject: 'Policy & law', hasVotes: true, sponsor: 'S000033',
+            party: 'other', committee: 'hsju00', policyArea: 'Taxation', topic: '3', metasubject: '8',
+            introducedFrom: '2023-01-03', introducedTo: '2024-01-03', enacted: 'false', sort: 'introduced',
         }).path, 'http://fixture');
         assert.deepEqual(Object.fromEntries(recent.searchParams), {
             limit: '50', page: '2', query: 'health & care', congress: '119',
             chamber: 'House', bill_type: 'hr', subject: 'Policy & law', has_votes: 'true',
+            sponsor: 'S000033', party: 'other', committee: 'hsju00', policy_area: 'Taxation',
+            topic: '3', metasubject: '8', introduced_from: '2023-01-03', introduced_to: '2024-01-03',
+            enacted: 'false', sort: 'introduced',
+        });
+        const search = await load('search');
+        assert.deepEqual(Object.fromEntries(new URL(search.fetchSearch({
+            query: 'tax', types: ['bill'], limit: 20, filters: { party: 'other', enacted: 'true' },
+        }).path, 'http://fixture').searchParams), {
+            q: 'tax', types: 'bill', limit: '20', party: 'other', enacted: 'true',
         });
         const graph = await load('graph');
         const query = new URL(graph.fetchNeighborhood({

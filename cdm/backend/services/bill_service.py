@@ -8,15 +8,16 @@ from elasticsearch import Elasticsearch, NotFoundError
 from pydantic import TypeAdapter
 
 from cdm.backend.errors import EntityNotFoundError
+from cdm.backend.services.bill_search import BillSearch
 from cdm.backend.services.bill_vote_index import BillVoteIndex
 from cdm.config.query_reads import QueryReadConfig
 from cdm.contracts.api import BillDetail, BillDetailResponse, BillsResponse, BillSummary
+from cdm.contracts.bill_filters import BillListQuery
 from cdm.contracts.hydration import HydrationAssessment
 from cdm.store.bill_scope import BillReadScope
-from cdm.store.bill_search import BillFinder, BillHit, BillQueryBuilder
+from cdm.store.bill_search import BillHit
 from cdm.store.opensearch import read_alias
 from cdm.utils.json_types import JsonObject
-from cdm.utils.lemmatize import try_lemmatize_query
 
 
 class BillService:
@@ -25,47 +26,21 @@ class BillService:
     def __init__(
         self,
         client: Elasticsearch,
+        search: BillSearch,
         vote_index: BillVoteIndex,
-        reads: QueryReadConfig | None = None,
-        finder: BillFinder | None = None,
+        reads: QueryReadConfig,
     ) -> None:
         self._client = client
+        self._search = search
         self._vote_index = vote_index
-        self._reads = reads or QueryReadConfig()
-        self._finder = finder or BillFinder(client, BillQueryBuilder(try_lemmatize_query))
+        self._reads = reads
 
-    def list_recent(
-        self,
-        limit: int = 50,
-        page: int = 1,
-        query: str | None = None,
-        congress: int | None = None,
-        bill_type: str | None = None,
-        chamber: str | None = None,
-        subject: str | None = None,
-        has_votes: bool = False,
-    ) -> BillsResponse:
-        """Return the best matches for *query*, or the most recently updated bills."""
-        offset = self._reads.offset(page, limit)
-        if query:
-            self._reads.text(query, "query")
-        filters: list[JsonObject] = []
-        if congress is not None:
-            filters.append({"term": {"congress": congress}})
-        if bill_type:
-            filters.append({"wildcard": {"id": f"bill:*:{bill_type.lower()}:*"}})
-        if chamber:
-            filters.append({"term": {"origin_chamber": chamber}})
-        if subject:
-            filters.append(self._subject_filter(subject))
-        if has_votes:
-            filters.append({"terms": {"id": self._vote_index.bill_ids(congress)}})
-        if query and query.strip():
-            found = self._finder.find(
-                query.strip(), self._reads.bill_fields, limit, offset, filters
-            )
-        else:
-            found = self._finder.recent(self._reads.bill_fields, limit, offset, filters)
+    def list_bills(self, query: BillListQuery) -> BillsResponse:
+        """Return one page of the bills that match the text and the filters."""
+        found = self._search.run(
+            query.query, query, query.sort, self._reads.bill_fields,
+            page=query.page, limit=query.limit,
+        )
         bills = [self._summary(hit) for hit in found.hits]
         vote_counts = self._vote_index.counts([bill.bill_id for bill in bills])
         for bill in bills:
@@ -73,8 +48,8 @@ class BillService:
         return BillsResponse(
             bills=bills,
             total=found.total.value,
-            page=page,
-            limit=limit,
+            page=query.page,
+            limit=query.limit,
             max_result_window=self._reads.max_result_window,
         )
 
@@ -138,25 +113,6 @@ class BillService:
         )
 
     @staticmethod
-    def _subject_filter(subject: str) -> dict[str, Any]:
-        return {
-            "bool": {
-                "should": [
-                    {
-                        "nested": {
-                            "path": "subjects.legislative_subjects",
-                            "query": {
-                                "term": {"subjects.legislative_subjects.name": subject}
-                            },
-                        }
-                    },
-                    {"term": {"policy_area.name": subject}},
-                ],
-                "minimum_should_match": 1,
-            }
-        }
-
-    @staticmethod
     def _summary(hit: BillHit) -> BillSummary:
         source = hit.source
         return BillSummary(
@@ -166,6 +122,8 @@ class BillService:
             bill_type=str(source.get("type") or "").upper() or None,
             number=str(source["number"]) if source.get("number") is not None else None,
             chamber=source.get("origin_chamber"),
+            introduced_date=source.get("introduced_date"),
+            latest_action_date=(source.get("latest_action") or {}).get("action_date"),
             updated_at=source.get("update_date"),
         )
 

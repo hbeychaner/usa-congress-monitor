@@ -61,8 +61,9 @@ All backend endpoints live under `/api/v1`.
 
 ## Using the app
 
-- **Bills & Search:** Find legislation by keyword, Congress, chamber, subject,
-  or vote activity. Open any bill to read its summaries, actions, sponsors,
+- **Bills & Search:** Find legislation by keyword, and filter it by Congress,
+  chamber, type, subject, policy area, sponsor, party, committee, topic, date of
+  introduction, recorded votes, or whether it became law. Open any bill to read its summaries, actions, sponsors,
   related bills, and full text.
 - **Members & States:** Browse members by state, chamber, or party and review
   their legislative sponsorship and voting history.

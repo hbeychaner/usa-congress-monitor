@@ -3,11 +3,13 @@ import type { MemberFilters } from '../api/members';
 import type { SearchParams } from '../api/search';
 
 export const BILL_TYPES = ['hr', 's', 'hres', 'sres', 'hjres', 'sjres', 'hconres', 'sconres'] as const;
+export const BILL_SORTS = ['relevance', 'introduced', 'latest_action', 'updated'] as const;
+export const PARTY_GROUPS = ['democratic', 'republican', 'other'] as const;
 export const SEARCH_TYPES = ['member', 'state', 'bill'] as const;
 export type SearchKind = typeof SEARCH_TYPES[number];
 export type BillQuery = BillFilters & { page: number };
 export type MemberQuery = MemberFilters & { page: number };
-export type SearchQuery = Omit<SearchParams, 'types'> & { types: SearchKind[] };
+export type SearchQuery = Omit<SearchParams, 'types' | 'filters'> & { types: SearchKind[]; filters: BillFilters };
 export interface QueryCodec<T> {
   read(params: URLSearchParams): { value: T; error: Error | null };
   write(value: T): URLSearchParams;
@@ -57,6 +59,26 @@ class QueryReader {
     return false;
   }
 
+  matching(name: string, pattern: RegExp): string | undefined {
+    const raw = this.text(name);
+    if (raw && !pattern.test(raw)) this.invalid(name);
+    return raw;
+  }
+
+  billFilters(): BillFilters {
+    return {
+      congress: this.text('congress'), chamber: this.option('chamber', ['House', 'Senate']),
+      billType: this.option('bill_type', BILL_TYPES), subject: this.text('subject'),
+      hasVotes: this.boolean('has_votes'), sponsor: this.text('sponsor'),
+      party: this.option('party', PARTY_GROUPS), committee: this.text('committee'),
+      policyArea: this.text('policy_area'), topic: this.matching('topic', /^\d+$/),
+      metasubject: this.matching('metasubject', /^\d+$/),
+      introducedFrom: this.matching('introduced_from', /^\d{4}-\d{2}-\d{2}$/),
+      introducedTo: this.matching('introduced_to', /^\d{4}-\d{2}-\d{2}$/),
+      enacted: this.option('enacted', ['true', 'false']), sort: this.option('sort', BILL_SORTS),
+    };
+  }
+
   types(): SearchKind[] {
     const raw = this.text('types');
     const tokens = raw?.split(',').map(value => value.trim().toLowerCase()).filter(Boolean) ?? [];
@@ -65,25 +87,35 @@ class QueryReader {
   }
 }
 
-function encode(values: Record<string, string | number | boolean | undefined>): URLSearchParams {
+type ParamValues = Record<string, string | number | boolean | undefined>;
+
+export function encode(values: ParamValues): URLSearchParams {
   return new URLSearchParams(Object.entries(values)
     .filter(([, value]) => value !== undefined && value !== '' && value !== false)
     .map(([name, value]) => [name, String(value)]));
+}
+
+/** The names that the page address and the API share. */
+export function billFilterParams(filters: BillFilters): ParamValues {
+  return {
+    congress: filters.congress, chamber: filters.chamber, bill_type: filters.billType,
+    subject: filters.subject, has_votes: filters.hasVotes, sponsor: filters.sponsor,
+    party: filters.party, committee: filters.committee, policy_area: filters.policyArea,
+    topic: filters.topic, metasubject: filters.metasubject,
+    introduced_from: filters.introducedFrom, introduced_to: filters.introducedTo,
+    enacted: filters.enacted, sort: filters.sort,
+  };
 }
 
 export const billQuery: QueryCodec<BillQuery> = {
   read(params) {
     const reader = new QueryReader(params);
     return { value: {
-      page: reader.integer('page', 1), query: reader.text('query'),
-      congress: reader.text('congress'), chamber: reader.option('chamber', ['House', 'Senate']),
-      billType: reader.option('bill_type', BILL_TYPES), subject: reader.text('subject'),
-      hasVotes: reader.boolean('has_votes'),
+      page: reader.integer('page', 1), query: reader.text('query'), ...reader.billFilters(),
     }, error: reader.error };
   },
   write(value) {
-    return encode({ query: value.query, congress: value.congress, chamber: value.chamber,
-      bill_type: value.billType, subject: value.subject, has_votes: value.hasVotes,
+    return encode({ query: value.query, ...billFilterParams(value),
       page: value.page === 1 ? undefined : value.page });
   },
 };
@@ -107,11 +139,12 @@ export const searchQuery: QueryCodec<SearchQuery> = {
     const reader = new QueryReader(params);
     return { value: {
       query: reader.text('q') ?? '', types: reader.types(), limit: reader.integer('limit', 20, 100),
+      filters: reader.billFilters(),
     }, error: reader.error };
   },
   write(value) {
     const types = SEARCH_TYPES.filter(type => value.types.includes(type));
     return encode({ q: value.query, types: !types.length || types.length === SEARCH_TYPES.length ? undefined : types.join(','),
-      limit: value.limit === 20 ? undefined : value.limit });
+      limit: value.limit === 20 ? undefined : value.limit, ...billFilterParams(value.filters) });
   },
 };

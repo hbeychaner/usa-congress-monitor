@@ -5,13 +5,12 @@ import pytest
 from elasticsearch import Elasticsearch
 
 from cdm.backend.errors import EntityNotFoundError
-from cdm.backend.services.bill_service import BillService
-from cdm.backend.services.bill_vote_index import BillVoteIndex
 from cdm.store.bill_scope import BillReadScope
 from cdm.store.bill_search import BillQueryBuilder
 from cdm.store.client import IncompleteSearchError
 from cdm.store.create_only import BillSourceIdentity
 from cdm.utils.json_types import JsonObject
+from tests.search_fixture import SearchServices
 
 
 @pytest.fixture
@@ -31,7 +30,7 @@ def test_law_projection_reads_as_bill_without_reclassification(law: JsonObject) 
     before = deepcopy(law)
     client = Mock(spec=Elasticsearch)
     client.get.return_value = {"_source": law}
-    result = BillService(client, Mock(spec=BillVoteIndex)).get("bill:119:hr:187")
+    result = SearchServices(client).bills.get("bill:119:hr:187")
     assert result.bill.bill_id == "bill:119:hr:187"
     assert result.bill.full_text == "Preserved enacted text"
     assert law == before
@@ -46,7 +45,7 @@ def test_non_bill_classifications_remain_excluded(law: JsonObject, kind: str) ->
     client = Mock(spec=Elasticsearch)
     client.get.return_value = {"_source": law}
     with pytest.raises(EntityNotFoundError):
-        BillService(client, Mock(spec=BillVoteIndex)).get("bill:119:hr:187")
+        SearchServices(client).bills.get("bill:119:hr:187")
 
 
 @pytest.mark.parametrize("field,value", [("congress", 118), ("number", 188), ("id", "bill:119:hr:188")])

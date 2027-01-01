@@ -24,6 +24,11 @@
   files. Amendments can now be found by cosponsor, and the daily refresh keeps both up to
   date. Until now only a count and a link were stored. `scripts/load_amendment_details.py`
   reads the files already downloaded (#104).
+- Filter bills by sponsor, the sponsor's party, committee, policy area, topic, topic group,
+  date of introduction and whether they became law, and sort them by best match, introduction,
+  latest action or update. The Bills page and the cross-type search share these filters and
+  return the same bills in the same order. `/search` also has pages and a total per type.
+  Member, committee and topic pages link to a search of their bills (#33).
 - Report how complete the stored records are, for every index and Congress. The Admin page
   and `scripts/report_coverage.py` separate fields that are present, empty at the source,
   missing, and never checked. The system status now lists every index (#23).
@@ -43,6 +48,8 @@
 
 ### Changed
 
+- `/bills/recent` and `/search` reject unknown parameters and bill types instead of ignoring
+  them or finding nothing, because a misspelled filter returned unfiltered results (#33).
 - The ingestion guide starts with the table of every source and its schedule, the README
   says what loads by itself after `make local`, and both point to the roadmap issue (#25).
 - Fetch details of the weekly Congress.gov lists only for new and changed records, plus a

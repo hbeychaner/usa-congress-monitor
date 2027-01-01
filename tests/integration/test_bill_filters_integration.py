@@ -1,0 +1,168 @@
+"""Every filter and order selects the expected bills on the real mapping."""
+
+import os
+from collections.abc import Iterator
+from unittest.mock import Mock
+from uuid import uuid4
+
+import pytest
+from elasticsearch import Elasticsearch
+from elasticsearch.helpers import bulk
+
+from cdm.backend.services.bill_scope_resolver import (
+    BillScopeResolver,
+    RelationshipQuery,
+    ResolvedScope,
+)
+from cdm.backend.services.bill_vote_index import BillVoteIndex
+from cdm.contracts.bill_filters import BillListQuery, SearchQuery
+from cdm.contracts.relationships import BillScopeKind, RelationshipScope
+from cdm.store.index_manager import load_definitions
+from cdm.utils.json_types import JsonObject
+from tests.search_fixture import SearchServices
+
+LAW = "bill:107:hr:1"
+SENATE = "bill:118:s:2"
+RESOLUTION = "bill:118:hjres:3"
+SPARSE = "bill:95:hr:4"
+ALL = [LAW, SENATE, RESOLUTION, SPARSE]
+
+
+def bill(identity: str, kind: str, **fields: object) -> JsonObject:
+    _, congress, _, number = identity.split(":")
+    return {
+        "id": identity, "source_type": "bill", "congress": int(congress), "type": kind,
+        "number": number, "title": "Harbor Act", "title_lemma": "harbor act", **fields,
+    }
+
+
+BILLS = [
+    bill(
+        LAW, "HR", origin_chamber="House", sponsors=[{"party": "R"}],
+        sponsor_bioguide_ids=["B000589"], laws=[{"number": "107-110"}],
+        committees=[{
+            "system_code": "hsed00", "subcommittees": [{"system_code": "hsed14"}],
+        }],
+        policy_area={"name": "Education"}, introduced_date="2001-03-22",
+        latest_action={"action_date": "2002-01-08"}, update_date="2020-01-01",
+    ),
+    bill(
+        SENATE, "s", origin_chamber="Senate", sponsors=[{"party": "I"}],
+        sponsor_bioguide_ids=["S000033"], committees=[{"system_code": "ssju00"}],
+        subjects={"legislative_subjects": [{"name": "Education"}]},
+        introduced_date="2023-02-01", latest_action={"action_date": "2023-02-02"},
+        update_date="2024-01-01",
+    ),
+    bill(
+        RESOLUTION, "hjres", origin_chamber="House", sponsors=[{"party": "D"}],
+        sponsor_bioguide_ids=["A000370"], introduced_date="2023-05-05",
+        latest_action={"action_date": "2023-05-05"}, update_date="2023-06-01",
+    ),
+    bill(SPARSE, "hr", origin_chamber="House", update_date="2025-01-01"),
+]
+
+
+@pytest.fixture(scope="module")
+def services() -> Iterator[SearchServices]:
+    url = os.environ.get("QUERY_READS_TEST_URL")
+    if not url:
+        pytest.skip("Set QUERY_READS_TEST_URL to an isolated Elasticsearch server")
+    server = Elasticsearch(url, request_timeout=30)
+    index = f"bill-filters-test-{uuid4().hex}"
+    scopes = Mock(spec=BillScopeResolver)
+    scopes.resolve.side_effect = lambda query: assigned(query)
+    votes = Mock(
+        spec=BillVoteIndex,
+        **{"counts.return_value": {}, "bill_ids.return_value": [LAW, RESOLUTION]},
+    )
+    try:
+        server.indices.create(
+            index=index, mappings=load_definitions()["legislation"]["mappings"]
+        )
+        bulk(
+            server, ({"_index": index, "_id": b["id"], "_source": b} for b in BILLS),
+            refresh="wait_for",
+        )
+        redirected = Mock(spec=Elasticsearch)
+        redirected.search.side_effect = lambda **request: server.search(
+            **{**request, "index": index}
+        )
+        yield SearchServices(redirected, votes=votes, scopes=scopes)
+    finally:
+        server.indices.delete(index=index, ignore_unavailable=True)
+        server.close()
+
+
+def assigned(query: RelationshipQuery) -> ResolvedScope:
+    by_topic = query.topic is not None
+    return ResolvedScope(
+        bill_ids=[LAW, SENATE] if by_topic else [SENATE, RESOLUTION],
+        scope=RelationshipScope(
+            kind=BillScopeKind.TOPIC if by_topic else BillScopeKind.METASUBJECT, bills=2
+        ),
+    )
+
+
+@pytest.mark.parametrize(("filters", "expected"), [
+    ({}, ALL),
+    ({"congress": 118}, [SENATE, RESOLUTION]),
+    ({"bill_type": "hr"}, [LAW, SPARSE]),
+    ({"chamber": "Senate"}, [SENATE]),
+    ({"sponsor": "b000589"}, [LAW]),
+    ({"party": "republican"}, [LAW]),
+    ({"party": "democratic"}, [RESOLUTION]),
+    # A bill without a known sponsor belongs to no party.
+    ({"party": "other"}, [SENATE]),
+    ({"committee": "hsed00"}, [LAW]),
+    ({"committee": "hsed14"}, [LAW]),
+    ({"policy_area": "Education"}, [LAW]),
+    ({"subject": "Education"}, [LAW, SENATE]),
+    ({"topic": 7}, [LAW, SENATE]),
+    ({"metasubject": 2}, [SENATE, RESOLUTION]),
+    ({"topic": 7, "metasubject": 2}, [SENATE]),
+    ({"introduced_from": "2023-02-01"}, [SENATE, RESOLUTION]),
+    ({"introduced_to": "2023-02-01"}, [LAW, SENATE]),
+    ({"introduced_from": "2023-02-01", "introduced_to": "2023-02-01"}, [SENATE]),
+    ({"enacted": True}, [LAW]),
+    ({"enacted": False}, [SENATE, RESOLUTION, SPARSE]),
+    ({"has_votes": True}, [LAW, RESOLUTION]),
+    ({"chamber": "House", "enacted": False, "congress": 118}, [RESOLUTION]),
+    ({"subject": "Education", "party": "republican", "has_votes": True}, [LAW]),
+    ({"chamber": "Senate", "enacted": True}, []),
+])
+@pytest.mark.parametrize("text", [None, "harbor act"])
+def test_each_filter_alone_and_combined(
+    services: SearchServices, text: str | None, filters: dict[str, object],
+    expected: list[str],
+) -> None:
+    page = services.bills.list_bills(BillListQuery.model_validate({"query": text, **filters}))
+    assert sorted(item.bill_id for item in page.bills) == sorted(expected)
+    assert page.total == len(expected)
+    if text:
+        found = services.search.search(
+            SearchQuery.model_validate({"q": text, "types": "bill", **filters})
+        )
+        assert [item.id for item in found.results] == [b.bill_id for b in page.bills]
+
+
+@pytest.mark.parametrize(("sort", "expected"), [
+    ("introduced", [RESOLUTION, SENATE, LAW, SPARSE]),
+    ("latest_action", [RESOLUTION, SENATE, LAW, SPARSE]),
+    ("updated", [SPARSE, SENATE, RESOLUTION, LAW]),
+    ("relevance", [LAW, RESOLUTION, SENATE, SPARSE]),
+])
+def test_orders_and_pages_agree_in_both_searches(
+    services: SearchServices, sort: str, expected: list[str]
+) -> None:
+    page = services.bills.list_bills(
+        BillListQuery.model_validate({"query": "harbor", "sort": sort})
+    )
+    assert [item.bill_id for item in page.bills] == expected
+    paged = [
+        item.id
+        for number in range(1, 5)
+        for item in services.search.search(SearchQuery.model_validate(
+            {"q": "harbor", "types": "bill", "sort": sort, "limit": 1, "page": number}
+        )).results
+    ]
+    assert paged == expected

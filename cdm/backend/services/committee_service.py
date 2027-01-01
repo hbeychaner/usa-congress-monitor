@@ -8,6 +8,7 @@ from elasticsearch import Elasticsearch
 
 from cdm.contracts.api import CommitteeActivity, CommitteeBill, CommitteeDetailResponse
 from cdm.store.opensearch import read_alias
+from cdm.utils.json_types import JsonObject
 
 _NESTED_PATH = "committees"
 _CODE_FIELDS = ("committees.system_code", "committees.subcommittees.system_code")
@@ -17,6 +18,23 @@ _SOURCE_FIELDS = ["id", "title", "congress", "origin_chamber", "committees"]
 class CommitteeService:
     def __init__(self, client: Elasticsearch) -> None:
         self.client = client
+
+    @staticmethod
+    def referred_to(system_code: str) -> JsonObject:
+        """Bills referred to this committee or subcommittee."""
+        return {
+            "nested": {
+                "path": _NESTED_PATH,
+                "query": {
+                    "bool": {
+                        "should": [
+                            {"term": {field: system_code}} for field in _CODE_FIELDS
+                        ],
+                        "minimum_should_match": 1,
+                    }
+                },
+            }
+        }
 
     def detail(
         self, system_code: str, page: int, limit: int
@@ -28,20 +46,7 @@ class CommitteeService:
                 "size": limit,
                 "track_total_hits": True,
                 "_source": _SOURCE_FIELDS,
-                "query": {
-                    "nested": {
-                        "path": _NESTED_PATH,
-                        "query": {
-                            "bool": {
-                                "should": [
-                                    {"term": {field: system_code}}
-                                    for field in _CODE_FIELDS
-                                ],
-                                "minimum_should_match": 1,
-                            }
-                        },
-                    }
-                },
+                "query": self.referred_to(system_code),
                 "sort": [{"update_date": {"order": "desc", "missing": "_last"}}],
             },
         )

@@ -43,10 +43,11 @@ export function CommitteeDetailPage() {
             <Link to="/bills">Back to bills</Link>
             <Flex direction="column" gap="1">
                 <Heading size="7">{response.name}</Heading>
-                <Flex gap="2" align="center">
+                <Flex gap="2" align="center" wrap="wrap">
                     {response.chamber ? <Badge>{response.chamber}</Badge> : null}
                     {response.committee_type ? <Badge variant="soft">{response.committee_type}</Badge> : null}
                     <Text color="gray">{response.total.toLocaleString()} referred bills</Text>
+                    <Link to={`/bills?committee=${encodeURIComponent(systemCode)}`}>Search and filter these bills</Link>
                 </Flex>
             </Flex>
             <Card size="3">
