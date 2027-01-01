@@ -181,7 +181,10 @@ def bulk_upsert(
             "skipped_missing_ids": len(documents),
         }
 
-    success, errors = bulk(client, actions, raise_on_error=False)
+    success, errors = bulk(
+        client, actions, raise_on_error=False,
+        max_chunk_bytes=BillWriter.MAX_REQUEST_BYTES,
+    )
     if errors:
         raise RuntimeError(f"Bulk indexing failed: {errors}")
     return {

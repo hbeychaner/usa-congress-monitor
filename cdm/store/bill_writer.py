@@ -43,6 +43,8 @@ class BillWriter:
 
     MAX_ATTEMPTS = 8
     READ_BATCH = 200
+    # A few hundred long bill texts in one request exceed the worker's time limit.
+    MAX_REQUEST_BYTES = 10 * 1024 * 1024
     # Assigns whole fields; a partial-document update would blend nested objects.
     _ASSIGN = (
         "for (entry in params.fields.entrySet()) {"
@@ -89,7 +91,10 @@ class BillWriter:
         """Send guarded actions and return the identities that had changed."""
         if not actions:
             return set()
-        _, errors = bulk(self._client, actions, raise_on_error=False)
+        _, errors = bulk(
+            self._client, actions, raise_on_error=False,
+            max_chunk_bytes=self.MAX_REQUEST_BYTES,
+        )
         failures = errors if isinstance(errors, list) else []
         conflicts: set[str] = set()
         rejected = []
