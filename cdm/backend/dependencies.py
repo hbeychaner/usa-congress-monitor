@@ -22,6 +22,7 @@ from cdm.backend.services.topic_neighborhood_service import TopicNeighborhoodSer
 from cdm.backend.services.topic_service import TopicService
 from cdm.backend.services.vote_breakdown_service import VoteBreakdownService
 from cdm.backend.services.vote_service import VoteService
+from cdm.backup.status import BackupStatusService
 from cdm.config import get_config
 from cdm.container import Container
 from cdm.jobs.analytics import AnalyticsJobs
@@ -83,6 +84,10 @@ def get_source_freshness_service(container: ContainerDep) -> SourceFreshnessServ
     return container.source_freshness_service
 
 
+def get_backup_status_service(container: ContainerDep) -> BackupStatusService:
+    return container.backup_status_service
+
+
 def get_topic_service(container: ContainerDep) -> TopicService:
     return container.topic_service
 
@@ -110,6 +115,9 @@ def get_party_service(container: ContainerDep) -> PartyService:
 AdminServiceDep = Annotated[AdminService, Depends(get_admin_service)]
 SourceFreshnessServiceDep = Annotated[
     SourceFreshnessService, Depends(get_source_freshness_service)
+]
+BackupStatusServiceDep = Annotated[
+    BackupStatusService, Depends(get_backup_status_service)
 ]
 SimilarBillServiceDep = Annotated[SimilarBillService, Depends(get_similar_bill_service)]
 CommitteeServiceDep = Annotated[CommitteeService, Depends(get_committee_service)]

@@ -22,6 +22,10 @@ COPY documentation/opensearch_mappings.yaml documentation/opensearch_mappings.ya
 
 CMD ["sh", "-c", "exec uvicorn cdm.backend.app:app --host 0.0.0.0 --port ${PORT:-8080}"]
 
+FROM api AS backup
+
+COPY --from=rclone/rclone:1.75.2 /usr/local/bin/rclone /usr/local/bin/rclone
+
 FROM api AS analysis
 
 RUN uv sync --frozen --no-dev --no-cache --group analysis

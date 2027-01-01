@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- Back up the search indexes, raw source files, topic models, official PDFs and job
+  history every Monday. Each backup goes to a new folder, every stored file is compared
+  by SHA-256, and a sample of each index is restored and compared. The last 4 weekly and
+  6 monthly backups are kept; backups made by hand are never deleted. The Admin page shows
+  the last verified backup and warns when one is late or failed. Turn it on with
+  `BACKUP_REMOTE` and `DISABLED_SCHEDULES` (#79).
+- `BACKEND_PORT` changes the port of the local API, for computers where another program
+  uses 8000.
+- `scripts/backups.py` lists, creates, verifies, downloads and restores backups (#79).
+
 ### Changed
 
 - Fetch details of the weekly Congress.gov lists only for new and changed records, plus a
@@ -18,6 +30,10 @@
   All workers now use the same rate, so a faster job no longer holds back the others.
   `INGEST_RATE_LIMIT_PER_HOUR` still sets a fixed limit; `INGEST_RATE_LIMIT_SHARE`
   (default 0.8) sets the share of the allowance to use (#62).
+
+### Fixed
+
+- Update the development tool `js-yaml` to 4.3.3, which fixes GHSA-2xrw-5p2q-h55j.
 
 ## 0.2.0 (2026-12-28)
 

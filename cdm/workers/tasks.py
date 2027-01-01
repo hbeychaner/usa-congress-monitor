@@ -12,6 +12,7 @@ from typing import NoReturn
 from celery.signals import worker_init
 from celery.worker.worker import WorkController
 
+from cdm.backup.models import BackupOrigin
 from cdm.config import get_config
 from cdm.config.schedules import ScheduledTask
 from cdm.jobs.analytics import GraphRequest, PerspectiveRequest, TopicRequest
@@ -120,6 +121,17 @@ def run_vote_refresh_job(self: object, job_id: str) -> JsonObject:
     return _execute(self, job_id, _container().vote_refresh_runner.run)
 
 
+@celery_app.task(
+    bind=True,
+    name=TaskName.RUN_BACKUP.value,
+    soft_time_limit=get_config().backup.backup_soft_time_limit,
+    time_limit=get_config().backup.backup_time_limit,
+)
+def run_backup_job(self: object, job_id: str) -> JsonObject:
+    """Create one verified backup and expire old automatic ones."""
+    return _execute(self, job_id, _container().backup_runner.run)
+
+
 def _queued(job_ids: list[str]) -> JsonObject:
     return {"queued": job_ids, "count": len(job_ids)}
 
@@ -170,6 +182,13 @@ def schedule_analytics_rebuild() -> JsonObject:
         )
     ]
     return _queued([submission.job_id for submission in submissions])
+
+
+@celery_app.task(name=ScheduledTask.WEEKLY_BACKUP.value)
+def schedule_backup() -> JsonObject:
+    """Queue this week's backup."""
+    today = datetime.now(UTC).date()
+    return _queued([_container().backup_jobs.submit(today, BackupOrigin.SCHEDULED)["id"]])
 
 
 @celery_app.task(name=ScheduledTask.JOB_RECOVERY.value)

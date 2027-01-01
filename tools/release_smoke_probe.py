@@ -214,6 +214,7 @@ print(json.dumps({
             JobKind.PERSPECTIVES: self.queues.celery_analytics_queue,
             JobKind.ANALYTICS_CLEANUP: self.queues.celery_maintenance_queue,
             JobKind.VOTE_REFRESH: self.queues.celery_maintenance_queue,
+            JobKind.BACKUP: self.queues.celery_backup_queue,
         }
 
     def routing(self) -> RoutingReply:

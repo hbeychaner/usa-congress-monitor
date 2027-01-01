@@ -31,6 +31,7 @@ from cdm.backend.services.topic_service import TopicService
 from cdm.backend.services.topic_sponsors import AssignedBillReader, TopicSponsorReader
 from cdm.backend.services.vote_breakdown_service import VoteBreakdownService
 from cdm.backend.services.vote_service import VoteService
+from cdm.backup.status import BackupStatusService
 from cdm.config import AppConfig
 from cdm.config.bill_lists import BillListPolicy
 from cdm.config.sources import SourceCatalog
@@ -212,6 +213,12 @@ class Container:
     def source_freshness_service(self) -> SourceFreshnessService:
         return SourceFreshnessService(
             self.job_store, SourceCatalog(), self.config.scheduler.catalog
+        )
+
+    @cached_property
+    def backup_status_service(self) -> BackupStatusService:
+        return BackupStatusService(
+            self.job_store, self.config.scheduler.catalog, self.config.backup
         )
 
     @cached_property

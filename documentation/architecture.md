@@ -95,6 +95,7 @@ before backing up or restoring the ledger, and see the
   - `api`: Used by FastAPI, operational workers, and Celery Beat (excludes the
     heavy `analysis` dependency group while keeping `spacy` and `numpy` for
     query lemmatization).
+  - `backup`: Used only by `worker-backup` (adds rclone; `Dockerfile.python` only).
   - `analysis`: Used only by `worker-analytics` (adds `bertopic` and
     `sentence-transformers`).
 

@@ -4,6 +4,20 @@
 
 Generated from declarations; see the catalogue scope in the index.
 
+## scripts/backups.py
+
+[Source](../../../scripts/backups.py)
+
+- class: [`BackupCommands()`](../../../scripts/backups.py#L25)
+- function: [`BackupCommands.__init__(self, container: OperationsContainer) -> None`](../../../scripts/backups.py#L26)
+- function: [`BackupCommands.list(self) -> None`](../../../scripts/backups.py#L29)
+- function: [`BackupCommands.create(self) -> None`](../../../scripts/backups.py#L36)
+- function: [`BackupCommands.verify(self, folder: str) -> None`](../../../scripts/backups.py#L42)
+- function: [`BackupCommands.restore(self, folder: str, wanted: list[str], prefix: str) -> None`](../../../scripts/backups.py#L46)
+- function: [`BackupCommands.download(self, folder: str, target: Path) -> None`](../../../scripts/backups.py#L65)
+- function: [`BackupCommands._reader(self, folder: str) -> BackupReader`](../../../scripts/backups.py#L70)
+- function: [`main() -> int`](../../../scripts/backups.py#L74)
+
 ## scripts/bootstrap_env.py
 
 [Source](../../../scripts/bootstrap_env.py)

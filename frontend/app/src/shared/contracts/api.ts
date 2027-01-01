@@ -53,6 +53,20 @@ export type BackfillProgress = {
     total: number;
 };
 
+export type BackupStatusResponse = {
+    age_hours: number | null;
+    bytes: number | null;
+    files: number | null;
+    folder: string | null;
+    generated_at: string;
+    last_error: string | null;
+    last_run_failed: boolean;
+    last_verified_at: string | null;
+    running: boolean;
+    state: FreshnessState;
+    timing: string;
+};
+
 export type BilateralSupport = {
     bilateral: boolean;
     bills: number;
@@ -1023,6 +1037,25 @@ export type CancelAnalyticsApiV1AdminAnalyticsJobIdCancelPostResponses = {
 };
 
 export type CancelAnalyticsApiV1AdminAnalyticsJobIdCancelPostResponse = CancelAnalyticsApiV1AdminAnalyticsJobIdCancelPostResponses[keyof CancelAnalyticsApiV1AdminAnalyticsJobIdCancelPostResponses];
+
+export type BackupStatusApiV1AdminBackupStatusGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/backup-status';
+};
+
+export type BackupStatusApiV1AdminBackupStatusGetErrors = {
+    503: AnalysisErrorResponse;
+};
+
+export type BackupStatusApiV1AdminBackupStatusGetError = BackupStatusApiV1AdminBackupStatusGetErrors[keyof BackupStatusApiV1AdminBackupStatusGetErrors];
+
+export type BackupStatusApiV1AdminBackupStatusGetResponses = {
+    200: BackupStatusResponse;
+};
+
+export type BackupStatusApiV1AdminBackupStatusGetResponse = BackupStatusApiV1AdminBackupStatusGetResponses[keyof BackupStatusApiV1AdminBackupStatusGetResponses];
 
 export type IngestProgressApiV1AdminIngestProgressGetData = {
     body?: never;

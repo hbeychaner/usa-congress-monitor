@@ -48,6 +48,7 @@ class JobKind(StrEnum):
     PERSPECTIVES = "perspectives"
     ANALYTICS_CLEANUP = "analytics_cleanup"
     VOTE_REFRESH = "vote_refresh"
+    BACKUP = "backup"
 
     @classmethod
     def analytics(cls) -> tuple[JobKind, ...]:
