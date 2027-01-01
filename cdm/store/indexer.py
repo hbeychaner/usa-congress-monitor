@@ -95,6 +95,10 @@ def to_document(
         doc["reference_id"] = str(reference_id)
 
     if resource == "amendment":
+        for kind in (BillDetailKind.ACTIONS, BillDetailKind.COSPONSORS):
+            # The API gives a count and a link, which must not replace a stored list.
+            if isinstance(doc.get(kind.attribute), dict):
+                del doc[kind.attribute]
         doc.update(AmendmentLinks.of(doc).known())
 
     if resource == "bill":

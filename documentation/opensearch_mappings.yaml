@@ -352,6 +352,7 @@ amendment:
       sponsor_bioguide_id:  { type: keyword }
       sponsor_bioguide_ids: { type: keyword }      # flattened from sponsors[] at index time
       cosponsor_bioguide_ids: { type: keyword }    # flattened from cosponsors[] at index time
+      checked_details: { type: keyword }           # details received in full, even if empty
       sponsor_name:
         type: text
         fields:

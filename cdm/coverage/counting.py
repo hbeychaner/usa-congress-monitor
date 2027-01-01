@@ -86,8 +86,11 @@ class StoredFieldReader:
             if (value instanceof Collection && value.isEmpty()) continue;
             if (value instanceof Map && value.isEmpty()) continue;
             emit(name);
+            if (value instanceof Collection) emit(name + params.list_suffix);
         }
     """
+    _LIST_SUFFIX: ClassVar[str] = "[]"
+    _CHECKED_DETAILS: ClassVar[str] = "checked_details"
     _SCRIPT_NUMBER: ClassVar[str] = """
         def value = params._source[params.name];
         if (value != null) emit(Long.parseLong(value.toString()));
@@ -110,7 +113,12 @@ class StoredFieldReader:
         fields: dict[str, JsonObject] = {
             self._PRESENT: self._field(
                 "keyword", self._SCRIPT_PRESENT,
-                {"names": sorted(names | set(entry.checked_by))},
+                {
+                    "names": sorted(
+                        names | set(entry.checked_by) | {self._CHECKED_DETAILS}
+                    ),
+                    "list_suffix": self._LIST_SUFFIX,
+                },
             )
         }
         if entry.congress:
@@ -127,9 +135,13 @@ class StoredFieldReader:
         return {"match_all": {}}
 
     def checked(self, field: CoverageField) -> JsonObject:
+        if field.listed:
+            return self._any((self._CHECKED_DETAILS,))
         return self._any(self._entry.checked_by)
 
     def has(self, field: CoverageField) -> JsonObject:
+        if field.listed:
+            return self._any(tuple(f"{path}{self._LIST_SUFFIX}" for path in field.paths))
         return self._any(field.paths)
 
     def _any(self, names: tuple[str, ...]) -> JsonObject:

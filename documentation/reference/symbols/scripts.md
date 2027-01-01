@@ -90,6 +90,12 @@ Generated from declarations; see the catalogue scope in the index.
 
 - function: [`main() -> None`](../../../scripts/ingest_votes.py#L30)
 
+## scripts/load_amendment_details.py
+
+[Source](../../../scripts/load_amendment_details.py)
+
+- function: [`main() -> None`](../../../scripts/load_amendment_details.py#L21)
+
 ## scripts/load_bill_text.py
 
 [Source](../../../scripts/load_bill_text.py)
