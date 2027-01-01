@@ -96,6 +96,7 @@ def client() -> Iterator[Mock]:
         ("bill:95:hr:40", [SUMMARY_ONLY]),
         ("lantern keeper", [MENTION, SUMMARY_ONLY]),
         ("annual brightness", [SUMMARY_ONLY]),
+        ("lantern keeper strike annually section", [MENTION]),
         ("quillfeather", [SPONSORED]),
         ("LAKES AND RIVERS", [SPONSORED]),
         ("inlnd waters", [SPONSORED]),

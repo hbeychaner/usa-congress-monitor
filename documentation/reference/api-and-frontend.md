@@ -101,8 +101,8 @@ matched in these tiers, and a better tier always ranks first:
 Within a tier, relevance decides. Among title matches, enacted laws get a bonus,
 because many bills mention a well-known law by name. Newer bills win ties.
 
-Misspellings are considered only when fewer than five bills match. If nothing matches
-at all, bills with most of the words are returned. Actions are not searched. The tiers
+When fewer than five bills match, near matches follow them: titles with misspelled
+words, then bills with most of the words. Actions are not searched. The tiers
 and limits are in [BillSearchConfig](../../cdm/config/bill_search.py).
 
 [bill_searches.json](../../tests/fixtures/bill_searches.json) holds fixed searches with

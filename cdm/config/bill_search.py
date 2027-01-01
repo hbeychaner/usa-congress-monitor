@@ -28,7 +28,7 @@ class BillSearchConfig(BaseModel):
     enacted_first: frozenset[MatchTier] = frozenset(
         {MatchTier.TITLE_PHRASE, MatchTier.TITLE_WORDS, MatchTier.MISSPELLED}
     )
-    # Below this many matches, misspelled titles are added.
+    # Below this many matches, near matches are added after them.
     few_matches: int = Field(default=5, ge=1)
     first_congress: int = Field(default=1, gt=0)
     last_congress: int = Field(default=150, gt=0)
