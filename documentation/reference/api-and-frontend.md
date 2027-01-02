@@ -392,7 +392,7 @@ Source of truth: [AppRoutes](../../frontend/app/src/routing/routes.tsx).
 | --- | --- |
 | `/` | [HomePage](../../frontend/app/src/pages/HomePage.tsx): landing/navigation content. |
 | `/admin/ingest` | [AdminIngestPage](../../frontend/app/src/pages/AdminIngestPage.tsx): progress, infrastructure status, topic/graph/perspective build cards. |
-| `/states` | [StatesPage](../../frontend/app/src/pages/StatesPage.tsx): state listing/map entry point. |
+| `/states` | [StatesPage](../../frontend/app/src/pages/StatesPage.tsx): map with a preview, and a list of every state. |
 | `/states/:stateCode` | [StateDetailPage](../../frontend/app/src/pages/StateDetailPage.tsx): member timelines and Congress range. |
 | `/members` | [MemberSearchPage](../../frontend/app/src/pages/MemberSearchPage.tsx): filtered, paginated member listing. |
 | `/members/:bioguideId` | [MemberProfilePage](../../frontend/app/src/pages/MemberProfilePage.tsx): profile, activity, topics, subjects, graph entry. |

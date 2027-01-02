@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { fetchParties, fetchPartyTopic } from '../api/parties';
 import { PARTY_COLORS } from '../components/MemberGraphView';
+import { BarList } from '../components/BarList';
 import { PhraseCloud } from '../components/PhraseCloud';
 import { AnalysisNotice } from '../components/AnalysisNotice';
 import { LabelOrigin } from '../components/LabelOrigin';
@@ -36,7 +37,6 @@ function RankingCard({
   selected: number | null;
   onSelect: (topicId: number) => void;
 }) {
-  const max = Math.max(...ranking.topics.map((entry) => entry.bills), 1);
   const color = PARTY_COLORS[ranking.party];
   return (
     <Card size="3">
@@ -49,73 +49,17 @@ function RankingCard({
             {ranking.total_bills.toLocaleString()} sponsored bills
           </Text>
         </Flex>
-        {ranking.topics.map((entry) => (
-          <Flex
-            key={entry.topic_id}
-            align="center"
-            gap="3"
-            onClick={() => onSelect(entry.topic_id)}
-            style={{
-              cursor: 'pointer',
-              background: selected === entry.topic_id ? 'var(--gray-3)' : undefined,
-              borderRadius: 4,
-              padding: '2px 4px',
-            }}
-          >
-            <Box style={{ width: 200, flexShrink: 0, overflow: 'hidden' }}>
-              <Text size="2" truncate style={{ textTransform: 'capitalize' }}>
-                {entry.label}
-              </Text>
-            </Box>
-            <Box style={{ flex: 1 }}>
-              <div
-                title={`${entry.bills} bills, ${percent(entry.share_of_topic)} of this topic`}
-                style={{
-                  width: `${Math.max((entry.bills / max) * 100, 2)}%`,
-                  height: 16,
-                  background: color,
-                  borderRadius: 3,
-                }}
-              />
-            </Box>
-            <Box style={{ width: 90, flexShrink: 0, textAlign: 'right' }}>
-              <Text size="2" color="gray">
-                {entry.bills} · {percent(entry.share_of_topic)}
-              </Text>
-            </Box>
-          </Flex>
-        ))}
+        <BarList
+          label={`${PARTY_LABELS[ranking.party]} topics`} color={color}
+          items={ranking.topics.map(entry => ({
+            key: entry.topic_id, label: entry.label, value: entry.bills,
+            text: `${entry.bills.toLocaleString()} · ${percent(entry.share_of_topic)}`,
+            hint: `${entry.bills.toLocaleString()} bills, ${percent(entry.share_of_topic)} of this topic`,
+            onSelect: () => onSelect(entry.topic_id), selected: selected === entry.topic_id,
+          }))}
+        />
       </Flex>
     </Card>
-  );
-}
-
-function SubjectBars({ subjects, color }: { subjects: SubjectUse[]; color: string }) {
-  const max = Math.max(...subjects.map((subject) => subject.bills), 1);
-  return (
-    <Flex direction="column" gap="1">
-      {subjects.map((subject) => (
-        <Flex key={subject.name} align="center" gap="2">
-          <Box style={{ width: 180, flexShrink: 0, overflow: 'hidden' }}>
-            <Text size="1" truncate title={subject.name}>
-              {subject.name}
-            </Text>
-          </Box>
-          <div
-            style={{
-              width: `${Math.max((subject.bills / max) * 100, 4)}%`,
-              maxWidth: '50%',
-              height: 10,
-              background: color,
-              borderRadius: 2,
-            }}
-          />
-          <Text size="1" color="gray">
-            {subject.bills} bills
-          </Text>
-        </Flex>
-      ))}
-    </Flex>
   );
 }
 
@@ -163,7 +107,14 @@ function GroupLanguage({
           Too little distinctive language to draw a conclusion.
         </Text>
       ) : null}
-      {subjects.length > 0 ? <SubjectBars subjects={subjects} color={color} /> : null}
+      {subjects.length > 0 ? (
+        <BarList
+          label={`${heading}: subjects`} color={color} compact
+          items={subjects.map(subject => ({
+            key: subject.name, label: subject.name, value: subject.bills, text: `${subject.bills.toLocaleString()} bills`,
+          }))}
+        />
+      ) : null}
       {terms.length > 0 ? (
         <PhraseCloud
           terms={terms}
@@ -209,7 +160,7 @@ function TopicContrast({ detail }: { detail: PartyTopicDetail }) {
         )}
         {detail.bilateral ? (
           <Flex direction="column" gap="2">
-            <Flex gap="2" align="center">
+            <Flex gap="2" align="center" wrap="wrap">
               <Text size="2" weight="bold">
                 Bipartisan support
               </Text>
@@ -328,17 +279,11 @@ export function PartiesPage() {
             </Text>
           ) : (
             data.bilateral.map((entry) => (
-              <Flex
-                key={entry.topic_id}
-                direction="column"
-                gap="1"
-                onClick={() => setSelected(entry.topic_id)}
-                style={{ cursor: 'pointer' }}
-              >
-                <Flex gap="3" align="baseline">
-                  <Text size="2" weight="bold" style={{ textTransform: 'capitalize' }}>
+              <Flex key={entry.topic_id} direction="column" gap="1">
+                <Flex gap="3" align="baseline" wrap="wrap">
+                  <button type="button" className="text-button" onClick={() => setSelected(entry.topic_id)}>
                     {entry.label}
-                  </Text>
+                  </button>
                   <Badge color="green">{percent(entry.share)} bipartisan</Badge>
                   <Text size="1" color="gray">
                     {entry.bipartisan_bills} of {entry.bills} bills

@@ -169,3 +169,30 @@ test('a slow or failed coverage report does not hold up the Admin page', async (
   fail();
   await expect(card.getByText(/Failed to load data coverage/)).toBeVisible();
 });
+
+test('running jobs and a backfill fit narrow screens', async ({ page, api }) => {
+  serveAdmin(api);
+  api.override(FRESHNESS, route => route.fulfill({ json: report }));
+  api.override('/api/v1/admin/ingest-progress', route => route.fulfill({
+    json: {
+      hydrated: 153_970, discovered: 383_075, target: 383_075, remaining: 229_105, active_jobs: 2,
+      activity: 'progressing', last_progress_at: '2027-01-05T13:40:00+00:00',
+      jobs: ['house-communication', 'committee-report'].map(resource => ({
+        job_id: `${resource}-${'3cb440db'.repeat(4)}`, resource, status: 'running', congress: 106, fetch_items: true,
+        from_date: '1999-01-06T00:00:00Z', to_date: '2000-12-15T23:59:59Z', hydrated: 153_970, discovered: 383_075,
+        target: 383_075, remaining: 229_105, rate_per_hour: 1_480.5, eta: '2027-01-12T02:00:00+00:00',
+      })),
+      backfill: {
+        total: 383_075, succeeded: 153_970, failed: 12, pending: 229_093, batches_pending: 230,
+        percent: 40.2, rate_per_hour: 1_480.5, eta: '2027-01-12T02:00:00+00:00',
+      },
+    } satisfies Contracts.IngestProgressResponse,
+  }));
+  await page.goto('/admin/ingest');
+  await expect(page.getByText('house-communication').first()).toBeVisible();
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), { message: `${width} px` })
+      .toBeLessThanOrEqual(0);
+  }
+});
