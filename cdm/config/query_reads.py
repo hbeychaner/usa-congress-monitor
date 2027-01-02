@@ -45,6 +45,8 @@ class QueryReadConfig(BaseModel):
     chart_parts: int = Field(default=6, ge=1)
     # Before this Congress, which began in 1973, only a few single bills are stored.
     first_recorded_congress: int = Field(default=93, gt=0)
+    # Earlier amendments were never published in bulk.
+    first_amendment_congress: int = Field(default=97, gt=0)
     # Older bills have titles and summaries but almost never their full text.
     first_full_text_congress: int = Field(default=101, gt=0)
     max_page_size: int = Field(default=100, gt=0, le=100)

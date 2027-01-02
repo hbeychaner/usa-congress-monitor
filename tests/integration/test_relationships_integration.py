@@ -15,16 +15,19 @@ from fastapi.testclient import TestClient
 
 from cdm.backend.app import app
 from cdm.backend.dependencies import get_container
+from cdm.backend.services.member_ties import MemberTieService
 from cdm.backend.services.topic_service import TopicService
 from cdm.config import AppConfig
 from cdm.container import Container
 from cdm.contracts.api import MetasubjectSummary, TopicSummary
 from cdm.data_collection.id_utils import person_id
+from cdm.graph.models import GraphVersionPointer
+from cdm.graph.store import GraphStore
 from cdm.store.index_manager import load_definitions
 from cdm.store.indexer import to_document
 from cdm.store.opensearch import read_alias
 from cdm.utils.json_types import JsonObject
-from tests.relationship_fixture import MemberCounts, RelationshipFixture
+from tests.relationship_fixture import MemberCounts, PairAnswer, RelationshipFixture
 
 FIXTURE = RelationshipFixture.load()
 EXPECTED = FIXTURE.expected
@@ -206,6 +209,67 @@ def test_every_count_opens_its_records(api: TestClient) -> None:
                 assert {item["bill_id"] for item in found["records"]} <= set(
                     FIXTURE.topic.bill_ids
                 )
+
+
+@pytest.fixture
+def ties(api: TestClient) -> Mock:
+    """A published graph of Congress 118; the ties themselves come from the indexes."""
+    container = app.dependency_overrides[get_container]()
+    graph = Mock(spec=GraphStore)
+    graph.active_pointer.side_effect = lambda signal: GraphVersionPointer(
+        signal=signal, graph_version="one", congresses=[118]
+    )
+    container.__dict__["member_tie_service"] = MemberTieService(
+        container.elastic_client, graph, container.member_service, container.config.query_reads
+    )
+    return graph
+
+
+def tie(api: TestClient, members: tuple[str, str], kind: str) -> JsonObject:
+    response = api.get(f"/api/v1/members/{members[0]}/ties/{members[1]}", params={"tie": kind})
+    assert response.status_code == 200, response.text
+    found: JsonObject = response.json()
+    assert found["total"] == len(found["records"])
+    return found
+
+
+@pytest.mark.usefixtures("ties")
+@pytest.mark.parametrize("pair", EXPECTED.pairs, ids=lambda pair: "-".join(pair.members))
+def test_ties_between_two_members(api: TestClient, pair: PairAnswer) -> None:
+    agreed, opposed = (tie(api, pair.members, kind) for kind in ("agreed", "opposed"))
+    assert agreed["total"] == pair.votes_agreed
+    assert agreed["total"] + opposed["total"] == pair.votes_shared
+    assert all(row["member_role"] == row["other_role"] for row in agreed["records"])
+    assert all(row["member_role"] != row["other_role"] for row in opposed["records"])
+    bills = {
+        kind: {row["id"] for row in tie(api, pair.members, kind)["records"]}
+        for kind in ("sponsored", "cosponsored")
+    }
+    first, second = pair.members
+    assert bills["sponsored"] == {
+        bill.id for bill in FIXTURE.bills
+        if first in bill.sponsor_bioguide_ids and second in bill.cosponsor_bioguide_ids
+    }
+    assert bills["cosponsored"] == {
+        bill.id for bill in FIXTURE.bills
+        if second in bill.sponsor_bioguide_ids and first in bill.cosponsor_bioguide_ids
+    }
+
+
+def test_ties_cover_what_the_graph_covers(api: TestClient, ties: Mock) -> None:
+    path = "/api/v1/members/A000001/ties/B000002"
+    ties.active_pointer.side_effect = lambda signal: GraphVersionPointer(
+        signal=signal, graph_version="one", congresses=[117]
+    )
+    earlier = api.get(path, params={"tie": "agreed"}).json()
+    assert earlier["total"] == 0 and earlier["congresses"] == {"first": 117, "last": 117}
+    ties.active_pointer.side_effect = None
+    ties.active_pointer.return_value = None
+    unbuilt = api.get(path, params={"tie": "agreed"})
+    assert (unbuilt.status_code, unbuilt.json()["analysis_state"]) == (503, "not_built")
+    unknown = api.get("/api/v1/members/A000001/ties/Z999999", params={"tie": "agreed"})
+    assert unknown.status_code == 404
+    assert api.get(path, params={"tie": "friends"}).status_code == 422
 
 
 def test_votes_that_do_not_decide_a_bill_are_reported_but_not_counted(

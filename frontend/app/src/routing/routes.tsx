@@ -27,6 +27,12 @@ const MemberSearchPage = lazy(() =>
 const PartiesPage = lazy(() =>
   import('../pages/PartiesPage').then((m) => ({ default: m.PartiesPage })),
 );
+const MemberRecordsPage = lazy(() =>
+  import('../pages/RecordsPage').then((m) => ({ default: m.MemberRecordsPage })),
+);
+const MemberTiesPage = lazy(() =>
+  import('../pages/RecordsPage').then((m) => ({ default: m.MemberTiesPage })),
+);
 const SearchPage = lazy(() =>
   import('../pages/SearchPage').then((m) => ({ default: m.SearchPage })),
 );
@@ -59,6 +65,8 @@ export function AppRoutes() {
         <Route path="/committees/:systemCode" element={<CommitteeDetailPage />} />
         <Route path="/topics" element={<TopicsPage />} />
         <Route path="/topics/:topicId" element={<TopicDetailPage />} />
+        <Route path="/records/ties/:memberId/:otherId" element={<MemberTiesPage />} />
+        <Route path="/records/:question/:memberId" element={<MemberRecordsPage />} />
         <Route path="/parties" element={<PartiesPage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

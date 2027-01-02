@@ -13,3 +13,9 @@ export function introducedIn(year: string, filters: BillFilters): Record<string,
   const { introducedFrom: from = first, introducedTo: to = last } = filters;
   return { introduced_from: from > first ? from : first, introduced_to: to < last ? to : last };
 }
+
+/** A short name for an identifier such as bill:118:hr:2670. */
+export function billName(id: string): string {
+  const [kind, congress, type, number] = id.split(':');
+  return kind === 'bill' && number ? `${type.toUpperCase()} ${number} (Congress ${congress})` : id;
+}

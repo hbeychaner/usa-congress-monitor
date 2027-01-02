@@ -78,6 +78,18 @@ export const freshness: Contracts.SourceFreshnessResponse = {
   sources: [source('bill_status', 'Bills and actions', 3), source('roll_calls', 'Roll-call votes', 96)],
 };
 
+/** What the API answers when nothing is stored. */
+export function noRelationships(question: Contracts.RelationshipQuestion): Contracts.RankedMembersResponse {
+  return {
+    question, scope: { kind: 'bills', key: null, label: null, bills: 1, unknown_bill_ids: [], analysis: null },
+    ranked_by: question === 'voters' ? 'yea' : question === 'sponsors' ? 'sponsored' : 'amended',
+    records: 0, records_without_member: 0, congresses: null, votes_by_class: null,
+    first_vote_congress: question === 'voters' ? 113 : null,
+    first_amendment_congress: question === 'amenders' ? 97 : null,
+    total_members: 0, members: [], truncated: false,
+  };
+}
+
 function bounds(page: number, limit: number, total = 150) {
   return {
     page, limit, total, max_page: Math.max(1, Math.min(Math.ceil(total / limit), Math.floor(10_000 / limit))),
@@ -207,6 +219,14 @@ export class ApiFixture {
           activity_type: 'sponsored', congress: 119, date: '2025-01-03',
         }],
       } satisfies Contracts.MemberActivityResponse });
+    } else if (path === `/api/v1/members/${memberId}/similar`) {
+      await route.fulfill({ json: {
+        member_id: memberId, signal: 'voting', congress: null, graph_version: null,
+        first_congress: null, last_congress: null, similar: [], analysis: notBuilt,
+      } satisfies Contracts.SimilarMembersResponse });
+    } else if (path.startsWith('/api/v1/relationships/')) {
+      const question = path.split('/')[4] as Contracts.RelationshipQuestion;
+      await route.fulfill({ json: noRelationships(question) });
     } else if (path === `/api/v1/bills/${billId}`) {
       await route.fulfill({ json: { bill } satisfies Contracts.BillDetailResponse });
     } else if (path === `/api/v1/bills/${billId}/votes`) {

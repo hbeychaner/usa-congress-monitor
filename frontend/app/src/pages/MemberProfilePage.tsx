@@ -8,6 +8,7 @@ import {
 } from '../api/members';
 import { fetchMemberTopics } from '../api/topics';
 import { AnalysisNotice } from '../components/AnalysisNotice';
+import { ClosestMembers } from '../components/ClosestMembers';
 import { PageControls } from '../components/PageControls';
 import { ResponsiveTable } from '../components/ResponsiveTable';
 import { useRead } from '../hooks/useRead';
@@ -80,6 +81,7 @@ export function MemberProfilePage() {
   const terms = [...(member.terms ?? [])].sort((a, b) => (b.congress ?? 0) - (a.congress ?? 0));
   const leadership = member.leadership ?? [];
   const topics = memberTopics?.topics ?? [];
+  const topicIds = new Map(topics.flatMap(topic => topic.topic_id == null ? [] : [[topic.label, topic.topic_id] as const]));
   const shownTopics = topics.slice(0, showAllTopics ? TOPICS_EXPANDED : TOPICS_COLLAPSED);
 
   const activityByType = profile.recent_activity.reduce<Record<string, number>>((acc, item) => {
@@ -257,6 +259,8 @@ export function MemberProfilePage() {
           ) : null}
         </Flex>
       </Card>
+
+      <ClosestMembers key={bioguideId} person={{ id: bioguideId, name: member.display_name }} topicIds={topicIds} />
 
       <Card size="3">
         <Heading size="4" mb="2">Recent Activity</Heading>

@@ -142,6 +142,7 @@ Source: [member routes](../../cdm/backend/api/routes/members.py),
 | `GET /members/{bioguide_id}/activity` | Merged linked-document activity; comma-separated `types`; `page>=1`; `limit=25`, range 5–100. |
 | `GET /members/{bioguide_id}/topics` | Discovered topic weights/trends and CRS subject/policy-area weights. |
 | `GET /members/{bioguide_id}/similar` | `signal=collaboration`, also `voting` or `topic`; optional `congress>=1`; `limit=10`, range 1–50. |
+| `GET /members/{bioguide_id}/ties/{other_id}` | The records behind two members: `tie=agreed` or `opposed` (roll calls), `sponsored` (bills of the first that the other cosponsored) or `cosponsored` (the reverse), with `page` and `limit`. Covers the Congresses of the published graph, so totals equal its counts; 503 when there is none. |
 
 `list_members` queries the member read alias with pagination and filters; chamber
 short names are expanded to source chamber names. `get_profile` uppercases the ID,
@@ -444,10 +445,11 @@ Source of truth: [AppRoutes](../../frontend/app/src/routing/routes.tsx).
 | `/members/:bioguideId` | [MemberProfilePage](../../frontend/app/src/pages/MemberProfilePage.tsx): profile, activity, topics, subjects, graph entry. |
 | `/graph` | [MemberGraphPage](../../frontend/app/src/pages/MemberGraphPage.tsx): member/topic-centered graph exploration. |
 | `/bills` | [BillsPage](../../frontend/app/src/pages/BillsPage.tsx): filtered recent bills, vote-only selection, pagination. |
-| `/bills/:billId` | [BillDetailPage](../../frontend/app/src/pages/BillDetailPage.tsx): bill relationships/text, votes, topics, similar bills. |
+| `/bills/:billId` | [BillDetailPage](../../frontend/app/src/pages/BillDetailPage.tsx): bill relationships/text, votes, amenders, topics, similar bills. |
 | `/committees/:systemCode` | [CommitteeDetailPage](../../frontend/app/src/pages/CommitteeDetailPage.tsx): matching bill referral activities. |
 | `/topics` | [TopicsPage](../../frontend/app/src/pages/TopicsPage.tsx): topics, groups, CRS aggregates, and trend charts. |
-| `/topics/:topicId` | [TopicDetailPage](../../frontend/app/src/pages/TopicDetailPage.tsx): trend, representative bills, related topics. |
+| `/topics/:topicId` | [TopicDetailPage](../../frontend/app/src/pages/TopicDetailPage.tsx): trend, representative bills, related topics, and the members who sponsor, support or amend its bills. |
+| `/records/:question/:memberId`, `/records/ties/:memberId/:otherId` | [RecordsPage](../../frontend/app/src/pages/RecordsPage.tsx): the bills, roll calls or amendments behind a count, with the parameters of the API in the address. |
 | `/parties` | [PartiesPage](../../frontend/app/src/pages/PartiesPage.tsx): Congress-selected rankings, bilateral evidence, selected-topic contrast. |
 | `/search` | [SearchPage](../../frontend/app/src/pages/SearchPage.tsx): cross-entity query and result navigation. |
 

@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { fetchBill, fetchBillVotes, type BillDetailResponse, type BillVotesResponse } from '../api/bills';
 import { fetchBillTopics } from '../api/topics';
 import { AnalysisNotice } from '../components/AnalysisNotice';
+import { RankedMembers } from '../components/RankedMembers';
 import { useRead } from '../hooks/useRead';
 import { VotePartyChart } from '../components/VotePartyChart';
 import { SimilarBillsCard } from '../components/SimilarBillsCard';
@@ -14,6 +15,8 @@ import { billTextFormatLabel, billTextHeading, isEnactedLawText } from '../share
 type RecordValue = Record<string, unknown>;
 
 const VISIBLE_ACTIONS = 10;
+// Some bills have dozens of votes, and each chart is a request.
+const CHARTED_VOTES = 3;
 const DAY_LENGTH = 10;
 const COSPONSOR_LIST_HEIGHT = 280;
 
@@ -76,6 +79,18 @@ function committeesOnDay(committees: RecordValue[], day: string): RecordValue[] 
 function CommitteeLink({ committee }: { committee: RecordValue }) {
     const name = String(committee.name ?? 'Unnamed committee');
     return committee.system_code ? <Link to={`/committees/${String(committee.system_code)}`}>{name}</Link> : <>{name}</>;
+}
+
+/** Sources say what happened in many ways, such as "Cloture Motion Agreed to". */
+function voteSucceeded(result: string): boolean {
+    return /passed|agreed to|confirmed|sustained|elected/i.test(result) && !/\bnot\b/i.test(result);
+}
+
+function VoteByParty({ rollcallId, shown }: { rollcallId: string; shown: boolean }) {
+    const [open, setOpen] = useState(shown);
+    return open
+        ? <VotePartyChart rollcallId={rollcallId} />
+        : <Flex><Button size="1" variant="soft" onClick={() => setOpen(true)}>Show how the parties voted</Button></Flex>;
 }
 
 function tabLabel(name: string, count: number): string {
@@ -197,6 +212,7 @@ export function BillDetailPage() {
                             <Tabs.Trigger value="summary">Summary</Tabs.Trigger>
                             <Tabs.Trigger value="actions">{tabLabel('Actions', actions.length)}</Tabs.Trigger>
                             <Tabs.Trigger value="votes">{tabLabel('Votes', votes.length)}</Tabs.Trigger>
+                            <Tabs.Trigger value="amendments">Amendments</Tabs.Trigger>
                             <Tabs.Trigger value="related">{tabLabel('Related', relatedBills.length)}</Tabs.Trigger>
                         </Tabs.List>
 
@@ -252,11 +268,11 @@ export function BillDetailPage() {
                             <Tabs.Content value="votes">
                                 {votes.length > 0 ? (
                                     <Flex direction="column" gap="4">
-                                        {votes.map((vote) => (
+                                        {votes.map((vote, index) => (
                                             <Flex direction="column" gap="1" key={vote.vote_id}>
                                                 <Flex justify="between" align="center" wrap="wrap" gap="2">
                                                     <Text weight="bold">{vote.question ?? 'Roll call vote'}</Text>
-                                                    {vote.result ? <Badge color={vote.result === 'Passed' ? 'green' : 'red'}>{vote.result}</Badge> : null}
+                                                    {vote.result ? <Badge color={voteSucceeded(vote.result) ? 'green' : 'red'}>{vote.result}</Badge> : null}
                                                 </Flex>
                                                 <Text size="1" color="gray">
                                                     {formatDate(vote.date)} · {vote.chamber} Roll Call {vote.roll_call_number ?? 'Unknown'} · {vote.vote_type ?? 'Vote'}
@@ -264,14 +280,18 @@ export function BillDetailPage() {
                                                 <Text size="2">
                                                     Yea {vote.totals.yea} · Nay {vote.totals.nay} · Present {vote.totals.present} · Not Voting {vote.totals.not_voting}
                                                 </Text>
-                                                {vote.rollcall_id ? <VotePartyChart rollcallId={vote.rollcall_id} /> : null}
+                                                {vote.rollcall_id ? <VoteByParty key={vote.rollcall_id} rollcallId={vote.rollcall_id} shown={index < CHARTED_VOTES} /> : null}
                                                 {vote.url ? (
                                                     <Text size="1"><a href={vote.url} target="_blank" rel="noreferrer">View vote details</a></Text>
                                                 ) : null}
                                             </Flex>
                                         ))}
                                     </Flex>
-                                ) : <Empty>No recorded votes are indexed for this bill.</Empty>}
+                                ) : <Empty>No roll call is stored for this bill. Many bills never get one, and those before 2013 are not stored.</Empty>}
+                            </Tabs.Content>
+
+                            <Tabs.Content value="amendments">
+                                <RankedMembers label="Who offered amendments" question="amenders" scope={{ bill: billId }} />
                             </Tabs.Content>
 
                             <Tabs.Content value="text">

@@ -4,6 +4,11 @@
 
 ### Added
 
+- Relationships appear where people already are. Topic pages rank the sponsors, supporters
+  and amenders of their bills, bill pages show who offered amendments, and member pages show
+  the closest members by votes, sponsorship and topics with the evidence for each. Every
+  count opens the bills, roll calls or amendments behind it. Missing data is named, not shown
+  as zero. `/api/v1/members/{id}/ties/{other}` gives the records behind two members (#30).
 - Chart any bill search by year, Congress, chamber, type, party, policy area, committee, topic
   or topic group, and divide it further by a second one. The chart is part of the page address,
   so it can be shared. Every number is also in a table and links to its bills. Notes say

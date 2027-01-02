@@ -1,13 +1,21 @@
-import { Badge, Card, Flex, Heading, Text, TextField } from '@radix-ui/themes';
+import { Badge, Card, Flex, Heading, Tabs, Text, TextField } from '@radix-ui/themes';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import type { Question } from '../api/relationships';
 import { fetchTopic } from '../api/topics';
 import type { TopicDetailResponse } from '../api/topics';
 import { BarList } from '../components/BarList';
 import { LabelOrigin } from '../components/LabelOrigin';
+import { RankedMembers } from '../components/RankedMembers';
 import { ResponsiveTable } from '../components/ResponsiveTable';
 import { TrendLineChart } from '../components/TrendLineChart';
 import type { TrendSeries } from '../components/TrendLineChart';
+
+const PEOPLE: { question: Question; tab: string; label: string }[] = [
+  { question: 'sponsors', tab: 'Sponsors', label: 'Top sponsors' },
+  { question: 'voters', tab: 'Supporters', label: 'Members who voted for these bills most often' },
+  { question: 'amenders', tab: 'Amenders', label: 'Members who offered the most amendments' },
+];
 
 function trendToSeries(label: string, trend: TopicDetailResponse['trend']): TrendSeries[] {
   const byYear = new Map<number, number>();
@@ -78,6 +86,20 @@ export function TopicDetailPage() {
           <TrendLineChart series={series} height={260} />
         </Card>
       )}
+
+      <Card size="3" role="region" aria-label="Who is behind these bills">
+        <Heading size="4" mb="2">Who is behind these bills</Heading>
+        <Tabs.Root defaultValue="sponsors" key={topicId}>
+          <Tabs.List>
+            {PEOPLE.map(({ question, tab }) => <Tabs.Trigger key={question} value={question}>{tab}</Tabs.Trigger>)}
+          </Tabs.List>
+          {PEOPLE.map(({ question, label }) => (
+            <Tabs.Content key={question} value={question} style={{ paddingTop: 'var(--space-3)' }}>
+              <RankedMembers label={label} question={question} scope={{ topic: topicId }} />
+            </Tabs.Content>
+          ))}
+        </Tabs.Root>
+      </Card>
 
       {relatedTopics.length > 0 && (
         <Card size="3">

@@ -59,6 +59,10 @@ class CongressRange(ResponseModel):
     first: int
     last: int
 
+    @classmethod
+    def of(cls, congresses: list[int] | None) -> CongressRange | None:
+        return cls(first=min(congresses), last=max(congresses)) if congresses else None
+
 
 class RankedMember(ResponseModel):
     member: MemberSummary
@@ -79,6 +83,7 @@ class RankedMembersResponse(ResponseModel):
     votes_by_class: dict[VoteClass, int] | None = None
     # Earlier roll calls are not stored, so their absence means nothing.
     first_vote_congress: int | None = None
+    first_amendment_congress: int | None = None
     total_members: int
     members: list[RankedMember]
 
@@ -103,5 +108,29 @@ class RelationshipRecordsResponse(WindowedResponse):
     question: RelationshipQuestion
     scope: RelationshipScope
     bioguide_id: str
+    member: MemberSummary
     role: LinkRole
     records: list[RelationshipRecord]
+
+
+class MemberTie(StrEnum):
+    """What two members did alike or together, seen from the first one."""
+
+    AGREED = "agreed"
+    OPPOSED = "opposed"
+    SPONSORED = "sponsored"
+    COSPONSORED = "cosponsored"
+
+
+class TieRecord(RelationshipRecord):
+    member_role: LinkRole
+    other_role: LinkRole
+
+
+class MemberTieResponse(WindowedResponse):
+    member: MemberSummary
+    other: MemberSummary
+    tie: MemberTie
+    # The same as in the published analysis; earlier records are not counted.
+    congresses: CongressRange | None
+    records: list[TieRecord]

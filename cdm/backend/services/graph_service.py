@@ -182,11 +182,15 @@ class GraphService:
             for edge in edges
             if edge.neighbor in members
         ]
+        pointer = snapshot.pointers[signal]
+        covered = (pointer.congresses if pointer else None) or []
         return SimilarMembersResponse(
             member_id=bioguide_id,
             signal=signal,
             congress=congress,
             graph_version=version,
+            first_congress=min(covered, default=None),
+            last_congress=max(covered, default=None),
             similar=similar,
             analysis=snapshot.analysis({signal} if similar else set(), congress)[
                 signal

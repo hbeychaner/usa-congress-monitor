@@ -15,6 +15,7 @@ from cdm.backend.services.bill_service import BillService
 from cdm.backend.services.committee_service import CommitteeService
 from cdm.backend.services.graph_service import GraphService
 from cdm.backend.services.member_service import MemberService
+from cdm.backend.services.member_ties import MemberTieService
 from cdm.backend.services.neighborhood_service import NeighborhoodService
 from cdm.backend.services.party_service import PartyService
 from cdm.backend.services.relationship_service import RelationshipService
@@ -67,6 +68,10 @@ def get_bill_chart_service(container: ContainerDep) -> BillChartService:
 
 def get_bill_export_service(container: ContainerDep) -> BillExportService:
     return container.bill_export_service
+
+
+def get_member_tie_service(container: ContainerDep) -> MemberTieService:
+    return container.member_tie_service
 
 
 def get_bill_service(container: ContainerDep) -> BillService:
@@ -163,6 +168,7 @@ SearchServiceDep = Annotated[SearchService, Depends(get_search_service)]
 SubjectServiceDep = Annotated[SubjectService, Depends(get_subject_service)]
 TopicServiceDep = Annotated[TopicService, Depends(get_topic_service)]
 MemberServiceDep = Annotated[MemberService, Depends(get_member_service)]
+MemberTieServiceDep = Annotated[MemberTieService, Depends(get_member_tie_service)]
 GraphServiceDep = Annotated[GraphService, Depends(get_graph_service)]
 NeighborhoodServiceDep = Annotated[
     NeighborhoodService, Depends(get_neighborhood_service)
