@@ -4,6 +4,9 @@
 
 ### Added
 
+- Download all bills of a search as CSV or JSON Lines from the Bills page, or with
+  `/api/v1/bills/export`. Files say what was searched and how old the data was, and end with
+  a line that shows they are complete (#40).
 - `/api/v1/bills/scan` reads every bill of a search, beyond the 10,000 that pages can reach.
   All parts come from one state of the index, so nothing is missed or repeated while data is
   being loaded (#37).

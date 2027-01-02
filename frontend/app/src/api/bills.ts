@@ -1,4 +1,4 @@
-import { apiGet } from './client';
+import { apiGet, apiUrl } from './client';
 import { billFilterParams, encode, type BILL_SORTS, type BILL_TYPES, type PARTY_GROUPS } from '../shared/queryState';
 import type * as Contracts from '../shared/contracts/api';
 
@@ -38,6 +38,12 @@ export function fetchRecentBills(limit = 50, page = 1, filters: BillFilters = {}
 /** Takes the query part of the page address, which uses the same names. */
 export function fetchBillCounts(filters: string): Promise<BillCountsResponse> {
   return apiGet<BillCountsResponse>(`/api/v1/bills/counts?${filters}`);
+}
+
+/** All matching bills as a file, in the order of the list. */
+export function billExportUrl(filters: BillFilters, format: 'csv' | 'jsonl'): string {
+  const params = encode({ query: filters.query, ...billFilterParams(filters), format });
+  return apiUrl(`/api/v1/bills/export?${params}`);
 }
 
 export function fetchBill(billId: string): Promise<BillDetailResponse> {

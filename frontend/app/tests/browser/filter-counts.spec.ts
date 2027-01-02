@@ -57,3 +57,17 @@ test('long names fit and a failure leaves the list usable', async ({ page, api }
   await expect(page.getByRole('alert')).toContainText('The counts cannot be loaded right now');
   await expect(page.getByText('Page 1 of 3', { exact: true })).toBeVisible();
 });
+
+test('downloads use the applied search, filters and order', async ({ page }) => {
+  await page.goto('/bills?query=water&chamber=House&sort=introduced&page=2');
+  const downloads = page.getByRole('group', { name: 'Download' });
+  await expect(downloads).toContainText(/Download all \d+ bills/);
+  const address = await downloads.getByRole('link', { name: 'CSV for spreadsheets' }).getAttribute('href');
+  const url = new URL(address ?? '');
+  expect(url.pathname).toBe('/api/v1/bills/export');
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    query: 'water', chamber: 'House', sort: 'introduced', format: 'csv',
+  });
+  await expect(downloads.getByRole('link', { name: 'JSON Lines' })).toHaveAttribute('href', /format=jsonl/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});

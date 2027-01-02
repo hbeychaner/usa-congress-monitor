@@ -179,7 +179,7 @@ No declarations in this module.
 - field: [`BillScanPage.next: BillCursor \| None`](../../../cdm/store/bill_scan.py#L90)
 - class: [`BillScan()`](../../../cdm/store/bill_scan.py#L93)
 - function: [`BillScan.__init__(self, client: Elasticsearch, keep_alive: str) -> None`](../../../cdm/store/bill_scan.py#L94)
-- function: [`BillScan.pages(self, search: OrderedBillQuery, fields: Sequence[str], limit: int) -> Iterator[BillScanPage]`](../../../cdm/store/bill_scan.py#L98)
+- function: [`BillScan.pages(self, search: OrderedBillQuery, fields: Sequence[str], limit: int) -> Generator[BillScanPage]`](../../../cdm/store/bill_scan.py#L98)
 - function: [`BillScan.page(self, search: OrderedBillQuery, fields: Sequence[str], limit: int, cursor: BillCursor \| None=None) -> BillScanPage`](../../../cdm/store/bill_scan.py#L112)
 - function: [`BillScan._read(self, search: OrderedBillQuery, fields: Sequence[str], limit: int, point: str, cursor: BillCursor \| None) -> ScanResult`](../../../cdm/store/bill_scan.py#L145)
 - field: [`BillScan._read.body: JsonObject`](../../../cdm/store/bill_scan.py#L149)

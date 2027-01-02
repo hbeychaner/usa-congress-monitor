@@ -173,6 +173,7 @@ Source: [bill routes](../../cdm/backend/api/routes/bills.py),
 | `GET /bills/recent` | `page>=1`, `limit=50` (10–100), optional `query`, `sort`, and the [bill filters](#bill-filters) below. |
 | `GET /bills/counts` | Optional `query` and the [bill filters](#bill-filters) below. Returns the total and, for Congress, chamber, type, party, policy area, committee, topic and topic group, the most frequent values with their number of bills. Each count applies every filter except its own; `left_out` is the number of further values. |
 | `GET /bills/scan` | All bills of a search, however many, in parts of `limit=500` (1–1,000). Takes optional `query`, `sort` and the [bill filters](#bill-filters). Repeat the request with `cursor` set to `next_cursor` until that is empty. |
+| `GET /bills/export` | All bills of a search as a file: `format=csv` or `jsonl`, optional `query`, `sort` and the [bill filters](#bill-filters). At most 500,000 rows. |
 | `GET /bills/{bill_id}` | Stored bill details, relationships, and available full text. |
 | `GET /bills/{bill_id}/votes` | De-duplicated bill vote summaries across two source families. |
 | `GET /bills/{bill_id}/topics` | Latest-model non-outlier assignments, labels, and probabilities. |
@@ -186,6 +187,23 @@ duplicates. A cursor is valid for five minutes after each part.
 | --- | --- |
 | 410 | The cursor has expired. Start again without one. |
 | 422 on `cursor` | The cursor is damaged or belongs to another search, or the topics or votes that the filters use have changed. |
+
+#### Exported files
+
+Files are written while the bills are read, so they can be of any size. Both formats have
+one record per bill with the columns of
+[`ExportedBill`](../../cdm/contracts/bill_export.py), and say what was searched, when, how
+old the bills were and how many matched.
+
+| | CSV | JSON Lines |
+| --- | --- | --- |
+| About the file | In the last row | In the first line, under `export` |
+| A complete file ends with | A row that starts with `# complete:` | A line with `complete` |
+| Lists, such as subjects | Joined with `; ` | Lists |
+| Text that starts with `=`, `+`, `-` or `@` | Gets an apostrophe in front, so that spreadsheets do not run it | Unchanged |
+
+A file without the last line was interrupted. `cut_at_limit` says whether rows are missing
+because of the limit. In pandas, drop the last row: `pandas.read_csv(path).iloc[:-1]`.
 
 #### Bill filters
 

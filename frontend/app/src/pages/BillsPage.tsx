@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { fetchRecentBills, type BillFilters, type BillSummary } from '../api/bills';
 import { AdvancedBillFilters, BasicBillFilters, describeBillFilters, hasAdvancedFilters } from '../components/BillFilterFields';
+import { ExportLinks } from '../components/ExportLinks';
 import { FilterCounts } from '../components/FilterCounts';
 import { FilterPanel } from '../components/FilterPanel';
 import { PageControls } from '../components/PageControls';
@@ -90,6 +91,8 @@ export function BillsPage() {
 
       {error ? <Card size="3" role="alert"><Text as="p">Unable to load bills: {error.message}</Text></Card> : null}
       {!loading && !error && bills.length === 0 ? <Card size="3"><Text as="p">No bills match these filters.</Text></Card> : null}
+
+      {bills.length > 0 ? <ExportLinks applied={applied} total={total} /> : null}
 
       {bills.length > 0 ? (
         <ResponsiveTable label="Bills" variant="surface" rows={bills} rowKey={bill => bill.bill_id} columns={[

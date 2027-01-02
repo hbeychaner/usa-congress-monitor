@@ -33,6 +33,11 @@ async function request<T>(path: string, method: 'GET' | 'POST'): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** Full address of an API path, for links the browser follows itself. */
+export function apiUrl(path: string): string {
+  return `${API_BASE_URL}${path}`;
+}
+
 export function apiPost<T>(path: string): Promise<T> {
   return request<T>(path, 'POST');
 }

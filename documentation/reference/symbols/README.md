@@ -14,15 +14,15 @@ remain authoritative in source. Follow the narrative chapters for intent.
 
 | Area | Files | Declarations |
 |---|---:|---:|
-| [backend](backend.md) | 45 | 628 |
+| [backend](backend.md) | 47 | 672 |
 | [backup](backup.md) | 9 | 150 |
-| [composition](composition.md) | 2 | 43 |
-| [config](config.md) | 18 | 436 |
-| [contracts](contracts.md) | 10 | 749 |
+| [composition](composition.md) | 2 | 44 |
+| [config](config.md) | 18 | 437 |
+| [contracts](contracts.md) | 11 | 785 |
 | [coverage](coverage.md) | 4 | 82 |
 | [data_collection](data_collection.md) | 23 | 62 |
 | [deployment](deployment.md) | 3 | 64 |
-| [frontend](frontend.md) | 68 | 2819 |
+| [frontend](frontend.md) | 69 | 2854 |
 | [graph](graph.md) | 11 | 432 |
 | [ingest](ingest.md) | 30 | 1080 |
 | [jobs](jobs.md) | 5 | 204 |
@@ -35,4 +35,4 @@ remain authoritative in source. Follow the narrative chapters for intent.
 | [utils](utils.md) | 18 | 231 |
 | [workers](workers.md) | 22 | 319 |
 
-Total: 357 source files; 9123 declarations.
+Total: 361 source files; 9240 declarations.

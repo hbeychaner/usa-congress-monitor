@@ -100,6 +100,7 @@ test('wrappers retain URL encoding, repeated filters, null omission, and request
     try {
         writeFileSync(join(root, 'client.mjs'),
             'export const apiGet = path => ({path, method: "GET"});\n' +
+            'export const apiUrl = path => path;\n' +
             'export const apiPost = path => ({path, method: "POST"});\n');
         const load = async (name, folder = 'api') => {
             const source = readFileSync(join(app, `src/${folder}/${name}.ts`), 'utf8');
@@ -127,6 +128,9 @@ test('wrappers retain URL encoding, repeated filters, null omission, and request
             topic: '3', metasubject: '8', introduced_from: '2023-01-03', introduced_to: '2024-01-03',
             enacted: 'false', sort: 'introduced',
         });
+        const file = new URL(bills.billExportUrl({ query: 'health & care', party: 'other' }, 'csv'), 'http://fixture');
+        assert.equal(file.pathname, '/api/v1/bills/export');
+        assert.deepEqual(Object.fromEntries(file.searchParams), { query: 'health & care', party: 'other', format: 'csv' });
         const search = await load('search');
         assert.deepEqual(Object.fromEntries(new URL(search.fetchSearch({
             query: 'tax', types: ['bill'], limit: 20, filters: { party: 'other', enacted: 'true' },

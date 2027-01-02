@@ -1,14 +1,16 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, status
 
 from cdm.backend.dependencies import (
     BillCountServiceDep,
+    BillExportServiceDep,
     BillServiceDep,
     SimilarBillServiceDep,
     TopicServiceDep,
     VoteServiceDep,
 )
+from cdm.backend.streaming import FileStream
 from cdm.contracts.api import (
     BillDetailResponse,
     BillScanResponse,
@@ -19,6 +21,7 @@ from cdm.contracts.api import (
     SimilarBillsResponse,
 )
 from cdm.contracts.bill_counts import BillCountsResponse
+from cdm.contracts.bill_export import BillExportQuery
 from cdm.contracts.bill_filters import BillCountsQuery, BillListQuery, BillScanQuery
 
 router = APIRouter(prefix="/bills", tags=["bills"])
@@ -40,6 +43,18 @@ def scan_bills(
 ) -> BillScanResponse:
     """All bills of a search, however many, in parts. Repeat with next_cursor until empty."""
     return service.scan(query)
+
+
+@router.get(
+    "/export", response_class=FileStream, status_code=status.HTTP_200_OK,
+    responses={200: {"content": {"text/csv": {}, "application/x-ndjson": {}}}},
+)
+def export_bills(
+    service: BillExportServiceDep, query: Annotated[BillExportQuery, Query()]
+) -> FileStream:
+    """All bills of a search as a file. A complete file ends with a line that says so."""
+    file, parts = service.export(query)
+    return FileStream(parts, name=file.name, media_type=file.media_type)
 
 
 @router.get("/counts", response_model=BillCountsResponse)
