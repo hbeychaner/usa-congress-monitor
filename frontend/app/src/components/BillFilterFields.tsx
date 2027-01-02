@@ -51,7 +51,7 @@ function Labelled({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-function Choice<T extends string>({ name, value, any, options, onChange }: {
+export function Choice<T extends string>({ name, value, any, options, onChange }: {
   name: string; value: T | undefined; any: string; options: [T, string][];
   onChange: (value: T | undefined) => void;
 }) {

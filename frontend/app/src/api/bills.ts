@@ -4,6 +4,7 @@ import type * as Contracts from '../shared/contracts/api';
 
 export type BillSummary = Contracts.BillSummary;
 export type BillsResponse = Contracts.BillsResponse;
+export type BillChartResponse = Contracts.BillChartResponse;
 export type BillCountsResponse = Contracts.BillCountsResponse;
 export type BillDetailResponse = Contracts.BillDetailResponse;
 export type BillVotesResponse = Contracts.BillVotesResponse;
@@ -38,6 +39,11 @@ export function fetchRecentBills(limit = 50, page = 1, filters: BillFilters = {}
 /** Takes the query part of the page address, which uses the same names. */
 export function fetchBillCounts(filters: string): Promise<BillCountsResponse> {
   return apiGet<BillCountsResponse>(`/api/v1/bills/counts?${filters}`);
+}
+
+/** Takes the filters of the page address, with `by` and `split`. */
+export function fetchBillChart(params: string): Promise<BillChartResponse> {
+  return apiGet<BillChartResponse>(`/api/v1/bills/chart?${params}`);
 }
 
 /** All matching bills as a file, in the order of the list. */

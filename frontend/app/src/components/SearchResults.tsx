@@ -10,8 +10,10 @@ const GROUPS: Record<SearchKind, { title: string; path: string }> = {
   bill: { title: 'Bills', path: '/bills' },
 };
 
-/** Results grouped by kind. `allBills` leads to the complete list of matching bills. */
-export function SearchResults({ result, allBills }: { result: SearchResponse; allBills: string }) {
+/** Results grouped by kind. `allBills` leads to all matching bills, `chart` to a chart of them. */
+export function SearchResults({ result, allBills, chart }: {
+  result: SearchResponse; allBills: string; chart?: string;
+}) {
   if (result.results.length === 0) {
     return (
       <Card size="3">
@@ -36,6 +38,7 @@ export function SearchResults({ result, allBills }: { result: SearchResponse; al
             First {items.length} of {billTotal.toLocaleString()}. <Link to={allBills}>See all matching bills</Link>
           </Text>
         ) : null}
+        {kind === 'bill' && chart ? <Text as="p" size="2" mb="2"><Link to={chart}>Chart these bills</Link></Text> : null}
         <Flex direction="column" gap="2">
           {items.map(item => (
             <Text as="p" key={item.id}>

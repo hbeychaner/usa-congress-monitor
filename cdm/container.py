@@ -10,7 +10,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 
 from cdm.backend.services.admin_service import AdminService
-from cdm.backend.services.bill_counts import BillCountService, TopicCounters
+from cdm.backend.services.bill_chart import BillChartService
+from cdm.backend.services.bill_counters import (
+    BillAggregator,
+    FilterCounters,
+    TopicCounters,
+)
+from cdm.backend.services.bill_counts import BillCountService
 from cdm.backend.services.bill_export import BillExportService
 from cdm.backend.services.bill_scope_resolver import BillScopeResolver
 from cdm.backend.services.bill_search import BillFilterCompiler, BillSearch
@@ -214,13 +220,30 @@ class Container:
 
     @cached_property
     def bill_count_service(self) -> BillCountService:
+        return BillCountService(
+            self.bill_aggregator, self.bill_finder, self.bill_filter_compiler,
+            self.filter_counters, self.config.query_reads,
+            self.config.bill_search.counted_values,
+        )
+
+    @cached_property
+    def bill_chart_service(self) -> BillChartService:
+        return BillChartService(
+            self.bill_aggregator, self.bill_finder, self.bill_filter_compiler,
+            self.filter_counters, self.source_freshness_service, self.config.query_reads,
+        )
+
+    @cached_property
+    def bill_aggregator(self) -> BillAggregator:
+        return BillAggregator(self.elastic_client)
+
+    @cached_property
+    def filter_counters(self) -> FilterCounters:
         assigned = AssignedBillReader(
             self.elastic_client, self.config.elastic.analysis_index
         )
-        return BillCountService(
-            self.elastic_client, self.bill_finder, self.bill_filter_compiler,
-            TopicCounters(self.topic_service, assigned), self.config.query_reads,
-            self.config.bill_search.counted_values,
+        return FilterCounters(
+            self.elastic_client, TopicCounters(self.topic_service, assigned)
         )
 
     @cached_property

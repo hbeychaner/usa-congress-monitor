@@ -16,6 +16,7 @@ export function SearchPage() {
     const { query, types: selectedTypes, limit, filters } = draft;
     const filtered = [...encode(billFilterParams(applied.filters)).keys()].length > 0;
     const allBills = `/bills?${billQuery.write({ ...applied.filters, query: applied.query, page: 1 }).toString()}`;
+    const chart = `/bills?${billQuery.write({ ...applied.filters, query: applied.query, page: 1, chart: 'congress' }).toString()}`;
     const request = useCallback(() => fetchSearch(applied), [applied, requestKey]);
     const { data: result, error: readError, loading } = useRead(!urlError && applied.query ? request : null);
     const error = urlError ?? readError;
@@ -89,7 +90,7 @@ export function SearchPage() {
                         </Text>
                     </Card>
 
-                    <SearchResults result={result} allBills={allBills} />
+                    <SearchResults result={result} allBills={allBills} chart={chart} />
                 </>
             ) : null}
         </Flex>

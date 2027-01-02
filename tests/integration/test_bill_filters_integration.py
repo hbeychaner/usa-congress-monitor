@@ -9,13 +9,14 @@ import pytest
 from elasticsearch import Elasticsearch
 from elasticsearch.helpers import bulk
 
-from cdm.backend.services.bill_counts import ClauseCounter, TopicCounters
+from cdm.backend.services.bill_counters import ClauseCounter, TopicCounters
 from cdm.backend.services.bill_scope_resolver import (
     BillScopeResolver,
     RelationshipQuery,
     ResolvedScope,
 )
 from cdm.backend.services.bill_vote_index import BillVoteIndex
+from cdm.contracts.bill_chart import BillChartQuery, ChartDimension
 from cdm.contracts.bill_filters import (
     BillCountsQuery,
     BillFilterName,
@@ -209,6 +210,40 @@ def test_choosing_a_counted_value_returns_that_many_bills(
             chosen = {**given, item.filter.value: value.value}
             page = services.bills.list_bills(BillListQuery.model_validate(chosen))
             assert page.total == value.bills, (item.filter, value)
+
+
+@pytest.mark.parametrize("given", [{}, {"query": "harbor act"}, {"congress": 118}])
+@pytest.mark.parametrize("split", [None, *(item for item in ChartDimension if not item.is_period)])
+@pytest.mark.parametrize("by", list(ChartDimension))
+def test_every_number_of_a_chart_is_that_of_its_search(
+    services: SearchServices, by: ChartDimension, split: ChartDimension | None,
+    given: dict[str, object],
+) -> None:
+    if by is split:
+        return
+    chart = services.charts.chart(
+        BillChartQuery.model_validate({**given, "by": by, "split": split})
+    )
+
+    def chosen(dimension: ChartDimension, value: str) -> dict[str, object]:
+        if dimension is ChartDimension.YEAR:
+            return {"introduced_from": f"{value}-01-01", "introduced_to": f"{value}-12-31"}
+        return {dimension.value: value}
+
+    def found(filters: dict[str, object]) -> int:
+        return services.bills.list_bills(BillListQuery.model_validate(filters)).total
+
+    assert chart.total == found(given)
+    counted = sum(group.bills for group in chart.groups)
+    assert counted + chart.groups_coverage.without_value == chart.total
+    for group in chart.groups:
+        if not group.bills:
+            continue
+        bills = {**given, **chosen(by, group.value)}
+        assert found(bills) == group.bills
+        for part, count in zip(chart.parts, group.parts, strict=True):
+            assert split is not None
+            assert found({**bills, **chosen(split, part.value)}) == count
 
 
 @pytest.mark.parametrize(("sort", "expected"), [

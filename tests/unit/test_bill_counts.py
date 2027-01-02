@@ -6,7 +6,12 @@ import pytest
 from elasticsearch import Elasticsearch
 
 from cdm.backend.errors import AnalysisNotBuiltError
-from cdm.backend.services.bill_counts import BillCountService, TopicCounters
+from cdm.backend.services.bill_counters import (
+    BillAggregator,
+    FilterCounters,
+    TopicCounters,
+)
+from cdm.backend.services.bill_counts import BillCountService
 from cdm.backend.services.bill_scope_resolver import BillScopeResolver
 from cdm.backend.services.bill_search import BillFilterCompiler
 from cdm.backend.services.bill_vote_index import BillVoteIndex
@@ -58,7 +63,10 @@ def _count(client: Mock, query: BillCountsQuery) -> BillCountsResponse:
     topics = Mock(spec=TopicCounters, **{"current.side_effect": AnalysisNotBuiltError()})
     compiler = BillFilterCompiler(Mock(spec=BillVoteIndex), Mock(spec=BillScopeResolver))
     finder = BillFinder(client, BillQueryBuilder(str.lower))
-    return BillCountService(client, finder, compiler, topics, QueryReadConfig(), 2).count(query)
+    counters = FilterCounters(client, topics)
+    return BillCountService(
+        BillAggregator(client), finder, compiler, counters, QueryReadConfig(), 2
+    ).count(query)
 
 
 def test_values_are_merged_ordered_and_cut(client: Mock) -> None:

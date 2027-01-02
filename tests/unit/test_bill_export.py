@@ -62,7 +62,7 @@ def pages() -> Pages:
 
 def _service(pages: Pages, row_limit: int = 100) -> BillExportService:
     freshness = Mock(spec=SourceFreshnessService)
-    freshness.report.return_value = Mock(sources=[])
+    freshness.last_success.return_value = None
     return BillExportService(
         Mock(spec=BillSearch), Mock(spec=BillScan, pages=pages), freshness, row_limit,
         lambda: dt.datetime(2027, 1, 2, 18, 30, tzinfo=dt.UTC),

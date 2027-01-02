@@ -621,3 +621,16 @@ button.bar-label:hover,
         max-width: 420px;
     }
 }
+
+.chart-key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.chart-key span {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 3px;
+}

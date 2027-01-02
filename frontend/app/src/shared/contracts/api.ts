@@ -89,6 +89,18 @@ export type BilateralTopicEntry = {
     topic_id: number;
 };
 
+export type BillChartResponse = {
+    by: ChartDimension;
+    full_text_from: number | null;
+    groups: Array<ChartGroup>;
+    groups_coverage: ChartCoverage;
+    parts: Array<ChartPart>;
+    parts_coverage: ChartCoverage | null;
+    records_from: number;
+    split: ChartDimension | null;
+    total: number;
+};
+
 export type BillCountsResponse = {
     filters: Array<FilterCounts>;
     total: number;
@@ -218,6 +230,28 @@ export type ChamberTimeline = {
     chamber: string;
     groups: Array<CongressGroup>;
     members: Array<TimelineMember>;
+};
+
+export type ChartCoverage = {
+    left_out: number;
+    left_out_bills: number | null;
+    several_values: boolean;
+    without_value: number;
+};
+
+export type ChartDimension = 'year' | 'congress' | 'chamber' | 'bill_type' | 'party' | 'policy_area' | 'committee' | 'topic' | 'metasubject';
+
+export type ChartGroup = {
+    bills: number;
+    label: string;
+    parts: Array<number>;
+    period: PeriodState | null;
+    value: string;
+};
+
+export type ChartPart = {
+    label: string;
+    value: string;
 };
 
 export type CommitteeActivity = {
@@ -721,6 +755,8 @@ export type PartyVoteBreakdown = {
     party: PartyGroup;
     positions: Array<PositionMembers>;
 };
+
+export type PeriodState = 'complete' | 'running' | 'before_records';
 
 export type Perspective = {
     congress: number;
@@ -1464,6 +1500,44 @@ export type TopicTrainingStartApiV1AdminTopicTrainingPostResponses = {
 };
 
 export type TopicTrainingStartApiV1AdminTopicTrainingPostResponse = TopicTrainingStartApiV1AdminTopicTrainingPostResponses[keyof TopicTrainingStartApiV1AdminTopicTrainingPostResponses];
+
+export type BillChartApiV1BillsChartGetData = {
+    body?: never;
+    path?: never;
+    query: {
+        congress?: number | null;
+        bill_type?: MeasureType | null;
+        chamber?: OriginChamber | null;
+        sponsor?: string | null;
+        party?: PartyGroup | null;
+        committee?: string | null;
+        policy_area?: string | null;
+        subject?: string | null;
+        topic?: number | null;
+        metasubject?: number | null;
+        introduced_from?: string | null;
+        introduced_to?: string | null;
+        enacted?: boolean | null;
+        has_votes?: boolean;
+        query?: string | null;
+        by: ChartDimension;
+        split?: ChartDimension | null;
+    };
+    url: '/api/v1/bills/chart';
+};
+
+export type BillChartApiV1BillsChartGetErrors = {
+    422: HTTPValidationError;
+    503: AnalysisErrorResponse;
+};
+
+export type BillChartApiV1BillsChartGetError = BillChartApiV1BillsChartGetErrors[keyof BillChartApiV1BillsChartGetErrors];
+
+export type BillChartApiV1BillsChartGetResponses = {
+    200: BillChartResponse;
+};
+
+export type BillChartApiV1BillsChartGetResponse = BillChartApiV1BillsChartGetResponses[keyof BillChartApiV1BillsChartGetResponses];
 
 export type BillCountsApiV1BillsCountsGetData = {
     body?: never;

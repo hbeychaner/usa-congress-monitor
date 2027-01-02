@@ -50,6 +50,16 @@ export const billCounts: Contracts.BillCountsResponse = {
   ],
   unavailable: ['topic'],
 };
+export const billChart: Contracts.BillChartResponse = {
+  total: 130, by: 'congress', split: 'party', records_from: 1973, full_text_from: 1989,
+  parts: [{ value: 'democratic', label: 'Democratic' }, { value: 'republican', label: 'Republican' }],
+  groups: [
+    { value: '100', label: '100', bills: 30, parts: [20, 10], period: 'complete' },
+    { value: '119', label: '119', bills: 90, parts: [90, 0], period: 'running' },
+  ],
+  groups_coverage: { without_value: 10, left_out: 0, left_out_bills: 0, several_values: false },
+  parts_coverage: { without_value: 0, left_out: 2, left_out_bills: 7, several_values: false },
+};
 export const recentVote: Contracts.RecentVote = {
   vote_id: 'rollcall:119:house:7', rollcall_id: 'rollcall:119:house:7', bill_id: billId,
   description: 'Fixture Health Bill', question: 'On Passage', result: 'Passed', date: '2026-12-21',
@@ -149,6 +159,12 @@ export class ApiFixture {
       await route.fulfill({ json: bills(url) });
     } else if (path === '/api/v1/bills/counts') {
       await route.fulfill({ json: billCounts });
+    } else if (path === '/api/v1/bills/chart') {
+      const [by, split] = ['by', 'split'].map(name => url.searchParams.get(name));
+      await route.fulfill({ json: by === 'congress' && split === 'party' ? billChart : {
+        ...billChart, by: 'committee', split: null, parts: [], parts_coverage: null, full_text_from: null,
+        groups: [{ value: 'ssga00', label: LONG_COMMITTEE, bills: 21, parts: [], period: null }],
+      } satisfies Contracts.BillChartResponse });
     } else if (path === '/api/v1/votes/recent') {
       await route.fulfill({ json: { votes: [recentVote] } satisfies Contracts.RecentVotesResponse });
     } else if (path === '/api/v1/admin/source-freshness') {

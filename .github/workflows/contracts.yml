@@ -132,6 +132,7 @@ jobs:
           tests/unit/test_bill_counts.py
           tests/unit/test_bill_scan.py
           tests/unit/test_bill_export.py
+          tests/unit/test_bill_chart.py
           tests/unit/test_search_text.py
           tests/unit/test_query_fields_filled.py
           tests/unit/test_missing_details.py

@@ -142,7 +142,8 @@ class BillExportService:
                     mode="json", include=set(BillFilters.model_fields), exclude_defaults=True
                 ).items()
             },
-            sort=query.sort, exported_at=moment, bills_refreshed_at=self._refreshed_at(moment),
+            sort=query.sort, exported_at=moment,
+            bills_refreshed_at=self._freshness.last_success(DataSourceName.BILL_STATUS, moment),
             matching_bills=first.total, row_limit=self._row_limit,
         )
         writer = self._WRITERS[query.format](heading)
@@ -169,15 +170,6 @@ class BillExportService:
         finally:
             # Also reached when the reader goes away.
             rest.close()
-
-    def _refreshed_at(self, now: dt.datetime) -> str | None:
-        return next(
-            (
-                source.last_success_at for source in self._freshness.report(now).sources
-                if source.name is DataSourceName.BILL_STATUS
-            ),
-            None,
-        )
 
     @classmethod
     def _row(cls, hit: BillHit) -> ExportedBill:

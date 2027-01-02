@@ -5,9 +5,14 @@ import type { SearchParams } from '../api/search';
 export const BILL_TYPES = ['hr', 's', 'hres', 'sres', 'hjres', 'sjres', 'hconres', 'sconres'] as const;
 export const BILL_SORTS = ['relevance', 'introduced', 'latest_action', 'updated'] as const;
 export const PARTY_GROUPS = ['democratic', 'republican', 'other'] as const;
+/** What bills can be charted by; the parts of a chart are never periods. */
+export const CHART_PARTS = ['party', 'chamber', 'bill_type', 'policy_area', 'committee', 'topic', 'metasubject'] as const;
+export const CHARTS = ['congress', 'year', ...CHART_PARTS] as const;
 export const SEARCH_TYPES = ['member', 'state', 'bill'] as const;
 export type SearchKind = typeof SEARCH_TYPES[number];
-export type BillQuery = BillFilters & { page: number };
+export type ChartDimension = typeof CHARTS[number];
+export type ChartChoice = { chart?: ChartDimension; split?: typeof CHART_PARTS[number] };
+export type BillQuery = BillFilters & ChartChoice & { page: number };
 export type MemberQuery = MemberFilters & { page: number };
 export type SearchQuery = Omit<SearchParams, 'types' | 'filters'> & { types: SearchKind[]; filters: BillFilters };
 export interface QueryCodec<T> {
@@ -79,6 +84,12 @@ class QueryReader {
     };
   }
 
+  chart(): ChartChoice {
+    const chart = this.option('chart', CHARTS), split = this.option('split', CHART_PARTS);
+    if (split && (!chart || split === chart)) this.invalid('split');
+    return chart ? { chart, split } : {};
+  }
+
   types(): SearchKind[] {
     const raw = this.text('types');
     const tokens = raw?.split(',').map(value => value.trim().toLowerCase()).filter(Boolean) ?? [];
@@ -111,11 +122,11 @@ export const billQuery: QueryCodec<BillQuery> = {
   read(params) {
     const reader = new QueryReader(params);
     return { value: {
-      page: reader.integer('page', 1), query: reader.text('query'), ...reader.billFilters(),
+      page: reader.integer('page', 1), query: reader.text('query'), ...reader.billFilters(), ...reader.chart(),
     }, error: reader.error };
   },
   write(value) {
-    return encode({ query: value.query, ...billFilterParams(value),
+    return encode({ query: value.query, ...billFilterParams(value), chart: value.chart, split: value.split,
       page: value.page === 1 ? undefined : value.page });
   },
 };
