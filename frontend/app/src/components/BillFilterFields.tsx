@@ -15,11 +15,30 @@ const SORT_LABELS: Record<typeof BILL_SORTS[number], string> = {
 const PARTY_LABELS: Record<typeof PARTY_GROUPS[number], string> = {
   democratic: 'Democratic', republican: 'Republican', other: 'Other',
 };
+const OUTCOME_LABELS: Record<NonNullable<BillFilters['enacted']>, string> = {
+  true: 'Became law', false: 'Did not become law',
+};
 const ADVANCED: (keyof BillFilters)[] = ['party', 'enacted', 'introducedFrom', 'introducedTo',
   'policyArea', 'sponsor', 'committee', 'topic', 'metasubject'];
 
 export function hasAdvancedFilters(filters: BillFilters): boolean {
   return ADVANCED.some(name => filters[name] !== undefined);
+}
+
+/** Short names of the filters in use, for when the fields themselves are hidden. */
+export function describeBillFilters(filters: BillFilters): string[] {
+  const { congress, chamber, billType, subject, hasVotes, party, enacted } = filters;
+  const named: [string, string | undefined][] = [
+    ['Congress', congress], ['Subject:', subject], ['Party:', party && PARTY_LABELS[party]],
+    ['From', filters.introducedFrom], ['To', filters.introducedTo], ['Policy area:', filters.policyArea],
+    ['Sponsor', filters.sponsor], ['Committee', filters.committee], ['Topic', filters.topic],
+    ['Topic group', filters.metasubject],
+  ];
+  return [
+    chamber, billType?.toUpperCase(), hasVotes ? 'Has votes' : undefined,
+    enacted && OUTCOME_LABELS[enacted],
+    ...named.map(([name, value]) => value && `${name} ${value}`),
+  ].filter((text): text is string => Boolean(text));
 }
 
 function Labelled({ name, children }: { name: string; children: ReactNode }) {
@@ -90,7 +109,7 @@ export function AdvancedBillFilters(shared: FieldProps) {
       <Choice name="Sponsor's party" value={filters.party} any="All parties"
         options={PARTY_GROUPS.map(party => [party, PARTY_LABELS[party]])} onChange={party => onChange({ party })} />
       <Choice name="Outcome" value={filters.enacted} any="Any outcome"
-        options={[['true', 'Became law'], ['false', 'Did not become law']]} onChange={enacted => onChange({ enacted })} />
+        options={[['true', OUTCOME_LABELS.true], ['false', OUTCOME_LABELS.false]]} onChange={enacted => onChange({ enacted })} />
       <TextFilter {...shared} name="Introduced from" field="introducedFrom" type="date" />
       <TextFilter {...shared} name="Introduced to" field="introducedTo" type="date" />
       <TextFilter {...shared} name="Policy area" field="policyArea" placeholder="e.g. Taxation" />

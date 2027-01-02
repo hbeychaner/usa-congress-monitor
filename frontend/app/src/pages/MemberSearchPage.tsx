@@ -1,9 +1,11 @@
-import { Badge, Button, Card, Flex, Heading, Select, Table, Text, TextField } from '@radix-ui/themes';
+import { Badge, Box, Button, Card, Flex, Heading, Select, Text, TextField } from '@radix-ui/themes';
 import { useCallback, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 
 import { fetchMembers } from '../api/members';
+import { FilterPanel } from '../components/FilterPanel';
 import { PageControls } from '../components/PageControls';
+import { ResponsiveTable } from '../components/ResponsiveTable';
 import { useRead } from '../hooks/useRead';
 import { useQueryForm } from '../hooks/useQueryForm';
 import { memberQuery } from '../shared/queryState';
@@ -37,8 +39,8 @@ export function MemberSearchPage() {
 
       <Card size="3" asChild>
         <form onSubmit={onSubmit}>
-          <Flex wrap="wrap" gap="3" align="end">
-            <label>
+          <Flex direction="column" gap="3">
+            <label className="filter-search">
               <Text as="div" size="2" mb="1" weight="medium">Search</Text>
               <TextField.Root
                 value={draft.query ?? ''}
@@ -46,38 +48,42 @@ export function MemberSearchPage() {
                 placeholder="Name, state, or Bioguide ID"
               />
             </label>
-            <label>
-              <Text as="div" size="2" mb="1" weight="medium">State</Text>
-              <TextField.Root
-                value={draft.state ?? ''}
-                onChange={(event) => setDraft({ ...draft, state: event.target.value })}
-                placeholder="South Dakota"
-              />
-            </label>
-            <label>
-              <Text as="div" size="2" mb="1" weight="medium">Chamber</Text>
-              <Select.Root value={draft.chamber ?? 'all'} onValueChange={(value) => setDraft({ ...draft, chamber: value === 'all' ? undefined : value })}>
-                <Select.Trigger placeholder="All chambers" />
-                <Select.Content>
-                  <Select.Item value="all">All chambers</Select.Item>
-                  <Select.Item value="House">House</Select.Item>
-                  <Select.Item value="Senate">Senate</Select.Item>
-                </Select.Content>
-              </Select.Root>
-            </label>
-            <label>
-              <Text as="div" size="2" mb="1" weight="medium">Party</Text>
-              <Select.Root value={draft.party ?? 'all'} onValueChange={(value) => setDraft({ ...draft, party: value === 'all' ? undefined : value })}>
-                <Select.Trigger>{draft.party ?? 'All parties'}</Select.Trigger>
-                <Select.Content>
-                  <Select.Item value="all">All parties</Select.Item>
-                  {[...new Set(['Democratic', 'Republican', 'Independent', ...(applied.party ? [applied.party] : [])])].map(party => (
-                    <Select.Item key={party} value={party}>{party}</Select.Item>
-                  ))}
-                </Select.Content>
-              </Select.Root>
-            </label>
-            <Button type="submit">Apply filters</Button>
+            <FilterPanel active={[applied.state, applied.chamber, applied.party].filter(value => value !== undefined)} appliedKey={requestKey}>
+              <Flex wrap="wrap" gap="3" align="end">
+                <label>
+                  <Text as="div" size="2" mb="1" weight="medium">State</Text>
+                  <TextField.Root
+                    value={draft.state ?? ''}
+                    onChange={(event) => setDraft({ ...draft, state: event.target.value })}
+                    placeholder="South Dakota"
+                  />
+                </label>
+                <label>
+                  <Text as="div" size="2" mb="1" weight="medium">Chamber</Text>
+                  <Select.Root value={draft.chamber ?? 'all'} onValueChange={(value) => setDraft({ ...draft, chamber: value === 'all' ? undefined : value })}>
+                    <Select.Trigger placeholder="All chambers" />
+                    <Select.Content>
+                      <Select.Item value="all">All chambers</Select.Item>
+                      <Select.Item value="House">House</Select.Item>
+                      <Select.Item value="Senate">Senate</Select.Item>
+                    </Select.Content>
+                  </Select.Root>
+                </label>
+                <label>
+                  <Text as="div" size="2" mb="1" weight="medium">Party</Text>
+                  <Select.Root value={draft.party ?? 'all'} onValueChange={(value) => setDraft({ ...draft, party: value === 'all' ? undefined : value })}>
+                    <Select.Trigger>{draft.party ?? 'All parties'}</Select.Trigger>
+                    <Select.Content>
+                      <Select.Item value="all">All parties</Select.Item>
+                      {[...new Set(['Democratic', 'Republican', 'Independent', ...(applied.party ? [applied.party] : [])])].map(party => (
+                        <Select.Item key={party} value={party}>{party}</Select.Item>
+                      ))}
+                    </Select.Content>
+                  </Select.Root>
+                </label>
+              </Flex>
+            </FilterPanel>
+            <Box><Button type="submit">Apply filters</Button></Box>
           </Flex>
         </form>
       </Card>
@@ -86,33 +92,22 @@ export function MemberSearchPage() {
       {!loading && !error && members.length === 0 ? <Card size="3"><Text as="p">No members match these filters.</Text></Card> : null}
 
       {members.length > 0 ? (
-        <Table.Root variant="surface">
-          <Table.Header>
-            <Table.Row>
-              <Table.ColumnHeaderCell>Member</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>Party</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>State</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>Chamber</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>District</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>Term</Table.ColumnHeaderCell>
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            {members.map((member) => (
-              <Table.Row key={member.bioguide_id}>
-                <Table.RowHeaderCell>
-                  <Link to={`/members/${encodeURIComponent(member.bioguide_id)}`}>{member.display_name}</Link>
-                  <Text as="div" size="1" color="gray">{member.bioguide_id}</Text>
-                </Table.RowHeaderCell>
-                <Table.Cell>{member.party}</Table.Cell>
-                <Table.Cell>{member.state}</Table.Cell>
-                <Table.Cell>{member.chamber ?? 'Not recorded'}</Table.Cell>
-                <Table.Cell>{member.district ?? 'At-large / not recorded'}</Table.Cell>
-                <Table.Cell>{member.term_start_year ?? 'Not recorded'}–{member.term_end_year ?? 'present'}</Table.Cell>
-              </Table.Row>
-            ))}
-          </Table.Body>
-        </Table.Root>
+        <ResponsiveTable label="Members" variant="surface" rows={members} rowKey={member => member.bioguide_id} columns={[
+          {
+            title: 'Member', kind: 'name',
+            cell: member => (
+              <>
+                <Link to={`/members/${encodeURIComponent(member.bioguide_id)}`}>{member.display_name}</Link>
+                <Text as="div" size="1" color="gray">{member.bioguide_id}</Text>
+              </>
+            ),
+          },
+          { title: 'Party', cell: member => member.party },
+          { title: 'State', cell: member => member.state },
+          { title: 'Chamber', cell: member => member.chamber ?? 'Not recorded' },
+          { title: 'District', cell: member => member.district ?? 'At-large / not recorded' },
+          { title: 'Term', cell: member => `${member.term_start_year ?? 'Not recorded'}–${member.term_end_year ?? 'present'}` },
+        ]} />
       ) : null}
 
       {!urlError ? <PageControls page={page} bounds={data} loading={loading} onChange={page => apply({ ...applied, page })} /> : null}

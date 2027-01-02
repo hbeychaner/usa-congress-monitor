@@ -1,4 +1,4 @@
-import { Avatar, Badge, Button, Card, DataList, Flex, Heading, SegmentedControl, Table, Text } from '@radix-ui/themes';
+import { Avatar, Badge, Button, Card, DataList, Flex, Heading, SegmentedControl, Text } from '@radix-ui/themes';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -9,6 +9,7 @@ import {
 import { fetchMemberTopics } from '../api/topics';
 import { AnalysisNotice } from '../components/AnalysisNotice';
 import { PageControls } from '../components/PageControls';
+import { ResponsiveTable } from '../components/ResponsiveTable';
 import { useRead } from '../hooks/useRead';
 import { HorizontalBarChart } from '../components/HorizontalBarChart';
 
@@ -177,26 +178,12 @@ export function MemberProfilePage() {
       {terms.length > 0 ? (
         <Card size="3">
           <Heading size="4" mb="2">Service History</Heading>
-          <Table.Root size="1">
-            <Table.Header>
-              <Table.Row>
-                <Table.ColumnHeaderCell>Congress</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>Chamber</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>Years</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>State</Table.ColumnHeaderCell>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {terms.map((term, index) => (
-                <Table.Row key={`${term.congress ?? index}-${term.chamber ?? ''}`}>
-                  <Table.Cell>{term.congress ?? '—'}</Table.Cell>
-                  <Table.Cell>{term.chamber ?? '—'}</Table.Cell>
-                  <Table.Cell>{term.start_year ?? '?'}–{term.end_year ?? 'present'}</Table.Cell>
-                  <Table.Cell>{term.state_name ?? term.state_code ?? '—'}{term.district != null ? ` (District ${term.district})` : ''}</Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Root>
+          <ResponsiveTable label="Service history" size="1" rows={terms} rowKey={(term, index) => `${term.congress ?? index}-${term.chamber ?? ''}`} columns={[
+            { title: 'Congress', cell: term => term.congress ?? '—' },
+            { title: 'Chamber', cell: term => term.chamber ?? '—' },
+            { title: 'Years', cell: term => `${term.start_year ?? '?'}–${term.end_year ?? 'present'}` },
+            { title: 'State', cell: term => `${term.state_name ?? term.state_code ?? '—'}${term.district != null ? ` (District ${term.district})` : ''}` },
+          ]} />
         </Card>
       ) : null}
 

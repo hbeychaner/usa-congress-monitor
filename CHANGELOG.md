@@ -51,6 +51,9 @@
 
 ### Changed
 
+- On phones, each row of a table is a block of labelled values, so titles are readable without
+  scrolling sideways. The filters of Bills and Members fold behind a button that shows how
+  many are active and names them (#44).
 - The header is 56 px high at every width; on phones it took up to 186 px. Small screens have
   a menu button, Search comes first, Admin is set apart, and the current section is marked on
   detail pages too. The server status appears only when there is a problem (#43).

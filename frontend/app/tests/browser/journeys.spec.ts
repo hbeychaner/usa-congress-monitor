@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import type * as Contracts from '../../src/shared/contracts/api';
-import { bill, billId, bills, expect, memberId, test, unavailable } from './fixtures';
+import { bill, billId, bills, expect, memberId, showFilters, test, unavailable } from './fixtures';
 
 async function finishLateResponse(page: Page, route: Route, status: number): Promise<void> {
   const response = page.waitForResponse(route.request().url());
@@ -116,6 +116,7 @@ test('bill links restore filters, reload, keyboard paging, resets and history wi
     has_votes: 'true', page: '2', limit: '50',
   });
   await expect(query).toHaveValue('health');
+  await showFilters(page);
   await expect(page.getByRole('textbox', { name: 'Congress', exact: true })).toHaveValue('119');
   await expect(page.getByRole('textbox', { name: 'Subject', exact: true })).toHaveValue('Health');
   await expect(page.getByRole('combobox').nth(0)).toHaveText('House');
@@ -129,6 +130,7 @@ test('bill links restore filters, reload, keyboard paging, resets and history wi
   expect(new URL(page.url()).searchParams.get('has_votes')).toBe('true');
 
   const beforeDraft = api.count('/api/v1/bills/recent');
+  await showFilters(page);
   await query.fill('education');
   await votes.press('Space');
   expect(api.count('/api/v1/bills/recent')).toBe(beforeDraft);
@@ -143,9 +145,11 @@ test('bill links restore filters, reload, keyboard paging, resets and history wi
   await page.goBack();
   await expect(page.getByText('Page 3 of 3', { exact: true })).toBeVisible();
   await expect(query).toHaveValue('health');
+  await showFilters(page);
   await expect(votes).toBeChecked();
   await page.goForward();
   await expect(query).toHaveValue('education');
+  await showFilters(page);
   await expect(votes).not.toBeChecked();
 });
 
@@ -157,13 +161,17 @@ test('member URLs retain historical parties and keyboard changes apply at page o
     query: 'Alex', state: 'California', chamber: 'House', party: 'Whig', page: '2', limit: '50',
   });
   await expect(page.getByRole('textbox', { name: 'Search', exact: true })).toHaveValue('Alex');
+  await showFilters(page);
   await expect(page.getByRole('textbox', { name: 'State', exact: true })).toHaveValue('California');
   await expect(party).toHaveText('Whig');
   await page.reload();
+  await expect(page.getByText('Page 2 of 3', { exact: true })).toBeVisible();
+  await showFilters(page);
   await expect(party).toHaveText('Whig');
   await page.getByRole('button', { name: 'Next', exact: true }).press('Enter');
   await expect(page.getByText('Page 3 of 3', { exact: true })).toBeVisible();
   const beforeDraft = api.count('/api/v1/members');
+  await showFilters(page);
   await party.press('Space');
   await expect(page.getByRole('option', { name: 'Whig', exact: true })).toBeFocused();
   await page.keyboard.press('i');
@@ -178,6 +186,7 @@ test('member URLs retain historical parties and keyboard changes apply at page o
   expect(new URL(page.url()).searchParams.get('party')).toBe('Independent');
   await page.goBack();
   await expect(page.getByText('Page 3 of 3', { exact: true })).toBeVisible();
+  await showFilters(page);
   await expect(party).toHaveText('Whig');
 });
 
@@ -237,6 +246,7 @@ test('search stays idle, restores a custom limit, groups results and distinguish
 
 test('advanced bill filters and order are restored, applied and kept when opening a search in Bills', async ({ page, api }) => {
   await page.goto('/bills?query=tax&party=other&enacted=true&sponsor=S000033&sort=introduced');
+  await showFilters(page);
   await expect(page.getByRole('textbox', { name: 'Sponsor ID', exact: true })).toHaveValue('S000033');
   await expect(page.getByRole('combobox', { name: 'Outcome', exact: true })).toHaveText('Became law');
   await expect(page.getByRole('combobox', { name: 'Sort by', exact: true })).toHaveText('Newest introduced');

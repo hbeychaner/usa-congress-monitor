@@ -1,10 +1,11 @@
-import { Badge, Card, Flex, Heading, Table, Text, TextField } from '@radix-ui/themes';
+import { Badge, Card, Flex, Heading, Text, TextField } from '@radix-ui/themes';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { fetchTopic } from '../api/topics';
 import type { TopicDetailResponse } from '../api/topics';
 import { HorizontalBarChart } from '../components/HorizontalBarChart';
 import { LabelOrigin } from '../components/LabelOrigin';
+import { ResponsiveTable } from '../components/ResponsiveTable';
 import { TrendLineChart } from '../components/TrendLineChart';
 import type { TrendSeries } from '../components/TrendLineChart';
 
@@ -124,26 +125,13 @@ export function TopicDetailPage() {
         ) : filteredBills.length === 0 ? (
           <Text as="p" color="gray">No bills match “{billQuery}”.</Text>
         ) : (
-          <Table.Root>
-            <Table.Header>
-              <Table.Row>
-                <Table.ColumnHeaderCell>Bill</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>Confidence</Table.ColumnHeaderCell>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {filteredBills.map((bill) => (
-                <Table.Row key={bill.bill_id}>
-                  <Table.RowHeaderCell>
-                    <Link to={`/bills/${encodeURIComponent(bill.bill_id)}`}>
-                      {bill.title || bill.bill_id}
-                    </Link>
-                  </Table.RowHeaderCell>
-                  <Table.Cell>{Math.round(bill.probability * 100)}%</Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Root>
+          <ResponsiveTable label="Related bills" rows={filteredBills} rowKey={bill => bill.bill_id} columns={[
+            {
+              title: 'Bill', kind: 'name',
+              cell: bill => <Link to={`/bills/${encodeURIComponent(bill.bill_id)}`}>{bill.title || bill.bill_id}</Link>,
+            },
+            { title: 'Confidence', cell: bill => `${Math.round(bill.probability * 100)}%` },
+          ]} />
         )}
       </Card>
     </Flex>

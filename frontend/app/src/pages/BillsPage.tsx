@@ -1,10 +1,12 @@
-import { Badge, Button, Card, Flex, Heading, Table, Text, TextField } from '@radix-ui/themes';
+import { Badge, Box, Button, Card, Flex, Heading, Text, TextField } from '@radix-ui/themes';
 import { useCallback, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 
 import { fetchRecentBills, type BillFilters, type BillSummary } from '../api/bills';
-import { AdvancedBillFilters, BasicBillFilters, hasAdvancedFilters } from '../components/BillFilterFields';
+import { AdvancedBillFilters, BasicBillFilters, describeBillFilters, hasAdvancedFilters } from '../components/BillFilterFields';
+import { FilterPanel } from '../components/FilterPanel';
 import { PageControls } from '../components/PageControls';
+import { ResponsiveTable } from '../components/ResponsiveTable';
 import { useRead } from '../hooks/useRead';
 import { useQueryForm } from '../hooks/useQueryForm';
 import { billQuery } from '../shared/queryState';
@@ -56,8 +58,8 @@ export function BillsPage() {
 
       <Card size="3" asChild>
         <form onSubmit={applyFilters}>
-          <Flex wrap="wrap" gap="3" align="end">
-            <label>
+          <Flex direction="column" gap="3">
+            <label className="filter-search">
               <Text as="div" size="2" mb="1" weight="medium">Search bills</Text>
               <TextField.Root
                 value={draft.query ?? ''}
@@ -65,15 +67,19 @@ export function BillsPage() {
                 placeholder="Words, sponsor, subject, or H.R. 3590"
               />
             </label>
-            <BasicBillFilters filters={draft} onChange={change} searching={Boolean(draft.query?.trim())} />
-            <Button type="submit">Apply filters</Button>
+            <FilterPanel active={describeBillFilters(applied)} appliedKey={requestKey}>
+              <Flex wrap="wrap" gap="3" align="end">
+                <BasicBillFilters filters={draft} onChange={change} searching={Boolean(draft.query?.trim())} />
+              </Flex>
+              <details open={hasAdvancedFilters(applied)} style={{ marginTop: 'var(--space-3)' }}>
+                <summary><Text size="2" weight="medium">More filters</Text></summary>
+                <Flex wrap="wrap" gap="3" align="end" mt="2">
+                  <AdvancedBillFilters filters={draft} onChange={change} />
+                </Flex>
+              </details>
+            </FilterPanel>
+            <Box><Button type="submit">Apply filters</Button></Box>
           </Flex>
-          <details open={hasAdvancedFilters(applied)} style={{ marginTop: 'var(--space-3)' }}>
-            <summary><Text size="2" weight="medium">More filters</Text></summary>
-            <Flex wrap="wrap" gap="3" align="end" mt="2">
-              <AdvancedBillFilters filters={draft} onChange={change} />
-            </Flex>
-          </details>
         </form>
       </Card>
 
@@ -81,32 +87,17 @@ export function BillsPage() {
       {!loading && !error && bills.length === 0 ? <Card size="3"><Text as="p">No bills match these filters.</Text></Card> : null}
 
       {bills.length > 0 ? (
-        <Table.Root variant="surface">
-          <Table.Header>
-            <Table.Row>
-              <Table.ColumnHeaderCell>Bill</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>Title</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>Congress</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>Chamber</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>Votes</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>{date.label}</Table.ColumnHeaderCell>
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            {bills.map((bill) => (
-              <Table.Row key={bill.bill_id}>
-                <Table.RowHeaderCell style={{ whiteSpace: 'nowrap' }}>
-                  <Link to={`/bills/${encodeURIComponent(bill.bill_id)}`}>{label(bill) || bill.bill_id}</Link>
-                </Table.RowHeaderCell>
-                <Table.Cell>{bill.title}</Table.Cell>
-                <Table.Cell>{bill.congress ?? '—'}</Table.Cell>
-                <Table.Cell>{bill.chamber ?? '—'}</Table.Cell>
-                <Table.Cell>{bill.vote_count ? <Badge color="blue">{bill.vote_count}</Badge> : '—'}</Table.Cell>
-                <Table.Cell style={{ whiteSpace: 'nowrap' }}>{date.of(bill)?.slice(0, 10) ?? '—'}</Table.Cell>
-              </Table.Row>
-            ))}
-          </Table.Body>
-        </Table.Root>
+        <ResponsiveTable label="Bills" variant="surface" rows={bills} rowKey={bill => bill.bill_id} columns={[
+          {
+            title: 'Bill', kind: 'name', nowrap: true,
+            cell: bill => <Link to={`/bills/${encodeURIComponent(bill.bill_id)}`}>{label(bill) || bill.bill_id}</Link>,
+          },
+          { title: 'Title', kind: 'text', cell: bill => bill.title },
+          { title: 'Congress', cell: bill => bill.congress ?? '—' },
+          { title: 'Chamber', cell: bill => bill.chamber ?? '—' },
+          { title: 'Votes', cell: bill => bill.vote_count ? <Badge color="blue">{bill.vote_count}</Badge> : '—' },
+          { title: date.label, nowrap: true, cell: bill => date.of(bill)?.slice(0, 10) ?? '—' },
+        ]} />
       ) : null}
 
       {!urlError ? <PageControls page={page} bounds={data} loading={loading} onChange={page => apply({ ...applied, page })} /> : null}
