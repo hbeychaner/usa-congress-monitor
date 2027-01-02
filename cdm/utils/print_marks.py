@@ -7,7 +7,7 @@ import re
 _QUOTES = re.compile(r"`+")
 # Struck-out text has a hyphen before every character: "-T-h-e -A-c-t -o-f -1-9-9-3".
 _STRUCK_TEXT = re.compile(r"(?<!\S)(?:-[A-Za-z]){3,}(?![A-Za-z])")
-_STRUCK_WORD = re.compile(r"(?<!\S)(?:-(?:--|\S))+(?!\S)")
+_STRUCK_WORD = re.compile(r"(?<!\S)(?=-)(?:-+[^\s-])*-*(?!\S)")
 # A struck hyphen prints as "--" and a struck dash as "---", before the next character's mark.
 _STRUCK_CHARACTER = re.compile(r"-(--(?=-\S|$)|\S)")
 
