@@ -1,4 +1,4 @@
-import { expect, test as base, type BrowserContext, type Route } from '@playwright/test';
+import { expect, test as base, type BrowserContext, type Page, type Route } from '@playwright/test';
 import type * as Contracts from '../../src/shared/contracts/api';
 
 type Handler = (route: Route, url: URL) => Promise<void>;
@@ -53,6 +53,13 @@ export function bills(url: URL): Contracts.BillsResponse {
       chamber: 'House', congress: 119, introduced_date: null, latest_action_date: null, updated_at: null, vote_count: 0,
     }],
   };
+}
+
+/** Filters are folded behind a button on narrow screens, and again after each change of the results. */
+export async function showFilters(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Apply filters', exact: true }).waitFor();
+  const toggle = page.getByRole('button', { name: /^Filters/ });
+  if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
 }
 
 export class ApiFixture {

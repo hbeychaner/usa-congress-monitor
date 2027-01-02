@@ -1,10 +1,11 @@
-import { Badge, Callout, Card, Flex, Grid, Heading, Progress, Select, Table, Text } from '@radix-ui/themes';
+import { Badge, Callout, Card, Flex, Grid, Heading, Progress, Select, Text } from '@radix-ui/themes';
 import { useEffect, useMemo, useState } from 'react';
 
 import { fetchIngestProgress, fetchMemberGraph, fetchPerspectives, startMemberGraph, startPerspectives, fetchSystemStatus, type IngestProgressResponse, type SystemStatusResponse } from '../api/admin';
 import { BuildStatusCard } from '../components/BuildStatusCard';
 import { BackupStatusCard } from '../components/BackupStatusCard';
 import { DataCoverageCard } from '../components/DataCoverageCard';
+import { ResponsiveTable } from '../components/ResponsiveTable';
 import { SourceFreshnessCard } from '../components/SourceFreshnessCard';
 import { TopicTrainingCard } from '../components/TopicTrainingCard';
 
@@ -243,37 +244,23 @@ export function AdminIngestPage() {
                         ) : filteredJobs.length === 0 ? (
                             <Text as="p">No active jobs match this status.</Text>
                         ) : (
-                            <Table.Root variant="surface">
-                                <Table.Header>
-                                    <Table.Row>
-                                        <Table.ColumnHeaderCell>Job</Table.ColumnHeaderCell>
-                                        <Table.ColumnHeaderCell>Status</Table.ColumnHeaderCell>
-                                        <Table.ColumnHeaderCell>Resource</Table.ColumnHeaderCell>
-                                        <Table.ColumnHeaderCell>Scope</Table.ColumnHeaderCell>
-                                        <Table.ColumnHeaderCell>Progress</Table.ColumnHeaderCell>
-                                        <Table.ColumnHeaderCell>Speed</Table.ColumnHeaderCell>
-                                        <Table.ColumnHeaderCell>ETA</Table.ColumnHeaderCell>
-                                    </Table.Row>
-                                </Table.Header>
-                                <Table.Body>
-                                    {filteredJobs.map((job) => (
-                                        <Table.Row key={job.job_id}>
-                                            <Table.RowHeaderCell>{job.job_id.replace('ingest:', '').slice(0, 10)}</Table.RowHeaderCell>
-                                            <Table.Cell><Badge variant="soft">{job.status}</Badge></Table.Cell>
-                                            <Table.Cell>{job.resource}</Table.Cell>
-                                            <Table.Cell>{job.from_date || job.to_date ? `${formatDate(job.from_date)} to ${formatDate(job.to_date)}` : job.congress ? `Congress ${job.congress}` : 'All'}</Table.Cell>
-                                            <Table.Cell style={{ minWidth: 120 }}>
-                                                <Flex direction="column" gap="1">
-                                                    <Progress value={job.target > 0 ? Math.min(100, (job.hydrated / job.target) * 100) : 0} size="2" />
-                                                    <Text size="1" color="gray">{job.hydrated.toLocaleString()} / {job.target.toLocaleString()}</Text>
-                                                </Flex>
-                                            </Table.Cell>
-                                            <Table.Cell>{job.rate_per_hour > 0 ? `${job.rate_per_hour.toLocaleString()}/h` : 'n/a'}</Table.Cell>
-                                            <Table.Cell>{job.eta ? formatEta(job.eta) : 'n/a'}</Table.Cell>
-                                        </Table.Row>
-                                    ))}
-                                </Table.Body>
-                            </Table.Root>
+                            <ResponsiveTable label="Active ingest jobs" variant="surface" rows={filteredJobs} rowKey={job => job.job_id} columns={[
+                                { title: 'Job', kind: 'name', cell: job => job.job_id.replace('ingest:', '').slice(0, 10) },
+                                { title: 'Status', cell: job => <Badge variant="soft">{job.status}</Badge> },
+                                { title: 'Resource', cell: job => job.resource },
+                                { title: 'Scope', cell: job => job.from_date || job.to_date ? `${formatDate(job.from_date)} to ${formatDate(job.to_date)}` : job.congress ? `Congress ${job.congress}` : 'All' },
+                                {
+                                    title: 'Progress',
+                                    cell: job => (
+                                        <Flex direction="column" gap="1" minWidth="120px">
+                                            <Progress value={job.target > 0 ? Math.min(100, (job.hydrated / job.target) * 100) : 0} size="2" />
+                                            <Text size="1" color="gray">{job.hydrated.toLocaleString()} / {job.target.toLocaleString()}</Text>
+                                        </Flex>
+                                    ),
+                                },
+                                { title: 'Speed', cell: job => job.rate_per_hour > 0 ? `${job.rate_per_hour.toLocaleString()}/h` : 'n/a' },
+                                { title: 'ETA', cell: job => job.eta ? formatEta(job.eta) : 'n/a' },
+                            ]} />
                         )}
                     </Card>
                 </>
@@ -303,30 +290,14 @@ export function AdminIngestPage() {
                     <Card size="3">
                         <Heading size="4" mb="2">Job Ledger</Heading>
                         {Object.keys(systemStatus.jobs).length > 0 ? (
-                            <Table.Root variant="surface">
-                                <Table.Header>
-                                    <Table.Row>
-                                        <Table.ColumnHeaderCell>Kind</Table.ColumnHeaderCell>
-                                        <Table.ColumnHeaderCell>Queued</Table.ColumnHeaderCell>
-                                        <Table.ColumnHeaderCell>Running</Table.ColumnHeaderCell>
-                                        <Table.ColumnHeaderCell>Retrying</Table.ColumnHeaderCell>
-                                        <Table.ColumnHeaderCell>Succeeded</Table.ColumnHeaderCell>
-                                        <Table.ColumnHeaderCell>Failed</Table.ColumnHeaderCell>
-                                    </Table.Row>
-                                </Table.Header>
-                                <Table.Body>
-                                    {Object.entries(systemStatus.jobs).map(([kind, counts]) => (
-                                        <Table.Row key={kind}>
-                                            <Table.RowHeaderCell>{kind}</Table.RowHeaderCell>
-                                            <Table.Cell>{counts.queued.toLocaleString()}</Table.Cell>
-                                            <Table.Cell>{counts.running.toLocaleString()}</Table.Cell>
-                                            <Table.Cell>{counts.retrying.toLocaleString()}</Table.Cell>
-                                            <Table.Cell>{counts.succeeded.toLocaleString()}</Table.Cell>
-                                            <Table.Cell>{counts.failed.toLocaleString()}</Table.Cell>
-                                        </Table.Row>
-                                    ))}
-                                </Table.Body>
-                            </Table.Root>
+                            <ResponsiveTable label="Job ledger" variant="surface" rows={Object.entries(systemStatus.jobs)} rowKey={([kind]) => kind} columns={[
+                                { title: 'Kind', kind: 'name', cell: ([kind]) => kind },
+                                { title: 'Queued', cell: ([, counts]) => counts.queued.toLocaleString() },
+                                { title: 'Running', cell: ([, counts]) => counts.running.toLocaleString() },
+                                { title: 'Retrying', cell: ([, counts]) => counts.retrying.toLocaleString() },
+                                { title: 'Succeeded', cell: ([, counts]) => counts.succeeded.toLocaleString() },
+                                { title: 'Failed', cell: ([, counts]) => counts.failed.toLocaleString() },
+                            ]} />
                         ) : <Text as="p" color="gray">No jobs recorded in the ledger.</Text>}
                     </Card>
                 </>

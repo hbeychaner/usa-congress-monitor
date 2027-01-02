@@ -53,7 +53,7 @@ test('the menu works by keyboard and closes after use', async ({ page }, info) =
   await expect(menu).toBeFocused();
 
   await menu.click();
-  await page.getByRole('main').click({ position: { x: 5, y: 600 } });
+  await page.mouse.click(5, 700);
   await expect(nav).toBeHidden();
 
   await menu.click();

@@ -328,3 +328,78 @@ pre {
         border-radius: 0;
     }
 }
+.responsive-table [data-nowrap] {
+    white-space: nowrap;
+}
+
+.filter-toggle {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .responsive-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .responsive-table :is(table, tbody) {
+        display: block;
+        height: auto;
+    }
+
+    .responsive-table tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem 1rem;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .responsive-table tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    .responsive-table tbody :is(td, th) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        height: auto;
+        padding: 0;
+        box-shadow: none;
+        overflow-wrap: anywhere;
+    }
+
+    .responsive-table tbody [data-kind] {
+        display: block;
+        flex: 1 0 100%;
+    }
+
+    .responsive-table tbody td:not([data-kind])::before {
+        content: attr(data-title);
+        color: var(--muted);
+    }
+
+    .filter-toggle {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+    }
+
+    .filter-panel {
+        display: none;
+    }
+
+    .filter-panel[data-open="true"] {
+        display: block;
+    }
+}
+
+@media (min-width: 701px) {
+    .filter-search {
+        max-width: 420px;
+    }
+}
