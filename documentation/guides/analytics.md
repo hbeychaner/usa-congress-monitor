@@ -173,7 +173,9 @@ This intentionally excludes earlier title-dominated Congresses unless overridden
 [TopicModeler.fit](../../cdm/utils/topic_modeler.py#L201) creates BERTopic with:
 
 - supplied sentence embeddings;
-- `CountVectorizer` English plus legislative stopwords;
+- `CountVectorizer` with the shared stop words in
+  [AnalyticsStopWords](../../cdm/utils/stop_words.py): spaCy's defaults plus the legislative
+  and drafting words of [StopWordConfig](../../cdm/config/stop_words.py). Search does not use this list, so "constitutional amendment" stays findable;
 - alphabetic tokens of at least three letters, unigrams/bigrams, `min_df=5`;
 - maximal marginal relevance representation with diversity 0.4;
 - default minimum topic size 25 and 15 top words;
@@ -346,8 +348,8 @@ document text if full text is missing.
 Party labels are not reconstructed for the date of each bill.
 
 [BoilerplateLearner](../../cdm/perspectives/boilerplate.py) derives common terms
-across topics in addition to fixed drafting stopwords.
-[Tokenizer](../../cdm/perspectives/terms.py#L138) removes boilerplate, normalizes
+across topics in addition to the same shared stop words.
+[Tokenizer](../../cdm/perspectives/terms.py#L26) removes boilerplate, normalizes
 simple plurals, and builds two-to-three-word phrases without crossing configured
 sentence/punctuation breaks. Sponsor names and name/place credits are filtered.
 
@@ -364,7 +366,7 @@ Failed splits can remain in persistence; `PartyService.topic` removes their
 `perspectives` from the served response. Other party evidence is built before
 the split checks and is not equivalent to a passing cluster split.
 
-[DistinctiveTerms.top](../../cdm/perspectives/terms.py#L226) ranks binary phrase
+[DistinctiveTerms.top](../../cdm/perspectives/terms.py#L114) ranks binary phrase
 presence using smoothed log-odds z-scores, rather than raw term frequency.
 [TermEvidence.describe](../../cdm/perspectives/evidence.py#L25) records bill and
 unique-sponsor support plus example bill references. Default requirements are

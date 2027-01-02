@@ -51,6 +51,10 @@
 
 ### Changed
 
+- Topics and party word clouds use one stop word list: spaCy's defaults plus the legislative
+  and drafting words. Topics no longer pick words such as "subsection", and "fire", "system"
+  and "interest" can appear again. Published topics change when they are next trained. Search
+  keeps all of these words (#111).
 - `/bills/recent` and `/search` reject unknown parameters and bill types instead of ignoring
   them or finding nothing, because a misspelled filter returned unfiltered results (#33).
 - The ingestion guide starts with the table of every source and its schedule, the README

@@ -8,131 +8,19 @@ from collections.abc import Sequence
 
 import numpy as np
 from numpy.typing import NDArray
-from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, CountVectorizer
+from sklearn.feature_extraction.text import CountVectorizer
 
 from cdm.config import PerspectiveConfig
+from cdm.config.stop_words import StopWordConfig
 from cdm.perspectives.lexicon import BoilerplateLexicon
-from cdm.utils.topic_modeler import ALPHA_TOKEN_PATTERN, BOILERPLATE_STOPWORDS
+from cdm.utils.stop_words import AnalyticsStopWords
+from cdm.utils.topic_modeler import ALPHA_TOKEN_PATTERN
 
 SEGMENT_BREAK = re.compile(r"[.;:!?]")
 POOL = 3
 TOKEN = re.compile(ALPHA_TOKEN_PATTERN)
 ROMAN_NUMERAL = re.compile(r"^(?=[ivxlc]+$)c{0,3}(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$")
-# Bill-drafting and printing boilerplate that says how a bill is written, not what it does.
-DRAFTING_STOPWORDS = frozenset(
-    [
-        "short",
-        "cite",
-        "introduce",
-        "introduced",
-        "refer",
-        "referred",
-        "doc",
-        "session",
-        "publishing",
-        "printing",
-        "assemble",
-        "assembled",
-        "congressional",
-        "enact",
-        "enacted",
-        "enactment",
-        "strike",
-        "insert",
-        "subsection",
-        "paragraph",
-        "subparagraph",
-        "clause",
-        "indent",
-        "redesignate",
-        "amend",
-        "follow",
-        "new",
-        "term",
-        "mean",
-        "include",
-        "respect",
-        "appropriate",
-        "carry",
-        "general",
-        "head",
-        "purpose",
-        "house",
-        "senate",
-        "representatives",
-        "america",
-        "committee",
-        "government",
-        "office",
-        "bills",
-        "motion",
-        "debatable",
-        "debate",
-        "debated",
-        "joint",
-        "disapproval",
-        "disapprove",
-        "notwithstanding",
-        "sponsor",
-        "sponsors",
-        "respectively",
-        "dispose",
-        "disposed",
-        "procedure",
-        "procedures",
-        "month",
-        "months",
-        "date",
-        "dates",
-        "day",
-        "days",
-        "later",
-        "calendar",
-        "stat",
-        "september",
-        "january",
-        "february",
-        "march",
-        "april",
-        "june",
-        "july",
-        "august",
-        "october",
-        "november",
-        "december",
-        "sentence",
-        "proviso",
-        "comply",
-        "compliance",
-        "equally",
-        "divide",
-        "reconsider",
-        "waive",
-        "intervene",
-        "recognition",
-        "referral",
-        "discharge",
-        "paygo",
-        "previous",
-        "question",
-        "opponent",
-        "designee",
-        "constitutional",
-        "disagree",
-        "proceed",
-        "adoption",
-        "passage",
-        "leader",
-        "standing",
-        "exercise",
-        "rulemake",
-        "attest",
-        "clerk",
-    ]
-)
-STOP_WORDS = frozenset(
-    ENGLISH_STOP_WORDS.union(BOILERPLATE_STOPWORDS).union(DRAFTING_STOPWORDS)
-)
+STOP_WORDS = AnalyticsStopWords(StopWordConfig()).words
 
 
 class Tokenizer:

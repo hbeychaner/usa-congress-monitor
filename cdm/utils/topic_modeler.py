@@ -19,12 +19,13 @@ import numpy as np
 from bertopic import BERTopic
 from bertopic.representation import MaximalMarginalRelevance
 from sentence_transformers import SentenceTransformer
-from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, CountVectorizer
+from sklearn.feature_extraction.text import CountVectorizer
 
 from cdm.config.topic_analysis import TopicModelerConfig
 from cdm.store.embedding_store import EmbeddingStore
 from cdm.utils.cached_embedder import EMBED_CHUNK_SIZE, CachedEmbedder, EmbeddingJob
 from cdm.utils.metasubjects import TopicVector
+from cdm.utils.stop_words import AnalyticsStopWords
 from cdm.utils.topic_records import TopicSummaryRow, TopicTimeBin
 from cdm.utils.topic_terms import dedupe_terms, keyword_label
 
@@ -32,7 +33,6 @@ _HTML_TAG = re.compile(r"<[^>]+>")
 _WHITESPACE = re.compile(r"\s+")
 _DEFAULT_CONFIG = TopicModelerConfig()
 
-BOILERPLATE_STOPWORDS = list(_DEFAULT_CONFIG.boilerplate_stopwords)
 TOP_N_WORDS = _DEFAULT_CONFIG.top_n_words
 ALPHA_TOKEN_PATTERN = _DEFAULT_CONFIG.alpha_token_pattern
 
@@ -207,14 +207,11 @@ class TopicModeler:
         if not documents:
             raise ValueError("no documents to fit")
         self._documents = documents
-        stop_words = list(
-            ENGLISH_STOP_WORDS.union(self.config.boilerplate_stopwords)
-        )
         embedder = self._embedder()
         self._model = BERTopic(
             embedding_model=embedder,
             vectorizer_model=CountVectorizer(
-                stop_words=stop_words,
+                stop_words=sorted(AnalyticsStopWords(self.config.stop_words).words),
                 ngram_range=(1, 2),
                 min_df=5,
                 token_pattern=self.config.alpha_token_pattern,
