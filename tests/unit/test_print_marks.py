@@ -14,6 +14,8 @@ from cdm.utils.print_marks import PrintMarks
             "The Congress as a \n\"Act of \n1993''.",
         ),
         ("-S-E-C-. -2-. -F-I-N-D-I-N-G-S-. -(-1-) text", "SEC. 2. FINDINGS. (1) text"),
+        ("-T-I-T-L-E -I----D-u-t-i-e-s-.----T-h-e", "TITLE I--Duties.--The"),
+        ("-l-o-w---i-n-c-o-m-e -s-e-l-f-- -m-e-a-n-s---", "low-income self- means--"),
         ("the ``Small Business Act''", "the \"Small Business Act''"),
         ("long-term H-1B A-10 -5 -a-b -- ------- ___", None),
         ("general.--the act X-Y-Z", None),
