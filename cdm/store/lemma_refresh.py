@@ -13,52 +13,20 @@ from cdm.store.opensearch import read_alias, write_alias
 
 
 class LemmaRefreshReport(BaseModel):
-    long_bills: int = 0
+    selected: int = 0
     updated: int = 0
     unchanged: int = 0
     changed_meanwhile: list[str] = []
 
 
-class LongTextLemmaRefresh:
-    """Replaces lemmas that were computed from only the start of a long text."""
+class LemmaUpdater:
+    """Recomputes the lemmas of one bill, unless it changes in the meantime."""
 
-    _SCAN_PAGE = 100
-
-    def __init__(
-        self, client: Elasticsearch, lemmatize: Callable[[str], str], logger: logging.Logger
-    ) -> None:
+    def __init__(self, client: Elasticsearch, lemmatize: Callable[[str], str]) -> None:
         self._client = client
         self._lemmatize = lemmatize
-        self._logger = logger
 
-    def run(
-        self, longer_than: int, part: int = 0, parts: int = 1, after: str = ""
-    ) -> LemmaRefreshReport:
-        """Refresh every *parts*-th long bill, so that several runs can share the work."""
-        # All ids first: lemmatizing takes longer than a scan may stay open.
-        selected = sorted(
-            bill_id for bill_id in self._long_bills(longer_than) if bill_id > after
-        )[part::parts]
-        report = LemmaRefreshReport(long_bills=len(selected))
-        for position, bill_id in enumerate(selected, start=1):
-            self._refresh(bill_id, report)
-            self._logger.info("Checked %s of %s: %s", position, len(selected), bill_id)
-        return report
-
-    def _long_bills(self, longer_than: int) -> Iterator[str]:
-        for hit in scan(
-            self._client,
-            index=read_alias("bill"),
-            query={
-                "query": {"exists": {"field": "full_text_lemma"}},
-                "_source": ["full_text"],
-            },
-            size=self._SCAN_PAGE,
-        ):
-            if len(hit["_source"].get("full_text") or "") > longer_than:
-                yield hit["_id"]
-
-    def _refresh(self, bill_id: str, report: LemmaRefreshReport) -> None:
+    def refresh(self, bill_id: str, report: LemmaRefreshReport) -> None:
         stored = self._client.get(
             index=read_alias("bill"),
             id=bill_id,
@@ -80,3 +48,43 @@ class LongTextLemmaRefresh:
             report.changed_meanwhile.append(bill_id)
             return
         report.updated += 1
+
+
+class LongTextLemmaRefresh:
+    """Replaces lemmas that were computed from only the start of a long text."""
+
+    _SCAN_PAGE = 100
+
+    def __init__(
+        self, client: Elasticsearch, updater: LemmaUpdater, logger: logging.Logger
+    ) -> None:
+        self._client = client
+        self._updater = updater
+        self._logger = logger
+
+    def run(
+        self, longer_than: int, part: int = 0, parts: int = 1, after: str = ""
+    ) -> LemmaRefreshReport:
+        """Refresh every *parts*-th long bill, so that several runs can share the work."""
+        # All ids first: lemmatizing takes longer than a scan may stay open.
+        selected = sorted(
+            bill_id for bill_id in self._long_bills(longer_than) if bill_id > after
+        )[part::parts]
+        report = LemmaRefreshReport(selected=len(selected))
+        for position, bill_id in enumerate(selected, start=1):
+            self._updater.refresh(bill_id, report)
+            self._logger.info("Checked %s of %s: %s", position, len(selected), bill_id)
+        return report
+
+    def _long_bills(self, longer_than: int) -> Iterator[str]:
+        for hit in scan(
+            self._client,
+            index=read_alias("bill"),
+            query={
+                "query": {"exists": {"field": "full_text_lemma"}},
+                "_source": ["full_text"],
+            },
+            size=self._SCAN_PAGE,
+        ):
+            if len(hit["_source"].get("full_text") or "") > longer_than:
+                yield hit["_id"]

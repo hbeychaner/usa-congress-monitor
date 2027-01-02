@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cdm.config import get_config
-from cdm.store.lemma_refresh import LongTextLemmaRefresh
+from cdm.store.lemma_refresh import LemmaUpdater, LongTextLemmaRefresh
 from cdm.utils.lemmatize import lemmatize_text
 from cdm.workers.operations import OperationsContainer
 
@@ -28,9 +28,9 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     logging.getLogger("elastic_transport").setLevel(logging.WARNING)
+    client = OperationsContainer(get_config()).elastic_client
     refresh = LongTextLemmaRefresh(
-        OperationsContainer(get_config()).elastic_client, lemmatize_text,
-        logging.getLogger(__name__),
+        client, LemmaUpdater(client, lemmatize_text), logging.getLogger(__name__)
     )
     print(refresh.run(args.longer_than, args.part, args.parts, args.after).model_dump_json(indent=2))
 

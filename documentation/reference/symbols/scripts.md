@@ -154,6 +154,12 @@ Generated from declarations; see the catalogue scope in the index.
 
 - function: [`main() -> None`](../../../scripts/refresh_long_lemmas.py#L22)
 
+## scripts/remove_print_marks.py
+
+[Source](../../../scripts/remove_print_marks.py)
+
+- function: [`main() -> None`](../../../scripts/remove_print_marks.py#L22)
+
 ## scripts/repair_amendment_links.py
 
 [Source](../../../scripts/repair_amendment_links.py)

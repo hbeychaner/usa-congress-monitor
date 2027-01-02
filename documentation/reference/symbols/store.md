@@ -390,15 +390,17 @@ No declarations in this module.
 [Source](../../../cdm/store/lemma_refresh.py)
 
 - class: [`LemmaRefreshReport(BaseModel)`](../../../cdm/store/lemma_refresh.py#L15)
-- field: [`LemmaRefreshReport.long_bills: int`](../../../cdm/store/lemma_refresh.py#L16)
+- field: [`LemmaRefreshReport.selected: int`](../../../cdm/store/lemma_refresh.py#L16)
 - field: [`LemmaRefreshReport.updated: int`](../../../cdm/store/lemma_refresh.py#L17)
 - field: [`LemmaRefreshReport.unchanged: int`](../../../cdm/store/lemma_refresh.py#L18)
 - field: [`LemmaRefreshReport.changed_meanwhile: list[str]`](../../../cdm/store/lemma_refresh.py#L19)
-- class: [`LongTextLemmaRefresh()`](../../../cdm/store/lemma_refresh.py#L22)
-- function: [`LongTextLemmaRefresh.__init__(self, client: Elasticsearch, lemmatize: Callable[[str], str], logger: logging.Logger) -> None`](../../../cdm/store/lemma_refresh.py#L27)
-- function: [`LongTextLemmaRefresh.run(self, longer_than: int, part: int=0, parts: int=1, after: str='') -> LemmaRefreshReport`](../../../cdm/store/lemma_refresh.py#L34)
-- function: [`LongTextLemmaRefresh._long_bills(self, longer_than: int) -> Iterator[str]`](../../../cdm/store/lemma_refresh.py#L48)
-- function: [`LongTextLemmaRefresh._refresh(self, bill_id: str, report: LemmaRefreshReport) -> None`](../../../cdm/store/lemma_refresh.py#L61)
+- class: [`LemmaUpdater()`](../../../cdm/store/lemma_refresh.py#L22)
+- function: [`LemmaUpdater.__init__(self, client: Elasticsearch, lemmatize: Callable[[str], str]) -> None`](../../../cdm/store/lemma_refresh.py#L25)
+- function: [`LemmaUpdater.refresh(self, bill_id: str, report: LemmaRefreshReport) -> None`](../../../cdm/store/lemma_refresh.py#L29)
+- class: [`LongTextLemmaRefresh()`](../../../cdm/store/lemma_refresh.py#L53)
+- function: [`LongTextLemmaRefresh.__init__(self, client: Elasticsearch, updater: LemmaUpdater, logger: logging.Logger) -> None`](../../../cdm/store/lemma_refresh.py#L58)
+- function: [`LongTextLemmaRefresh.run(self, longer_than: int, part: int=0, parts: int=1, after: str='') -> LemmaRefreshReport`](../../../cdm/store/lemma_refresh.py#L65)
+- function: [`LongTextLemmaRefresh._long_bills(self, longer_than: int) -> Iterator[str]`](../../../cdm/store/lemma_refresh.py#L79)
 
 ## cdm/store/mapping_validation.py
 
@@ -491,6 +493,21 @@ No declarations in this module.
 - function: [`PerspectiveRepository._legacy_read(self, congress: int) -> tuple[list[TopicPerspectives], str \| None]`](../../../cdm/store/perspective_repository.py#L112)
 - function: [`PerspectiveRepository.snapshot(self, congress: int) -> PerspectiveSnapshot`](../../../cdm/store/perspective_repository.py#L142)
 - function: [`PerspectiveRepository.replace(self, congress: int, model_version: str, built_at: datetime, results: Sequence[TopicPerspectives], *, expected: PerspectiveSnapshot \| None=None) -> int`](../../../cdm/store/perspective_repository.py#L162)
+
+## cdm/store/print_mark_repair.py
+
+[Source](../../../cdm/store/print_mark_repair.py)
+
+- class: [`QuoteRepairReport(BaseModel)`](../../../cdm/store/print_mark_repair.py#L27)
+- field: [`QuoteRepairReport.found: int`](../../../cdm/store/print_mark_repair.py#L28)
+- field: [`QuoteRepairReport.updated: int`](../../../cdm/store/print_mark_repair.py#L29)
+- field: [`QuoteRepairReport.changed_meanwhile: int`](../../../cdm/store/print_mark_repair.py#L30)
+- class: [`PrintMarkRepair()`](../../../cdm/store/print_mark_repair.py#L33)
+- function: [`PrintMarkRepair.__init__(self, client: Elasticsearch, updater: LemmaUpdater, logger: logging.Logger) -> None`](../../../cdm/store/print_mark_repair.py#L36)
+- function: [`PrintMarkRepair.recompute_struck_text(self) -> LemmaRefreshReport`](../../../cdm/store/print_mark_repair.py#L43)
+- field: [`PrintMarkRepair.recompute_struck_text.spelled_out: JsonObject`](../../../cdm/store/print_mark_repair.py#L44)
+- function: [`PrintMarkRepair.drop_quote_marks(self, limit: int, per_second: float, page_size: int=100) -> QuoteRepairReport`](../../../cdm/store/print_mark_repair.py#L57)
+- field: [`PrintMarkRepair.drop_quote_marks.query: JsonObject`](../../../cdm/store/print_mark_repair.py#L61)
 
 ## cdm/store/text_versions.py
 

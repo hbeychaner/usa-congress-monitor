@@ -76,6 +76,10 @@
 
 ### Fixed
 
+- Struck-out passages in bills of 1993 and 1994 are searchable. GovInfo prints them with a
+  hyphen before every letter, so each letter had become a word. The backticks that GovInfo
+  prints as opening quotes no longer break phrases. `scripts/remove_print_marks.py` updates
+  bills stored earlier without changing their published text (#112).
 - Member search requires every word of the search to fit the member, so an exact phrase or the
   name of a bill no longer lists dozens of unrelated members. Six of the nine fields it used
   were not indexed: "TX" and "New York" now find the members of those states. Initials,
