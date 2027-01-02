@@ -282,6 +282,16 @@ No declarations in this module.
 - field: [`LocalCapacityPolicy.minimum_free_disk_bytes: int`](../../../cdm/config/local_capacity.py#L8)
 - field: [`LocalCapacityPolicy.command_timeout_seconds: int`](../../../cdm/config/local_capacity.py#L9)
 
+## cdm/config/member_search.py
+
+[Source](../../../cdm/config/member_search.py)
+
+- class: [`MemberSearchConfig(BaseModel)`](../../../cdm/config/member_search.py#L6)
+- field: [`MemberSearchConfig.titles: frozenset[str]`](../../../cdm/config/member_search.py#L10)
+- field: [`MemberSearchConfig.party_prefix: int`](../../../cdm/config/member_search.py#L14)
+- field: [`MemberSearchConfig.exact_boost: float`](../../../cdm/config/member_search.py#L15)
+- field: [`MemberSearchConfig.state_boost: float`](../../../cdm/config/member_search.py#L16)
+
 ## cdm/config/query_reads.py
 
 [Source](../../../cdm/config/query_reads.py)
