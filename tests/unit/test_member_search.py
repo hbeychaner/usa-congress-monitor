@@ -41,7 +41,8 @@ def test_titles_and_initials_are_not_required() -> None:
     assert len(words["bool"]["must"]) == 2
 
 
-def test_quoted_text_is_not_split_into_words() -> None:
-    query = BUILDER.build('"John Boehner"')
+@pytest.mark.parametrize("text", ['"John Boehner"', "“John Boehner”"])
+def test_quoted_text_is_not_split_into_words(text: str) -> None:
+    query = BUILDER.build(text)
 
     assert not any("bool" in part for part in query["bool"]["should"])

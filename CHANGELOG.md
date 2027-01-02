@@ -4,6 +4,10 @@
 
 ### Added
 
+- Words in quotes are searched as a phrase: bills must contain them together and in that
+  order, and near matches are not added. Quotes can be combined with other words and
+  filters. Word endings and small words such as "the" are ignored, because the index stores
+  base forms, so a phrase made mostly of small words still finds too much (#123).
 - Start with a search on the home page. Results appear there, with a link to all results
   and filters. Without a search, the page shows the latest bill activity and votes, the age
   of the data and questions that open real results. `/api/v1/votes/recent` lists the newest

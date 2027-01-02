@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import type { BillFilters } from '../api/bills';
 import { fetchSearch } from '../api/search';
 import { AdvancedBillFilters, BasicBillFilters } from '../components/BillFilterFields';
+import { PhraseHint } from '../components/PhraseHint';
 import { SearchBox } from '../components/SearchBox';
 import { SearchResults } from '../components/SearchResults';
 import { useRead } from '../hooks/useRead';
@@ -37,6 +38,7 @@ export function SearchPage() {
                     value={query} loading={loading}
                     onChange={value => setDraft({ ...draft, query: value })} onSubmit={() => apply(draft)}
                 />
+                <PhraseHint />
             </Card>
 
             <Card size="3">

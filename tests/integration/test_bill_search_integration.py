@@ -98,6 +98,14 @@ def client() -> Iterator[Mock]:
         ("LAKES AND RIVERS", [SPONSORED]),
         ("inlnd waters", [SPONSORED]),
         ("zebra", []),
+        ('"harbor lights act"', [REAL, REPEAL, MENTION]),
+        ('"lights harbor act"', []),
+        ('"lantern keeper report"', [SUMMARY_ONLY]),
+        ("“lantern keeper” strike", [MENTION]),
+        ('"harbor lights" "lantern keeper"', [MENTION]),
+        ('"harbor lights" lantern', [MENTION]),
+        ('"inlnd waters"', []),
+        ('"lantern keeper strike annually section"', []),
     ],
 )
 def test_expected_bills_in_expected_order(

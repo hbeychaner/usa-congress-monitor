@@ -14,6 +14,7 @@ from cdm.data_collection.id_utils import IdPrefix
 from cdm.store.client import SearchCompletion
 from cdm.store.member_search import MemberQueryBuilder
 from cdm.store.opensearch import read_alias
+from cdm.store.search_text import SearchText
 from cdm.utils.json_types import JsonObject
 
 # The order in which the groups are listed.
@@ -140,7 +141,7 @@ class SearchService:
         return SearchPage(items=items, total=found.total.value)
 
     def _state_results(self, text: str, limit: int, offset: int) -> SearchPage:
-        needle = text.lower()
+        needle = (SearchText.parse(text).only_phrase or text).lower()
         found = [
             SearchResultItem(
                 id=state.code, result_type="state", title=state.name, subtitle=state.code

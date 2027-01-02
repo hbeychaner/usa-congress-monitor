@@ -6,6 +6,7 @@ import { fetchRecentBills, type BillFilters, type BillSummary } from '../api/bil
 import { AdvancedBillFilters, BasicBillFilters, describeBillFilters, hasAdvancedFilters } from '../components/BillFilterFields';
 import { FilterPanel } from '../components/FilterPanel';
 import { PageControls } from '../components/PageControls';
+import { PhraseHint } from '../components/PhraseHint';
 import { ResponsiveTable } from '../components/ResponsiveTable';
 import { useRead } from '../hooks/useRead';
 import { useQueryForm } from '../hooks/useQueryForm';
@@ -67,6 +68,7 @@ export function BillsPage() {
                 placeholder="Words, sponsor, subject, or H.R. 3590"
               />
             </label>
+            <PhraseHint />
             <FilterPanel active={describeBillFilters(applied)} appliedKey={requestKey}>
               <Flex wrap="wrap" gap="3" align="end">
                 <BasicBillFilters filters={draft} onChange={change} searching={Boolean(draft.query?.trim())} />

@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from cdm.config.member_search import MemberSearchConfig
+from cdm.store.search_text import SearchText
 from cdm.utils.json_types import JsonObject
 
-_QUOTE = '"'
 _MARKS = ".,;:()"
 
 
@@ -21,8 +21,8 @@ class MemberQueryBuilder:
         self._config = config or MemberSearchConfig()
 
     def build(self, text: str) -> JsonObject:
-        quoted = len(text) > 2 and text.startswith(_QUOTE) and text.endswith(_QUOTE)
-        text = text.strip(_QUOTE).strip() if quoted else text.strip()
+        phrase = SearchText.parse(text).only_phrase
+        text = phrase or text.strip()
         boost = self._config.exact_boost
         choices: list[JsonObject] = [
             {"term": {"bioguide_id": {"value": text.upper(), "boost": boost}}},
@@ -32,7 +32,7 @@ class MemberQueryBuilder:
                 if text.casefold() in (name.casefold(), code.casefold())
             ]),
         ]
-        words = [] if quoted else self._words(text)
+        words = [] if phrase else self._words(text)
         if words:
             choices.append({
                 "bool": {
