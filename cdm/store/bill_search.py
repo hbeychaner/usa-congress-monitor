@@ -128,23 +128,18 @@ class BillQueryBuilder:
         return {"dis_max": {"queries": tiers}}
 
     def phrase(self, text: str) -> JsonObject:
-        """Bills that contain the words of *text* together and in this order.
-
-        The index holds base forms without stop words, so both are ignored.
-        """
-        lemmas = self._lemmatize(text)
-        titles: list[JsonObject] = [
-            {"match_phrase": {"title": text}},
-            self._nested("titles", {"match_phrase": {"titles.title": text}}),
-        ]
-        if not lemmas:
-            return self._tier(MatchTier.TITLE_PHRASE, titles)
-        titles.append({"match_phrase": {"title_lemma": lemmas}})
+        """Bills that contain exactly the words of *text*, together and in this order."""
         return {
             "dis_max": {
                 "queries": [
-                    self._tier(MatchTier.TITLE_PHRASE, titles),
-                    self._body_phrase(lemmas),
+                    self._tier(MatchTier.TITLE_PHRASE, [
+                        {"match_phrase": {"title": text}},
+                        self._nested("titles", {"match_phrase": {"titles.title": text}}),
+                    ]),
+                    self._tier(MatchTier.BODY_PHRASE, [
+                        {"match_phrase": {"full_text.exact": text}},
+                        self._nested("summaries", {"match_phrase": {"summaries.text": text}}),
+                    ]),
                 ]
             }
         }

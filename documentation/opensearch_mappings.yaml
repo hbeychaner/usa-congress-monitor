@@ -190,14 +190,16 @@ legislation:
           package_id: { type: keyword }
           source_url: { type: keyword }
       # full_text itself is stored for display only. full_text.lemma holds its
-      # original words, split only at spaces; no search uses it yet. The
-      # loader-injected full_text_lemma sibling carries the base forms and
-      # serves all text searches.
+      # original words, split only at spaces; no search uses it.
+      # full_text.exact ignores case and punctuation and serves quoted phrases.
+      # The loader-injected full_text_lemma sibling carries the base forms and
+      # serves all other searches.
       full_text:
         type: text
         index: false
         fields:
           lemma: { type: text, analyzer: whitespace }
+          exact: { type: text, analyzer: standard }
       full_text_version_code: { type: keyword }   # lifecycle stage of full_text (ih…enr)
       full_text_version_rank: { type: integer }
       notes:

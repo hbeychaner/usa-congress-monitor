@@ -54,11 +54,18 @@ def client() -> Iterator[Mock]:
         bill(REPEAL, "A bill to repeal certain parts of the Harbor Lights Act"),
         bill(
             MENTION, "Coastal Funding Act",
+            full_text=(
+                "To amend the HARBOR LIGHTS ACT (33 U.S.C. 1251); strike Section 2.--Insert\n"
+                "``lantern keeper,'' to the extent practicable\u2014and cost-sharing of any kind.."
+            ),
             full_text_lemma="amend harbor lights act strike section insert lantern keeper",
         ),
         bill(
             SUMMARY_ONLY, "A bill for other purposes",
-            summaries=[{"text_lemma": "require lantern keeper report annual brightness"}],
+            summaries=[{
+                "text": "Requires a lantern keeper report on annual brightness.",
+                "text_lemma": "require lantern keeper report annual brightness",
+            }],
         ),
         bill(
             SPONSORED, "Inland Waters Act",
@@ -106,6 +113,15 @@ def client() -> Iterator[Mock]:
         ('"harbor lights" lantern', [MENTION]),
         ('"inlnd waters"', []),
         ('"lantern keeper strike annually section"', []),
+        ('"Section 2 insert"', [MENTION]),
+        ('"section 2.--insert lantern keeper to the extent practicable"', [MENTION]),
+        ('"section 2.--insert lantern keeper to the extent practical"', []),
+        ('"33 U.S.C. 1251"', [MENTION]),
+        ('"any kind"', [MENTION]),
+        ('"extents practicable"', []),
+        ('"lantern keepers"', []),
+        ('"a"', [SUMMARY_ONLY, REPEAL]),
+        ('"2"', [MENTION]),
     ],
 )
 def test_expected_bills_in_expected_order(
