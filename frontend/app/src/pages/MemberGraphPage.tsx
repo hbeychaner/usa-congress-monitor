@@ -30,6 +30,10 @@ function WeightSlider({ label, value, onCommit }: WeightSliderProps) {
   );
 }
 
+function CenterLabel({ name }: { name: string }) {
+  return <><span className="wide-only">Centered on {name.toLowerCase()}</span><span className="narrow-only">{name}</span></>;
+}
+
 export function MemberGraphPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const seeds = searchParams.getAll('member');
@@ -165,9 +169,9 @@ export function MemberGraphPage() {
           <Text color="gray">Who works with, and votes like, a member. Edges blend cosponsorship, roll-call agreement and shared legislative topics.</Text>
         </Flex>
         <Flex gap="3" align="center" wrap="wrap">
-          <SegmentedControl.Root size="1" value={topicMode ? 'topics' : 'members'} onValueChange={(value) => setMode(value === 'topics')}>
-            <SegmentedControl.Item value="members">Centered on members</SegmentedControl.Item>
-            <SegmentedControl.Item value="topics">Centered on topics</SegmentedControl.Item>
+          <SegmentedControl.Root size="1" aria-label="Center of the graph" value={topicMode ? 'topics' : 'members'} onValueChange={(value) => setMode(value === 'topics')}>
+            <SegmentedControl.Item value="members"><CenterLabel name="Members" /></SegmentedControl.Item>
+            <SegmentedControl.Item value="topics"><CenterLabel name="Topics" /></SegmentedControl.Item>
           </SegmentedControl.Root>
           <SegmentedControl.Root size="1" value={colorMode} onValueChange={(value) => setColorMode(value as ColorMode)}>
             <SegmentedControl.Item value="party">Party</SegmentedControl.Item>

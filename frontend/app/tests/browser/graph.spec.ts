@@ -39,6 +39,20 @@ test('the graph page fits the screen', async ({ page }) => {
   }
 });
 
+test('a wider font and a scroll bar still fit the smallest screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.addStyleTag({ content: '* { letter-spacing: 0.07em !important } body { width: 305px }' });
+  for (const name of ['Members', 'Topics']) {
+    const option = page.getByRole('radio', { name, exact: true });
+    await expect(option).toBeVisible();
+    expect((await option.boundingBox())?.x).toBeGreaterThanOrEqual(0);
+  }
+  const widest = await page.evaluate(() => Math.max(
+    ...[...document.querySelectorAll('.content *')].map(element => element.getBoundingClientRect().right),
+  ));
+  expect(widest).toBeLessThanOrEqual(305);
+});
+
 test('one finger scrolls the page and two move the graph', async ({ page }) => {
   const result = await page.evaluate(() => {
     const layer = [...document.querySelectorAll<HTMLElement>('.graph-canvas canvas')].pop();

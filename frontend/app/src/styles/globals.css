@@ -406,6 +406,19 @@ pre {
         color: var(--muted);
     }
 
+    .wide-only {
+        display: none;
+    }
+
+    .rt-SegmentedControlRoot {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .rt-SegmentedControlItemLabel {
+        padding-inline: 0.35rem;
+    }
+
     .graph-canvas {
         height: min(60dvh, 420px);
     }
@@ -431,6 +444,10 @@ pre {
 }
 
 @media (min-width: 701px) {
+    .narrow-only {
+        display: none;
+    }
+
     .filter-search {
         max-width: 420px;
     }
