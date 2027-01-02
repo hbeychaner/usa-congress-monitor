@@ -76,6 +76,10 @@
 
 ### Fixed
 
+- Member search requires every word of the search to fit the member, so an exact phrase or the
+  name of a bill no longer lists dozens of unrelated members. Six of the nine fields it used
+  were not indexed: "TX" and "New York" now find the members of those states. Initials,
+  titles such as "Senator", misspellings and nicknames still work (#113).
 - Date and order a member's bills by their latest action. They used the day Congress.gov
   last edited the record, because the field they asked for was empty on every bill. The
   index definition no longer declares 25 fields that nothing ever filled, and a test

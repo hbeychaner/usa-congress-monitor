@@ -408,6 +408,22 @@ No declarations in this module.
 - function: [`audit_document(document: dict, resource: str) -> dict`](../../../cdm/store/mapping_validation.py#L19)
 - function: [`validate_document(document: dict, resource: str) -> dict`](../../../cdm/store/mapping_validation.py#L40)
 
+## cdm/store/member_search.py
+
+[Source](../../../cdm/store/member_search.py)
+
+- class: [`MemberQueryBuilder()`](../../../cdm/store/member_search.py#L14)
+- function: [`MemberQueryBuilder.__init__(self, state_codes: Mapping[str, str], config: MemberSearchConfig \| None=None) -> None`](../../../cdm/store/member_search.py#L17)
+- function: [`MemberQueryBuilder.build(self, text: str) -> JsonObject`](../../../cdm/store/member_search.py#L23)
+- field: [`MemberQueryBuilder.build.choices: list[JsonObject]`](../../../cdm/store/member_search.py#L27)
+- function: [`MemberQueryBuilder._words(self, text: str) -> list[str]`](../../../cdm/store/member_search.py#L48)
+- function: [`MemberQueryBuilder._word(self, word: str) -> JsonObject`](../../../cdm/store/member_search.py#L56)
+- field: [`MemberQueryBuilder._word.choices: list[JsonObject]`](../../../cdm/store/member_search.py#L57)
+- field: [`MemberQueryBuilder._word.party: JsonObject`](../../../cdm/store/member_search.py#L65)
+- function: [`MemberQueryBuilder._states(self, names: list[str]) -> JsonObject`](../../../cdm/store/member_search.py#L69)
+- function: [`MemberQueryBuilder._surname(word: str) -> JsonObject`](../../../cdm/store/member_search.py#L73)
+- field: [`MemberQueryBuilder._surname.surname: JsonObject`](../../../cdm/store/member_search.py#L75)
+
 ## cdm/store/metasubject_override_store.py
 
 [Source](../../../cdm/store/metasubject_override_store.py)

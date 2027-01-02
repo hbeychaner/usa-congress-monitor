@@ -31,7 +31,7 @@ from cdm.backend.services.relationship_service import (
 from cdm.backend.services.search_service import SearchService
 from cdm.backend.services.similar_bill_service import SimilarBillService
 from cdm.backend.services.sponsored_bills import SponsoredBillReader
-from cdm.backend.services.state_service import StateService
+from cdm.backend.services.state_service import STATE_CODES, StateService
 from cdm.backend.services.subject_service import SubjectService
 from cdm.backend.services.topic_neighborhood_service import TopicNeighborhoodService
 from cdm.backend.services.topic_service import TopicService
@@ -55,6 +55,7 @@ from cdm.store.bill_search import BillFinder, BillQueryBuilder
 from cdm.store.bill_writer import BillWriter
 from cdm.store.client import ElasticClientFactory
 from cdm.store.embedding_store import EmbeddingStore
+from cdm.store.member_search import MemberQueryBuilder
 from cdm.store.perspective_repository import PerspectiveRepository
 from cdm.store.topic_publication import TopicPublicationStore
 from cdm.topics.retirement import RetirementReporter
@@ -218,7 +219,7 @@ class Container:
     def search_service(self) -> SearchService:
         return SearchService(
             self.elastic_client, self.state_service, self.bill_search,
-            self.config.query_reads,
+            MemberQueryBuilder(STATE_CODES), self.config.query_reads,
         )
 
     @cached_property

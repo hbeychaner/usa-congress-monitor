@@ -17,7 +17,7 @@ from cdm.contracts.api import (
 from cdm.store.client import SearchCompletion
 from cdm.store.opensearch import read_alias
 
-_STATE_CODES = {
+STATE_CODES = {
     "Alabama": "AL",
     "Alaska": "AK",
     "Arizona": "AZ",
@@ -80,9 +80,9 @@ class StateService:
     def list_states(self) -> list[StateSummary]:
         names = {str(record.get("state", "")) for record in self._member_records()}
         return [
-            StateSummary(code=_STATE_CODES[name], name=name)
+            StateSummary(code=STATE_CODES[name], name=name)
             for name in sorted(names)
-            if name in _STATE_CODES
+            if name in STATE_CODES
         ]
 
     def get_districts(self, state_code: str) -> dict[str, Any]:
@@ -104,7 +104,7 @@ class StateService:
         seen_terms: set[tuple[str, str, int, int]] = set()
         for record in self._member_records():
             state = str(record.get("state") or record.get("state_name") or "")
-            if _STATE_CODES.get(state) != code:
+            if STATE_CODES.get(state) != code:
                 continue
             raw_terms = record.get("terms") or {}
             terms = (

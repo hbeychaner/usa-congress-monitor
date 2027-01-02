@@ -12,6 +12,7 @@ from cdm.contracts.api import SearchResponse, SearchResultItem
 from cdm.contracts.bill_filters import SearchQuery
 from cdm.data_collection.id_utils import IdPrefix
 from cdm.store.client import SearchCompletion
+from cdm.store.member_search import MemberQueryBuilder
 from cdm.store.opensearch import read_alias
 from cdm.utils.json_types import JsonObject
 
@@ -32,11 +33,13 @@ class SearchService:
         client: Elasticsearch,
         states: StateService,
         bills: BillSearch,
+        members: MemberQueryBuilder,
         reads: QueryReadConfig,
     ) -> None:
         self._client = client
         self._states = states
         self._bills = bills
+        self._members = members
         self._reads = reads
 
     def search(self, query: SearchQuery) -> SearchResponse:
@@ -66,8 +69,14 @@ class SearchService:
         return self._member_results(query, limit, self._reads.offset(1, limit)).items
 
     def _member_results(self, query: str, limit: int, offset: int) -> SearchPage:
-        body = self._member_query(query, limit, offset)
-        body["_source"] = list(self._reads.member_search_fields)
+        body: JsonObject = {
+            "from": offset,
+            "size": limit,
+            "track_total_hits": True,
+            "query": self._members.build(query),
+            "sort": ["_score", {"id": "asc"}],
+            "_source": list(self._reads.member_search_fields),
+        }
         response = self._client.search(
             index=read_alias("member"),
             body=body,
@@ -146,42 +155,3 @@ class SearchService:
         if raw_id.startswith(f"{IdPrefix.PERSON}:"):
             return raw_id.split(":", 1)[1]
         return raw_id
-
-    @staticmethod
-    def _member_query(query: str, size: int, offset: int) -> JsonObject:
-        should: list[JsonObject] = [
-            {"term": {"bioguide_id": {"value": query.upper(), "boost": 6}}},
-            {"term": {"state_code": {"value": query.upper(), "boost": 4}}},
-            {"match_phrase_prefix": {"name": {"query": query, "boost": 4}}},
-            {"match_phrase_prefix": {"full_name": {"query": query, "boost": 4}}},
-            {
-                "match_phrase_prefix": {
-                    "direct_order_name": {"query": query, "boost": 4}
-                }
-            },
-            {
-                "multi_match": {
-                    "query": query,
-                    "fields": [
-                        "name^3",
-                        "full_name^3",
-                        "direct_order_name^3",
-                        "inverted_order_name^2",
-                        "first_name^2",
-                        "last_name^2",
-                        "party_name^1.5",
-                        "party^1.5",
-                        "state^1.5",
-                    ],
-                    "fuzziness": "AUTO",
-                }
-            },
-            {"term": {"state": {"value": query.upper(), "boost": 2}}},
-        ]
-        return {
-            "from": offset,
-            "size": size,
-            "track_total_hits": True,
-            "query": {"bool": {"should": should, "minimum_should_match": 1}},
-            "sort": ["_score", {"id": "asc"}],
-        }
