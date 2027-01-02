@@ -162,6 +162,12 @@ export type BillRef = {
     title: string;
 };
 
+export type BillScanResponse = {
+    bills: Array<BillSummary>;
+    next_cursor: string | null;
+    total: number;
+};
+
 export type BillScopeKind = 'bills' | 'topic' | 'metasubject' | 'subject';
 
 export type BillSort = 'relevance' | 'introduced' | 'latest_action' | 'updated';
@@ -1531,6 +1537,46 @@ export type RecentBillsApiV1BillsRecentGetResponses = {
 };
 
 export type RecentBillsApiV1BillsRecentGetResponse = RecentBillsApiV1BillsRecentGetResponses[keyof RecentBillsApiV1BillsRecentGetResponses];
+
+export type ScanBillsApiV1BillsScanGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        congress?: number | null;
+        bill_type?: MeasureType | null;
+        chamber?: OriginChamber | null;
+        sponsor?: string | null;
+        party?: PartyGroup | null;
+        committee?: string | null;
+        policy_area?: string | null;
+        subject?: string | null;
+        topic?: number | null;
+        metasubject?: number | null;
+        introduced_from?: string | null;
+        introduced_to?: string | null;
+        enacted?: boolean | null;
+        has_votes?: boolean;
+        query?: string | null;
+        sort?: BillSort | null;
+        limit?: number;
+        cursor?: string | null;
+    };
+    url: '/api/v1/bills/scan';
+};
+
+export type ScanBillsApiV1BillsScanGetErrors = {
+    410: ErrorResponse;
+    422: HTTPValidationError;
+    503: AnalysisErrorResponse;
+};
+
+export type ScanBillsApiV1BillsScanGetError = ScanBillsApiV1BillsScanGetErrors[keyof ScanBillsApiV1BillsScanGetErrors];
+
+export type ScanBillsApiV1BillsScanGetResponses = {
+    200: BillScanResponse;
+};
+
+export type ScanBillsApiV1BillsScanGetResponse = ScanBillsApiV1BillsScanGetResponses[keyof ScanBillsApiV1BillsScanGetResponses];
 
 export type BillDetailApiV1BillsBillIdGetData = {
     body?: never;

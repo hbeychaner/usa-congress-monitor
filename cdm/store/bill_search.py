@@ -259,13 +259,18 @@ class BillFinder:
             return hits
         return self._run(self._closest(text, exact), fields, limit, offset, filters, sort)
 
-    def matching(self, text: str) -> JsonObject:
+    def near_matches(self, text: str) -> bool:
+        """Whether `find` adds near matches for *text*."""
+        return self._complete(text) is None and self._rare(self._builder.exact(text))
+
+    def matching(self, text: str, near_matches: bool | None = None) -> JsonObject:
         """The query whose bills `find` returns for *text*, whatever the filters."""
         complete = self._complete(text)
         if complete is not None:
             return complete
         exact = self._builder.exact(text)
-        return self._closest(text, exact) if self._rare(exact) else exact
+        near = self._rare(exact) if near_matches is None else near_matches
+        return self._closest(text, exact) if near else exact
 
     def _complete(self, text: str) -> JsonObject | None:
         """The query for text that never gets near matches: phrases and bill numbers."""
@@ -301,6 +306,24 @@ class BillFinder:
         """Return all bills that pass the filters."""
         return self._run({"match_all": {}}, fields, limit, offset, filters, sort)
 
+    def request(
+        self, text: str | None, filters: Sequence[JsonObject], sort: BillSort,
+        near_matches: bool,
+    ) -> JsonObject:
+        """The query and order behind `find` and `browse`, for reading all bills."""
+        query = self.matching(text, near_matches) if text else {"match_all": {}}
+        return self._ordered(query, filters, sort)
+
+    def _ordered(
+        self, query: JsonObject, filters: Sequence[JsonObject], sort: BillSort
+    ) -> JsonObject:
+        return {
+            "query": {
+                "bool": {"filter": [BillReadScope.query(), *filters], "must": [query]}
+            },
+            "sort": [*self._FIRST[sort], {"id": "asc"}],
+        }
+
     def _run(
         self,
         query: JsonObject,
@@ -318,10 +341,7 @@ class BillFinder:
                 "size": limit,
                 "_source": list(fields),
                 "track_total_hits": True,
-                "query": {
-                    "bool": {"filter": [BillReadScope.query(), *filters], "must": [query]}
-                },
-                "sort": [*self._FIRST[sort], {"id": "asc"}],
+                **self._ordered(query, filters, sort),
             },
         )
         SearchCompletion.model_validate(response.body).require_complete()

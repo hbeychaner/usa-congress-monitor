@@ -4,6 +4,9 @@
 
 ### Added
 
+- `/api/v1/bills/scan` reads every bill of a search, beyond the 10,000 that pages can reach.
+  All parts come from one state of the index, so nothing is missed or repeated while data is
+  being loaded (#37).
 - "Narrow these results" on the Bills page shows how the results divide by Congress, chamber,
   type, party, policy area, committee, topic and topic group. Choosing a value sets the
   filter and returns exactly the number shown. `/api/v1/bills/counts` gives the same counts

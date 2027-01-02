@@ -115,6 +115,18 @@ class BillListQuery(BillFilters):
     limit: int = Field(default=50, ge=10, le=100)
 
 
+class BillScanQuery(BillFilters):
+    query: str | None = Field(default=None, max_length=200)
+    sort: BillSort | None = Field(
+        default=None, description="Default: relevance with a query, otherwise updated."
+    )
+    limit: int = Field(default=500, ge=1, le=1000)
+    cursor: str | None = Field(
+        default=None, max_length=8000,
+        description="next_cursor of the previous page, with the same search.",
+    )
+
+
 class SearchQuery(BillFilters):
     """Filters and sort describe bills; members and states are matched by text only."""
 

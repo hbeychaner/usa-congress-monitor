@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from itertools import batched
 from typing import Any
 
 from elasticsearch import Elasticsearch, NotFoundError
@@ -11,9 +13,16 @@ from cdm.backend.errors import EntityNotFoundError
 from cdm.backend.services.bill_search import BillSearch
 from cdm.backend.services.bill_vote_index import BillVoteIndex
 from cdm.config.query_reads import QueryReadConfig
-from cdm.contracts.api import BillDetail, BillDetailResponse, BillsResponse, BillSummary
-from cdm.contracts.bill_filters import BillListQuery
+from cdm.contracts.api import (
+    BillDetail,
+    BillDetailResponse,
+    BillScanResponse,
+    BillsResponse,
+    BillSummary,
+)
+from cdm.contracts.bill_filters import BillListQuery, BillScanQuery
 from cdm.contracts.hydration import HydrationAssessment
+from cdm.store.bill_scan import BillCursor, BillScan
 from cdm.store.bill_scope import BillReadScope
 from cdm.store.bill_search import BillHit
 from cdm.store.opensearch import read_alias
@@ -29,7 +38,9 @@ class BillService:
         search: BillSearch,
         vote_index: BillVoteIndex,
         reads: QueryReadConfig,
+        scan: BillScan,
     ) -> None:
+        self._scan = scan
         self._client = client
         self._search = search
         self._vote_index = vote_index
@@ -41,16 +52,25 @@ class BillService:
             query.query, query, query.sort, self._reads.bill_fields,
             page=query.page, limit=query.limit,
         )
-        bills = [self._summary(hit) for hit in found.hits]
-        vote_counts = self._vote_index.counts([bill.bill_id for bill in bills])
-        for bill in bills:
-            bill.vote_count = vote_counts.get(bill.bill_id, 0)
         return BillsResponse(
-            bills=bills,
+            bills=self._summaries(found.hits),
             total=found.total.value,
             page=query.page,
             limit=query.limit,
             max_result_window=self._reads.max_result_window,
+        )
+
+    def scan(self, query: BillScanQuery) -> BillScanResponse:
+        """Return the next bills of a search that is read in full."""
+        cursor = BillCursor.decode(query.cursor) if query.cursor else None
+        page = self._scan.page(
+            self._search.complete(query.query, query, query.sort, cursor),
+            self._reads.bill_fields, query.limit, cursor,
+        )
+        return BillScanResponse(
+            bills=self._summaries(page.hits),
+            total=page.total,
+            next_cursor=page.next.encode() if page.next else None,
         )
 
     def get(self, bill_id: str) -> BillDetailResponse:
@@ -111,6 +131,15 @@ class BillService:
                 hydration=HydrationAssessment.from_record(source),
             )
         )
+
+    def _summaries(self, hits: Sequence[BillHit]) -> list[BillSummary]:
+        bills = [self._summary(hit) for hit in hits]
+        vote_counts: dict[str, int] = {}
+        for part in batched(bills, self._reads.max_page_size):
+            vote_counts |= self._vote_index.counts([bill.bill_id for bill in part])
+        for bill in bills:
+            bill.vote_count = vote_counts.get(bill.bill_id, 0)
+        return bills
 
     @staticmethod
     def _summary(hit: BillHit) -> BillSummary:

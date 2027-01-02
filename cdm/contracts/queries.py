@@ -11,6 +11,10 @@ class QueryReadError(ValueError):
         self.parameter = parameter
 
 
+class CursorExpiredError(RuntimeError):
+    """The state of the index that a cursor refers to is no longer kept."""
+
+
 class WindowedResponse(ResponseModel):
     total: int
     page: int = 1

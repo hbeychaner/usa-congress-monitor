@@ -353,6 +353,17 @@ class BillsResponse(WindowedResponse):
     bills: list[BillSummary]
 
 
+class BillScanResponse(ResponseModel):
+    """One part of a result set that is read in full, from one state of the index."""
+
+    bills: list[BillSummary]
+    total: int = Field(ge=0)
+    next_cursor: str | None = Field(
+        description="Give this as cursor, with the same search, to get the next bills. "
+        "Empty after the last ones. Valid for five minutes."
+    )
+
+
 class SimilarBill(ResponseModel):
     bill_id: str
     title: str
