@@ -1,26 +1,14 @@
-import { Badge, Box, Flex, Heading, Link as RadixLink } from '@radix-ui/themes';
+import { Box, Callout, Heading } from '@radix-ui/themes';
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
 
 import { fetchReadiness } from '../api/system';
 
-import type { PropsWithChildren } from 'react';
+import { PrimaryNavigation } from './PrimaryNavigation';
 
-const navItems = [
-  { href: '/', label: 'Home' },
-  { href: '/admin/ingest', label: 'Admin' },
-  { href: '/states', label: 'States' },
-  { href: '/bills', label: 'Bills' },
-  { href: '/topics', label: 'Topics' },
-  { href: '/parties', label: 'Parties' },
-  { href: '/search', label: 'Search' },
-  { href: '/members', label: 'Members' },
-  { href: '/graph', label: 'Graph' },
-];
+import type { PropsWithChildren } from 'react';
 
 export function AppShell({ children }: PropsWithChildren) {
   const [apiHealthy, setApiHealthy] = useState<boolean | null>(null);
-  const location = useLocation();
 
   useEffect(() => {
     let cancelled = false;
@@ -47,39 +35,21 @@ export function AppShell({ children }: PropsWithChildren) {
     };
   }, []);
 
-  const healthLabel = apiHealthy === null ? 'Checking API...' : apiHealthy ? 'API Ready' : 'API Not Ready';
-  const healthColor = apiHealthy === null ? 'gray' : apiHealthy ? 'green' : 'red';
-
   return (
     <Box className="app-shell">
-      <Flex asChild justify="between" align="center" wrap="wrap" gap="4" px="5" py="3" className="topbar">
-        <header>
-          <Heading as="h1" size="4" className="brand">
-            Congress Tracker
-          </Heading>
-          <Badge color={healthColor} variant="soft" radius="full" size="2">
-            {healthLabel}
-          </Badge>
-          <Flex asChild gap="4" align="center" wrap="wrap">
-            <nav aria-label="Primary">
-              {navItems.map((item) => {
-                const active = location.pathname === item.href;
-                return (
-                  <RadixLink
-                    key={item.href}
-                    asChild
-                    weight={active ? 'bold' : 'medium'}
-                    color={active ? 'teal' : 'gray'}
-                    highContrast={active}
-                  >
-                    <Link to={item.href}>{item.label}</Link>
-                  </RadixLink>
-                );
-              })}
-            </nav>
-          </Flex>
-        </header>
-      </Flex>
+      <header className="topbar">
+        <Heading as="h1" size="4" className="brand">
+          Congress Tracker
+        </Heading>
+        <PrimaryNavigation />
+      </header>
+      <div role="status">
+        {apiHealthy === false && (
+          <Callout.Root color="red" size="1" className="service-notice">
+            <Callout.Text>The server is not ready, so pages may not load. This is checked every 30 seconds.</Callout.Text>
+          </Callout.Root>
+        )}
+      </div>
       <Box asChild className="content">
         <main>{children}</main>
       </Box>

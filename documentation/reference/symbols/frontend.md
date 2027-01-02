@@ -373,17 +373,12 @@ Generated from declarations; see the catalogue scope in the index.
 
 [Source](../../../frontend/app/src/components/AppShell.tsx)
 
-- VariableDeclaration: [`navItems`](../../../frontend/app/src/components/AppShell.tsx#L9)
-- FunctionDeclaration: [`AppShell({ children }: PropsWithChildren)`](../../../frontend/app/src/components/AppShell.tsx#L21)
-- VariableDeclaration: [`AppShell.[apiHealthy, setApiHealthy]`](../../../frontend/app/src/components/AppShell.tsx#L22)
-- VariableDeclaration: [`AppShell.location`](../../../frontend/app/src/components/AppShell.tsx#L23)
-- VariableDeclaration: [`AppShell.cancelled`](../../../frontend/app/src/components/AppShell.tsx#L26)
-- FunctionDeclaration: [`AppShell.checkHealth()`](../../../frontend/app/src/components/AppShell.tsx#L28)
-- VariableDeclaration: [`AppShell.checkHealth.health`](../../../frontend/app/src/components/AppShell.tsx#L30)
-- VariableDeclaration: [`AppShell.timer`](../../../frontend/app/src/components/AppShell.tsx#L42)
-- VariableDeclaration: [`AppShell.healthLabel`](../../../frontend/app/src/components/AppShell.tsx#L50)
-- VariableDeclaration: [`AppShell.healthColor`](../../../frontend/app/src/components/AppShell.tsx#L51)
-- VariableDeclaration: [`AppShell.active`](../../../frontend/app/src/components/AppShell.tsx#L66)
+- FunctionDeclaration: [`AppShell({ children }: PropsWithChildren)`](../../../frontend/app/src/components/AppShell.tsx#L10)
+- VariableDeclaration: [`AppShell.[apiHealthy, setApiHealthy]`](../../../frontend/app/src/components/AppShell.tsx#L11)
+- VariableDeclaration: [`AppShell.cancelled`](../../../frontend/app/src/components/AppShell.tsx#L14)
+- FunctionDeclaration: [`AppShell.checkHealth()`](../../../frontend/app/src/components/AppShell.tsx#L16)
+- VariableDeclaration: [`AppShell.checkHealth.health`](../../../frontend/app/src/components/AppShell.tsx#L18)
+- VariableDeclaration: [`AppShell.timer`](../../../frontend/app/src/components/AppShell.tsx#L30)
 
 ## frontend/app/src/components/BackupStatusCard.tsx
 
@@ -593,6 +588,25 @@ Generated from declarations; see the catalogue scope in the index.
 - FunctionDeclaration: [`PhraseCloud({ terms, color, selected, onSelect }: PhraseCloudProps)`](../../../frontend/app/src/components/PhraseCloud.tsx#L18)
 - VariableDeclaration: [`PhraseCloud.last`](../../../frontend/app/src/components/PhraseCloud.tsx#L19)
 - VariableDeclaration: [`PhraseCloud.weight`](../../../frontend/app/src/components/PhraseCloud.tsx#L23)
+
+## frontend/app/src/components/PrimaryNavigation.tsx
+
+[Source](../../../frontend/app/src/components/PrimaryNavigation.tsx)
+
+- InterfaceDeclaration: [`NavItem`](../../../frontend/app/src/components/PrimaryNavigation.tsx#L5)
+- PropertySignature: [`NavItem.href: string`](../../../frontend/app/src/components/PrimaryNavigation.tsx#L6)
+- PropertySignature: [`NavItem.label: string`](../../../frontend/app/src/components/PrimaryNavigation.tsx#L7)
+- PropertySignature: [`NavItem.secondary: boolean`](../../../frontend/app/src/components/PrimaryNavigation.tsx#L8)
+- VariableDeclaration: [`NAV_ITEMS: readonly NavItem[]`](../../../frontend/app/src/components/PrimaryNavigation.tsx#L11)
+- VariableDeclaration: [`MENU_ID`](../../../frontend/app/src/components/PrimaryNavigation.tsx#L23)
+- FunctionDeclaration: [`currentMark(href: string, pathname: string): 'page' \| 'true' \| undefined`](../../../frontend/app/src/components/PrimaryNavigation.tsx#L25)
+- FunctionDeclaration: [`PrimaryNavigation()`](../../../frontend/app/src/components/PrimaryNavigation.tsx#L31)
+- VariableDeclaration: [`PrimaryNavigation.[open, setOpen]`](../../../frontend/app/src/components/PrimaryNavigation.tsx#L32)
+- VariableDeclaration: [`PrimaryNavigation.{ key, pathname }`](../../../frontend/app/src/components/PrimaryNavigation.tsx#L33)
+- VariableDeclaration: [`PrimaryNavigation.container`](../../../frontend/app/src/components/PrimaryNavigation.tsx#L34)
+- VariableDeclaration: [`PrimaryNavigation.button`](../../../frontend/app/src/components/PrimaryNavigation.tsx#L35)
+- FunctionDeclaration: [`PrimaryNavigation.closeOnEscape(event: KeyboardEvent)`](../../../frontend/app/src/components/PrimaryNavigation.tsx#L41)
+- FunctionDeclaration: [`PrimaryNavigation.closeOutside(event: Event)`](../../../frontend/app/src/components/PrimaryNavigation.tsx#L46)
 
 ## frontend/app/src/components/SimilarBillsCard.tsx
 

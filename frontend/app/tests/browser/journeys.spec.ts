@@ -314,6 +314,8 @@ test('navigation to idle search discards a pending result', async ({ page, api }
   api.override('/api/v1/search', async route => { pending.push(route); });
   await page.goto('/search?q=slow');
   await expect.poll(() => pending.length).toBe(1);
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  if (await menu.isVisible()) await menu.click();
   await page.getByRole('link', { name: 'Search', exact: true }).click();
   await expect(page).toHaveURL('/search');
   const response = page.waitForResponse(pending[0].request().url());
