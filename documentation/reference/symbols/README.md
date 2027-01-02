@@ -22,7 +22,7 @@ remain authoritative in source. Follow the narrative chapters for intent.
 | [coverage](coverage.md) | 4 | 82 |
 | [data_collection](data_collection.md) | 23 | 62 |
 | [deployment](deployment.md) | 3 | 64 |
-| [frontend](frontend.md) | 56 | 2582 |
+| [frontend](frontend.md) | 57 | 2591 |
 | [graph](graph.md) | 11 | 432 |
 | [ingest](ingest.md) | 30 | 1079 |
 | [jobs](jobs.md) | 5 | 204 |
@@ -35,4 +35,4 @@ remain authoritative in source. Follow the narrative chapters for intent.
 | [utils](utils.md) | 18 | 229 |
 | [workers](workers.md) | 22 | 319 |
 
-Total: 341 source files; 8722 declarations.
+Total: 342 source files; 8731 declarations.

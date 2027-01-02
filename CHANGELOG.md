@@ -51,6 +51,9 @@
 
 ### Changed
 
+- The header is 56 px high at every width; on phones it took up to 186 px. Small screens have
+  a menu button, Search comes first, Admin is set apart, and the current section is marked on
+  detail pages too. The server status appears only when there is a problem (#43).
 - Topics and party word clouds use one stop word list: spaCy's defaults plus the legislative
   and drafting words. Topics no longer pick words such as "subsection", and "fire", "system"
   and "interest" can appear again. Published topics change when they are next trained. Search
