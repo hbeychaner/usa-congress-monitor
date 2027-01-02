@@ -296,6 +296,21 @@ offline. For coordinated ledger/archive recovery, pause all writers and back up
 each `records.sqlite3` with the same API. Preserve recorded paths/layout;
 individually consistent databases do not establish cross-store atomicity.
 
+### Add a sub-field to an existing index
+
+A new sub-field in `documentation/opensearch_mappings.yaml` stays empty for documents that
+are already indexed. To fill it from the stored documents:
+
+1. Make a backup and check that it is verified.
+2. Send the mapping with `IndexManager.update(name)`. A sub-field cannot be changed or removed
+   afterwards, so test its settings on a temporary index first.
+3. Run `update_by_query` without a script on the documents that lack the sub-field. Use
+   `conflicts=proceed`, `max_docs=5000`, `scroll_size=50` and `requests_per_second=40`, and
+   repeat until none is left. This skips finished documents, so it can be stopped at any time.
+4. Release the code that searches the sub-field only when every document has it.
+
+On 2027-01-02, 1,000 bills with text took 28 seconds and 16 seconds of processor time.
+
 ### Weekly backups
 
 The `weekly-backup` schedule runs every Monday at 14:00 UTC in its own worker, so it does

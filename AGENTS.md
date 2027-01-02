@@ -41,18 +41,19 @@ the live mapping and a few terms, and correct this section when something differ
 | Field | Holds | Use it for |
 |---|---|---|
 | `full_text` | Original text, stored only (`index: false`) | Display; it cannot be searched |
-| `full_text.lemma` | **Original words**, split only at spaces, so `Act`, `ACT` and `Act);` differ | Checking terms; no search uses it yet, see below |
-| `full_text_lemma` | spaCy base forms in lower case, without spaCy's stop words and punctuation | All text searches, quoted phrases included, and topics |
+| `full_text.exact` | **Original words**; case and punctuation are ignored | Quoted phrases |
+| `full_text.lemma` | Original words, split only at spaces, so `Act`, `ACT` and `Act);` differ | No search uses it |
+| `full_text_lemma` | spaCy base forms in lower case, without spaCy's stop words and punctuation | All other text searches, and topics |
 | `title`, `titles.title`, `summaries.text` | Original words, any case | Names and quoted phrases |
 | `title_lemma`, `summaries.text_lemma` | Base forms | Word searches |
 
 - The names mislead: `X.lemma` (dot) is never lemmatized, `X_lemma` (underscore) is. This holds
   for every field with a `.lemma` sub-field in the YAML.
-- Quoted phrases on `full_text.lemma` were tried for #123. Patterns that ignore case and
-  punctuation are exact, but a new phrase costs up to 15 seconds of processor time. A fixed list
-  of variants is about six times cheaper, but missed 16% of the bills for one phrase.
-- Base forms took weeks to compute. They are stored in the documents, so adding a sub-field
-  needs only an Elasticsearch update by query, never new lemmas.
+- Quoted phrases on `full_text.lemma` were tried for #123 and dropped: patterns cost up to 15
+  seconds of processor time per new phrase, and a fixed list of variants missed bills.
+- Base forms took weeks to compute, but they are stored in the documents. Adding a sub-field
+  needs only an [update by query](documentation/OPERATIONS_RUNBOOK.md#add-a-sub-field-to-an-existing-index),
+  never new lemmas.
 - `exists` on `full_text.lemma` also counts about 100,000 bills whose text is empty, mostly from
   before 1989. Count bills with text by `full_text_lemma`.
 - The project's own stop word list applies to topics and word clouds only, never to stored
