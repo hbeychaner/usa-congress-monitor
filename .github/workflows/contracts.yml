@@ -122,6 +122,7 @@ jobs:
           tests/unit/test_billstatus_details.py
           tests/unit/test_bill_repair_command.py
           tests/unit/test_congress_calendar.py
+          tests/unit/test_state_service.py
           tests/unit/test_backup.py
           tests/unit/test_bill_text_pages.py
           tests/unit/test_bill_filters.py tests/unit/test_bill_search.py

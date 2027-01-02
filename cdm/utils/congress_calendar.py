@@ -23,8 +23,24 @@ class CongressCalendar:
 
     @classmethod
     def current(cls, day: date) -> int:
-        congress = (day.year - cls._FIRST_YEAR) // 2 + 1
+        congress = cls.beginning_by(day.year)
         return congress if day >= cls.starts(congress) else congress - 1
+
+    @classmethod
+    def beginning_by(cls, year: int) -> int:
+        """The newest Congress that begins in or before a year."""
+        return (year - cls._FIRST_YEAR) // 2 + 1
+
+    @classmethod
+    def served(cls, start_year: int, end_year: int | None, day: date) -> range:
+        """Congresses of a term known by its years only; open terms last until *day*."""
+        first = cls.beginning_by(start_year)
+        if end_year is None:
+            last = cls.current(day)
+        else:
+            # A term ending in an odd year ended in January, before that Congress began.
+            last = cls.beginning_by(end_year - end_year % 2)
+        return range(first, max(first, last) + 1)
 
     @classmethod
     def refreshed(cls, day: date) -> list[int]:

@@ -21,6 +21,7 @@ from cdm.data_collection.id_utils import person_id
 from cdm.store.bill_scope import BillReadScope
 from cdm.store.client import IncompleteSearchError, SearchCompletion
 from cdm.store.opensearch import read_alias
+from cdm.utils.congress_calendar import CongressCalendar
 
 
 def _terms(source: dict[str, Any]) -> list[dict[str, Any]]:
@@ -30,13 +31,9 @@ def _terms(source: dict[str, Any]) -> list[dict[str, Any]]:
     return raw_terms if isinstance(raw_terms, list) else []
 
 
-def _congress_for_year(year: int) -> int:
-    return (year - 1789) // 2 + 1
-
-
 def _expand_terms(source: dict[str, Any]) -> list[MemberTerm]:
     """One row per Congress served; list-endpoint terms only carry years."""
-    current_year = datetime.now(UTC).year
+    today = datetime.now(UTC).date()
     state_name = source.get("state")
     rows: list[MemberTerm] = []
     for term in _terms(source):
@@ -60,17 +57,14 @@ def _expand_terms(source: dict[str, Any]) -> list[MemberTerm]:
                 )
             )
             continue
-        # A term ending in an odd year ended in January, before that Congress began.
-        last_year = current_year if not end else (end - 1 if end % 2 else end)
-        first = _congress_for_year(start)
-        last = max(first, _congress_for_year(last_year))
-        for congress in range(first, last + 1):
+        for congress in CongressCalendar.served(start, end, today):
+            first_year = CongressCalendar.starts(congress).year
             rows.append(
                 MemberTerm(
                     **base,
                     congress=congress,
-                    start_year=max(start, 1789 + 2 * (congress - 1)),
-                    end_year=min(end, 1791 + 2 * (congress - 1)) if end else None,
+                    start_year=max(start, first_year),
+                    end_year=min(end, first_year + 2) if end else None,
                 )
             )
     return rows

@@ -2,7 +2,11 @@ import { Card, Flex, Grid, Heading, Text, TextField } from '@radix-ui/themes';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
+import { currentCongress } from '../shared/congress';
 import { fetchStateTimeline, type StateTimelineResponse, type TimelineMember } from '../api/states';
+
+// Earlier Congresses listed when the page opens.
+const SHOWN_BEFORE = 3;
 
 function partyClass(party: string): string {
   const normalized = party.toLowerCase();
@@ -37,8 +41,8 @@ export function StateDetailPage() {
   const [timeline, setTimeline] = useState<StateTimelineResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [fromCongress, setFromCongress] = useState<number>(116);
-  const [toCongress, setToCongress] = useState<number>(119);
+  const [fromCongress, setFromCongress] = useState<number>(() => currentCongress() - SHOWN_BEFORE);
+  const [toCongress, setToCongress] = useState<number>(currentCongress);
 
   useEffect(() => {
     setLoading(true);
