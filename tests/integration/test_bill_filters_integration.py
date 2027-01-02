@@ -20,6 +20,7 @@ from cdm.contracts.bill_filters import (
     BillCountsQuery,
     BillFilterName,
     BillListQuery,
+    BillScanQuery,
     SearchQuery,
 )
 from cdm.contracts.relationships import BillScopeKind, RelationshipScope
@@ -68,13 +69,46 @@ BILLS = [
 ]
 
 
+class IndexedServer:
+    """The temporary index, for tests that change it."""
+
+    def __init__(self, client: Elasticsearch, index: str) -> None:
+        self.client = client
+        self.index = index
+
+    def add(self, document: JsonObject) -> None:
+        self.client.index(
+            index=self.index, id=str(document["id"]), document=document, refresh=True
+        )
+
+    def remove(self, ids: list[str]) -> None:
+        for item in ids:
+            self.client.delete(index=self.index, id=item, refresh=True)
+
+
 @pytest.fixture(scope="module")
-def services() -> Iterator[SearchServices]:
+def server() -> Iterator[IndexedServer]:
     url = os.environ.get("QUERY_READS_TEST_URL")
     if not url:
         pytest.skip("Set QUERY_READS_TEST_URL to an isolated Elasticsearch server")
-    server = Elasticsearch(url, request_timeout=30)
+    client = Elasticsearch(url, request_timeout=30)
     index = f"bill-filters-test-{uuid4().hex}"
+    try:
+        client.indices.create(
+            index=index, mappings=load_definitions()["legislation"]["mappings"]
+        )
+        bulk(
+            client, ({"_index": index, "_id": b["id"], "_source": b} for b in BILLS),
+            refresh="wait_for",
+        )
+        yield IndexedServer(client, index)
+    finally:
+        client.indices.delete(index=index, ignore_unavailable=True)
+        client.close()
+
+
+@pytest.fixture(scope="module")
+def services(server: IndexedServer) -> SearchServices:
     scopes = Mock(spec=BillScopeResolver)
     scopes.resolve.side_effect = lambda query: assigned(query)
     votes = Mock(
@@ -84,28 +118,21 @@ def services() -> Iterator[SearchServices]:
     votes.bill_ids.side_effect = lambda congress: [
         item for item in (LAW, RESOLUTION) if congress is None or f":{congress}:" in item
     ]
-    try:
-        server.indices.create(
-            index=index, mappings=load_definitions()["legislation"]["mappings"]
-        )
-        bulk(
-            server, ({"_index": index, "_id": b["id"], "_source": b} for b in BILLS),
-            refresh="wait_for",
-        )
-        redirected = Mock(spec=Elasticsearch)
-        redirected.search.side_effect = lambda **request: server.search(
-            **{**request, "index": index}
-        )
-        topics = Mock(spec=TopicCounters, **{"current.return_value": [
-            ClauseCounter(BillFilterName.TOPIC, {"7": {"terms": {"id": [LAW, SENATE]}}}, {}),
-            ClauseCounter(
-                BillFilterName.METASUBJECT, {"2": {"terms": {"id": [SENATE, RESOLUTION]}}}, {}
-            ),
-        ]})
-        yield SearchServices(redirected, votes=votes, scopes=scopes, topics=topics)
-    finally:
-        server.indices.delete(index=index, ignore_unavailable=True)
-        server.close()
+    redirected = Mock(spec=Elasticsearch)
+    redirected.search.side_effect = lambda **request: server.client.search(
+        **{**request, **({} if "pit" in request.get("body", {}) else {"index": server.index})}
+    )
+    redirected.open_point_in_time.side_effect = lambda **request: (
+        server.client.open_point_in_time(**{**request, "index": server.index})
+    )
+    redirected.options.return_value = server.client
+    topics = Mock(spec=TopicCounters, **{"current.return_value": [
+        ClauseCounter(BillFilterName.TOPIC, {"7": {"terms": {"id": [LAW, SENATE]}}}, {}),
+        ClauseCounter(
+            BillFilterName.METASUBJECT, {"2": {"terms": {"id": [SENATE, RESOLUTION]}}}, {}
+        ),
+    ]})
+    return SearchServices(redirected, votes=votes, scopes=scopes, topics=topics)
 
 
 def assigned(query: RelationshipQuery) -> ResolvedScope:
@@ -205,3 +232,25 @@ def test_orders_and_pages_agree_in_both_searches(
         )).results
     ]
     assert paged == expected
+
+
+@pytest.mark.parametrize("sort", ["introduced", "updated", "relevance"])
+def test_all_bills_are_read_once_while_the_index_changes(
+    services: SearchServices, server: IndexedServer, sort: str
+) -> None:
+    search = {"query": "harbor", "sort": sort}
+    listed = services.bills.list_bills(BillListQuery.model_validate(search))
+    read: list[str] = []
+    cursor: str | None = None
+    for step in range(len(ALL)):
+        part = services.bills.scan(
+            BillScanQuery.model_validate({**search, "limit": 1, "cursor": cursor})
+        )
+        read += [item.bill_id for item in part.bills]
+        assert part.total == len(ALL)
+        cursor = part.next_cursor
+        # Neither a new bill nor a removed one may move the following pages.
+        server.add(bill(f"bill:119:hr:{900 + step}", "hr", update_date="2026-01-01"))
+    assert cursor is None
+    assert read == [item.bill_id for item in listed.bills]
+    server.remove([f"bill:119:hr:{900 + step}" for step in range(len(ALL))])

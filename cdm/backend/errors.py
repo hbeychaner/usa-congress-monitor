@@ -41,6 +41,13 @@ class APIErrorHandlers:
         )
 
     @staticmethod
+    async def expired(_request: Request, exc: Exception) -> JSONResponse:
+        return JSONResponse(
+            status_code=410,
+            content=ErrorResponse(detail=str(exc)).model_dump(mode="json", exclude_none=True),
+        )
+
+    @staticmethod
     async def missing(_request: Request, exc: Exception) -> JSONResponse:
         return JSONResponse(
             status_code=404,

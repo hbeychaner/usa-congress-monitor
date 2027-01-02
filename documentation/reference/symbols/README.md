@@ -14,25 +14,25 @@ remain authoritative in source. Follow the narrative chapters for intent.
 
 | Area | Files | Declarations |
 |---|---:|---:|
-| [backend](backend.md) | 45 | 621 |
+| [backend](backend.md) | 45 | 628 |
 | [backup](backup.md) | 9 | 150 |
-| [composition](composition.md) | 2 | 42 |
-| [config](config.md) | 18 | 435 |
-| [contracts](contracts.md) | 10 | 739 |
+| [composition](composition.md) | 2 | 43 |
+| [config](config.md) | 18 | 436 |
+| [contracts](contracts.md) | 10 | 749 |
 | [coverage](coverage.md) | 4 | 82 |
 | [data_collection](data_collection.md) | 23 | 62 |
 | [deployment](deployment.md) | 3 | 64 |
-| [frontend](frontend.md) | 68 | 2784 |
+| [frontend](frontend.md) | 68 | 2819 |
 | [graph](graph.md) | 11 | 432 |
 | [ingest](ingest.md) | 30 | 1080 |
 | [jobs](jobs.md) | 5 | 204 |
 | [models](models.md) | 16 | 826 |
 | [perspectives](perspectives.md) | 13 | 190 |
 | [scripts](scripts.md) | 29 | 94 |
-| [store](store.md) | 24 | 471 |
+| [store](store.md) | 25 | 508 |
 | [tools](tools.md) | 2 | 105 |
 | [topics](topics.md) | 4 | 101 |
 | [utils](utils.md) | 18 | 231 |
 | [workers](workers.md) | 22 | 319 |
 
-Total: 356 source files; 9032 declarations.
+Total: 357 source files; 9123 declarations.

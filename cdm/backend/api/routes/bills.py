@@ -11,6 +11,7 @@ from cdm.backend.dependencies import (
 )
 from cdm.contracts.api import (
     BillDetailResponse,
+    BillScanResponse,
     BillsResponse,
     BillTopicsResponse,
     BillVotesResponse,
@@ -18,7 +19,7 @@ from cdm.contracts.api import (
     SimilarBillsResponse,
 )
 from cdm.contracts.bill_counts import BillCountsResponse
-from cdm.contracts.bill_filters import BillCountsQuery, BillListQuery
+from cdm.contracts.bill_filters import BillCountsQuery, BillListQuery, BillScanQuery
 
 router = APIRouter(prefix="/bills", tags=["bills"])
 
@@ -29,6 +30,16 @@ def recent_bills(
 ) -> BillsResponse:
     """Bills that match the text and every filter."""
     return service.list_bills(query)
+
+
+@router.get(
+    "/scan", response_model=BillScanResponse, responses={410: {"model": ErrorResponse}}
+)
+def scan_bills(
+    service: BillServiceDep, query: Annotated[BillScanQuery, Query()]
+) -> BillScanResponse:
+    """All bills of a search, however many, in parts. Repeat with next_cursor until empty."""
+    return service.scan(query)
 
 
 @router.get("/counts", response_model=BillCountsResponse)

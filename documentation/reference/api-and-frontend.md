@@ -172,10 +172,20 @@ Source: [bill routes](../../cdm/backend/api/routes/bills.py),
 | --- | --- |
 | `GET /bills/recent` | `page>=1`, `limit=50` (10–100), optional `query`, `sort`, and the [bill filters](#bill-filters) below. |
 | `GET /bills/counts` | Optional `query` and the [bill filters](#bill-filters) below. Returns the total and, for Congress, chamber, type, party, policy area, committee, topic and topic group, the most frequent values with their number of bills. Each count applies every filter except its own; `left_out` is the number of further values. |
+| `GET /bills/scan` | All bills of a search, however many, in parts of `limit=500` (1–1,000). Takes optional `query`, `sort` and the [bill filters](#bill-filters). Repeat the request with `cursor` set to `next_cursor` until that is empty. |
 | `GET /bills/{bill_id}` | Stored bill details, relationships, and available full text. |
 | `GET /bills/{bill_id}/votes` | De-duplicated bill vote summaries across two source families. |
 | `GET /bills/{bill_id}/topics` | Latest-model non-outlier assignments, labels, and probabilities. |
 | `GET /bills/{bill_id}/similar` | Cached-embedding nearest neighbors; `limit=10`, range 1–50. |
+
+`/bills/recent` stops at 10,000 bills. `/bills/scan` has no such limit: all parts come from
+the state of the index at the first request, so changes meanwhile cause no gaps or
+duplicates. A cursor is valid for five minutes after each part.
+
+| Status | Meaning |
+| --- | --- |
+| 410 | The cursor has expired. Start again without one. |
+| 422 on `cursor` | The cursor is damaged or belongs to another search, or the topics or votes that the filters use have changed. |
 
 #### Bill filters
 

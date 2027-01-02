@@ -12,7 +12,7 @@ from cdm.backend.errors import (
 )
 from cdm.config import get_config
 from cdm.contracts.api import AnalysisErrorResponse, HealthResponse, ReadinessResponse
-from cdm.contracts.queries import QueryReadError
+from cdm.contracts.queries import CursorExpiredError, QueryReadError
 from cdm.store.client import IncompleteSearchError, SearchConfigurationError
 
 app = FastAPI(
@@ -28,6 +28,7 @@ app = FastAPI(
 )
 
 app.add_exception_handler(EntityNotFoundError, APIErrorHandlers.missing)
+app.add_exception_handler(CursorExpiredError, APIErrorHandlers.expired)
 app.add_exception_handler(QueryReadError, APIErrorHandlers.invalid_query)
 app.add_exception_handler(AnalysisNotBuiltError, APIErrorHandlers.not_built)
 for error in (

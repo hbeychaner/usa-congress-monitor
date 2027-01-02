@@ -52,6 +52,7 @@ from cdm.jobs.freshness import SourceFreshnessService
 from cdm.jobs.store import JobStore
 from cdm.store.bill_merge import BillMerger
 from cdm.store.bill_repair import BillListRepair
+from cdm.store.bill_scan import BillScan
 from cdm.store.bill_search import BillFinder, BillQueryBuilder
 from cdm.store.bill_writer import BillWriter
 from cdm.store.client import ElasticClientFactory
@@ -174,8 +175,12 @@ class Container:
     def bill_service(self) -> BillService:
         return BillService(
             self.elastic_client, self.bill_search, self.bill_vote_index,
-            self.config.query_reads,
+            self.config.query_reads, self.bill_scan,
         )
+
+    @cached_property
+    def bill_scan(self) -> BillScan:
+        return BillScan(self.elastic_client, self.config.query_reads.cursor_keep_alive)
 
     @cached_property
     def bill_vote_index(self) -> BillVoteIndex:

@@ -16,6 +16,7 @@ from cdm.config.query_reads import QueryReadConfig
 from cdm.contracts.bill_filters import BillFilterName, BillFilters, BillSort
 from cdm.contracts.queries import QueryReadError
 from cdm.graph.models import PartyGroup
+from cdm.store.bill_scan import BillCursor, OrderedBillQuery
 from cdm.store.bill_search import BillFinder, BillHits
 from cdm.utils.json_types import JsonObject
 
@@ -147,15 +148,27 @@ class BillSearch:
         limit: int,
     ) -> BillHits:
         offset = self._reads.offset(page, limit)
-        words = (text or "").strip()
-        if words:
-            self._reads.text(words, "query")
-            order = sort or BillSort.RELEVANCE
-        elif sort is BillSort.RELEVANCE:
-            raise QueryReadError("Sorting by relevance needs search text.", "sort")
-        else:
-            order = sort or BillSort.UPDATED
+        words, order = self._checked(text, sort)
         compiled = self._compiler.compile(filters)
         if words:
             return self._finder.find(words, fields, limit, offset, compiled, order)
         return self._finder.browse(fields, limit, offset, compiled, order)
+
+    def complete(
+        self, text: str | None, filters: BillFilters, sort: BillSort | None,
+        cursor: BillCursor | None = None,
+    ) -> OrderedBillQuery:
+        """The same bills in the same order as `run`, for reading all of them."""
+        words, order = self._checked(text, sort)
+        near = cursor.near_matches if cursor else bool(words) and self._finder.near_matches(words)
+        request = self._finder.request(words, self._compiler.compile(filters), order, near)
+        return OrderedBillQuery.model_validate({**request, "near_matches": near})
+
+    def _checked(self, text: str | None, sort: BillSort | None) -> tuple[str, BillSort]:
+        words = (text or "").strip()
+        if words:
+            self._reads.text(words, "query")
+            return words, sort or BillSort.RELEVANCE
+        if sort is BillSort.RELEVANCE:
+            raise QueryReadError("Sorting by relevance needs search text.", "sort")
+        return words, sort or BillSort.UPDATED
