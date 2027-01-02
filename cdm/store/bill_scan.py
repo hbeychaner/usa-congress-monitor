@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from base64 import urlsafe_b64decode, urlsafe_b64encode
-from collections.abc import Iterator, Sequence
+from collections.abc import Generator, Sequence
 from typing import Self
 
 from elasticsearch import Elasticsearch, NotFoundError
@@ -97,7 +97,7 @@ class BillScan:
 
     def pages(
         self, search: OrderedBillQuery, fields: Sequence[str], limit: int
-    ) -> Iterator[BillScanPage]:
+    ) -> Generator[BillScanPage]:
         """Every page; stopping early also closes the point in time."""
         page = self.page(search, fields, limit)
         try:

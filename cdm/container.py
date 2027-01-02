@@ -11,6 +11,7 @@ from sqlalchemy.engine import Engine
 
 from cdm.backend.services.admin_service import AdminService
 from cdm.backend.services.bill_counts import BillCountService, TopicCounters
+from cdm.backend.services.bill_export import BillExportService
 from cdm.backend.services.bill_scope_resolver import BillScopeResolver
 from cdm.backend.services.bill_search import BillFilterCompiler, BillSearch
 from cdm.backend.services.bill_service import BillService
@@ -176,6 +177,13 @@ class Container:
         return BillService(
             self.elastic_client, self.bill_search, self.bill_vote_index,
             self.config.query_reads, self.bill_scan,
+        )
+
+    @cached_property
+    def bill_export_service(self) -> BillExportService:
+        return BillExportService(
+            self.bill_search, self.bill_scan, self.source_freshness_service,
+            self.config.query_reads.export_row_limit,
         )
 
     @cached_property

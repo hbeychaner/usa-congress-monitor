@@ -38,6 +38,8 @@ class QueryReadConfig(BaseModel):
     max_result_window: int = Field(default=10000, ge=100, le=10000)
     # How long a cursor stays valid after each page.
     cursor_keep_alive: str = "5m"
+    # Rows of one exported file; more than all bills since 1973.
+    export_row_limit: int = Field(default=500_000, gt=0)
     max_page_size: int = Field(default=100, gt=0, le=100)
     vote_bucket_limit: int = Field(default=20000, gt=0, le=20000)
     max_query_chars: int = 200

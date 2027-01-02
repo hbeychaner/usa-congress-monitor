@@ -309,6 +309,8 @@ export type ErrorResponse = {
     detail: string;
 };
 
+export type ExportFormat = 'csv' | 'jsonl';
+
 export type FieldCoverage = {
     missing: number;
     none_at_source: number;
@@ -1498,6 +1500,42 @@ export type BillCountsApiV1BillsCountsGetResponses = {
 };
 
 export type BillCountsApiV1BillsCountsGetResponse = BillCountsApiV1BillsCountsGetResponses[keyof BillCountsApiV1BillsCountsGetResponses];
+
+export type ExportBillsApiV1BillsExportGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        congress?: number | null;
+        bill_type?: MeasureType | null;
+        chamber?: OriginChamber | null;
+        sponsor?: string | null;
+        party?: PartyGroup | null;
+        committee?: string | null;
+        policy_area?: string | null;
+        subject?: string | null;
+        topic?: number | null;
+        metasubject?: number | null;
+        introduced_from?: string | null;
+        introduced_to?: string | null;
+        enacted?: boolean | null;
+        has_votes?: boolean;
+        query?: string | null;
+        sort?: BillSort | null;
+        format?: ExportFormat;
+    };
+    url: '/api/v1/bills/export';
+};
+
+export type ExportBillsApiV1BillsExportGetErrors = {
+    422: HTTPValidationError;
+    503: AnalysisErrorResponse;
+};
+
+export type ExportBillsApiV1BillsExportGetError = ExportBillsApiV1BillsExportGetErrors[keyof ExportBillsApiV1BillsExportGetErrors];
+
+export type ExportBillsApiV1BillsExportGetResponses = {
+    200: unknown;
+};
 
 export type RecentBillsApiV1BillsRecentGetData = {
     body?: never;
