@@ -338,7 +338,7 @@ test('navigation to idle search discards a pending result', async ({ page, api }
 });
 
 test('navigation and filters stay inside the viewport', async ({ page }) => {
-  for (const path of ['/bills?query=health', '/members?party=Independent', '/search?q=health']) {
+  for (const path of ['/bills?query=health', '/members?party=Independent', '/search?q=health', '/graph']) {
     await page.goto(path);
     await expect(page.getByRole('button', { name: /Apply filters|^Search$/ })).toBeVisible();
     const widths = await page.evaluate(() => ({

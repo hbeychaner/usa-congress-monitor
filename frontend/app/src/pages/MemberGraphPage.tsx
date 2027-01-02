@@ -6,6 +6,7 @@ import { fetchNeighborhood, fetchTopicNeighborhood, type CenterKind, type Neighb
 import { fetchMembers, type MemberSummary } from '../api/members';
 import { TopicCenterPicker } from '../components/TopicCenterPicker';
 import { AnalysisNotice } from '../components/AnalysisNotice';
+import { ConnectionList } from '../components/ConnectionList';
 import { MemberGraphView, METASUBJECT_PREFIX, PARTY_COLORS, SUBJECT_PREFIX, TOPIC_PREFIX, type ColorMode } from '../components/MemberGraphView';
 
 const MAX_SEEDS = 5;
@@ -27,6 +28,10 @@ function WeightSlider({ label, value, onCommit }: WeightSliderProps) {
       <Slider min={0} max={1} step={0.05} value={[draft]} onValueChange={([next]) => setDraft(next)} onValueCommit={([next]) => onCommit(next)} />
     </Flex>
   );
+}
+
+function CenterLabel({ name }: { name: string }) {
+  return <><span className="wide-only">Centered on {name.toLowerCase()}</span><span className="narrow-only">{name}</span></>;
 }
 
 export function MemberGraphPage() {
@@ -163,10 +168,10 @@ export function MemberGraphPage() {
           <Heading size="7">Member graph</Heading>
           <Text color="gray">Who works with, and votes like, a member. Edges blend cosponsorship, roll-call agreement and shared legislative topics.</Text>
         </Flex>
-        <Flex gap="3" align="center">
-          <SegmentedControl.Root size="1" value={topicMode ? 'topics' : 'members'} onValueChange={(value) => setMode(value === 'topics')}>
-            <SegmentedControl.Item value="members">Centered on members</SegmentedControl.Item>
-            <SegmentedControl.Item value="topics">Centered on topics</SegmentedControl.Item>
+        <Flex gap="3" align="center" wrap="wrap">
+          <SegmentedControl.Root size="1" aria-label="Center of the graph" value={topicMode ? 'topics' : 'members'} onValueChange={(value) => setMode(value === 'topics')}>
+            <SegmentedControl.Item value="members"><CenterLabel name="Members" /></SegmentedControl.Item>
+            <SegmentedControl.Item value="topics"><CenterLabel name="Topics" /></SegmentedControl.Item>
           </SegmentedControl.Root>
           <SegmentedControl.Root size="1" value={colorMode} onValueChange={(value) => setColorMode(value as ColorMode)}>
             <SegmentedControl.Item value="party">Party</SegmentedControl.Item>
@@ -199,7 +204,7 @@ export function MemberGraphPage() {
             {seeds.map((seed) => (
               <Badge key={seed} size="2" variant="soft">
                 {names.get(seed) ?? seed}
-                <Button size="1" variant="ghost" onClick={() => setSeeds(seeds.filter((entry) => entry !== seed))}>x</Button>
+                <Button size="1" variant="ghost" aria-label={`Remove ${names.get(seed) ?? seed}`} onClick={() => setSeeds(seeds.filter((entry) => entry !== seed))}>x</Button>
               </Badge>
             ))}
           </Flex>
@@ -247,7 +252,7 @@ export function MemberGraphPage() {
                 </Select.Content>
               </Select.Root>
             </Flex>
-            <Flex gap="3" align="center">
+            <Flex gap="3" align="center" wrap="wrap">
               {topicMode ? null : (<>
               <Text as="label" size="2">
                 <Flex gap="1" align="center">
@@ -300,7 +305,7 @@ export function MemberGraphPage() {
           )}
         </Card>
         {selected ? (
-          <Card size="3" style={{ flex: '0 0 300px' }}>
+          <Card size="3" className="graph-details">
             <Flex direction="column" gap="2">
               <Heading size="4">{selected.member.display_name}</Heading>
               <Flex gap="2">
@@ -346,7 +351,7 @@ export function MemberGraphPage() {
             </Flex>
           </Card>
         ) : selectedMetasubject ? (
-          <Card size="3" style={{ flex: '0 0 300px' }}>
+          <Card size="3" className="graph-details">
             <Flex direction="column" gap="2">
               <Heading size="4">{selectedMetasubject.name}</Heading>
               <Text size="2" weight="bold" mt="2">Members sponsoring in it (bills)</Text>
@@ -358,7 +363,7 @@ export function MemberGraphPage() {
             </Flex>
           </Card>
         ) : selectedSubject ? (
-          <Card size="3" style={{ flex: '0 0 300px' }}>
+          <Card size="3" className="graph-details">
             <Flex direction="column" gap="2">
               <Heading size="4">{selectedSubject.name}</Heading>
               <Text size="2" weight="bold" mt="2">Members sponsoring on it (bills)</Text>
@@ -370,7 +375,7 @@ export function MemberGraphPage() {
             </Flex>
           </Card>
         ) : selectedTopic ? (
-          <Card size="3" style={{ flex: '0 0 300px' }}>
+          <Card size="3" className="graph-details">
             <Flex direction="column" gap="2">
               <Heading size="4">{selectedTopic.label}</Heading>
               <Button size="1" variant="outline" asChild><Link to={`/topics/${selectedTopic.topic_id}`}>Open topic</Link></Button>
@@ -384,6 +389,8 @@ export function MemberGraphPage() {
           </Card>
         ) : null}
       </Flex>
+
+      {data?.nodes?.length ? <ConnectionList data={data} /> : null}
     </Flex>
   );
 }
