@@ -1,6 +1,6 @@
 import {
   Badge,
-  Box,
+  Button,
   Card,
   Flex,
   Grid,
@@ -13,13 +13,12 @@ import {
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { fetchPolicyAreaTrends, fetchSubjects } from '../api/subjects';
-import type { SubjectsResponse } from '../api/subjects';
 import { fetchMetasubject, fetchMetasubjectTrends, fetchTopicTrends, fetchTopics } from '../api/topics';
 import type {
   MetasubjectTrendSeries,
-  TopicSummary,
   TopicTrendSeries,
 } from '../api/topics';
+import { BarList } from '../components/BarList';
 import { TrendLineChart } from '../components/TrendLineChart';
 import { AnalysisNotice } from '../components/AnalysisNotice';
 import { LabelOrigin } from '../components/LabelOrigin';
@@ -27,8 +26,11 @@ import { useRead } from '../hooks/useRead';
 import type { TrendSeries } from '../components/TrendLineChart';
 
 const TOPIC_PAGE_SIZE = 24;
+const LARGEST_TOPICS = 15;
 const METASUBJECT_CHART_TOP = 8;
 const OTHER_LABEL = 'Other';
+
+const ALL_GROUPS = 'all';
 
 type GroupView = 'count' | 'share';
 
@@ -110,69 +112,6 @@ function StatCard({ label, value, hint }: { label: string; value: string; hint?:
         {hint ? <Text size="1" color="gray">{hint}</Text> : null}
       </Flex>
     </Card>
-  );
-}
-
-function TopTopicsChart({ topics }: { topics: TopicSummary[] }) {
-  const top = topics.slice(0, 15);
-  const max = Math.max(...top.map((topic) => topic.size), 1);
-  return (
-    <Flex direction="column" gap="2">
-      {top.map((topic) => (
-        <Flex key={topic.topic_id} align="center" gap="3">
-          <Box style={{ width: 220, flexShrink: 0, overflow: 'hidden' }}>
-            <Text size="2" style={{ textTransform: 'capitalize' }} truncate>
-              <Link to={`/topics/${topic.topic_id}`}>{topic.label}</Link>
-            </Text>
-          </Box>
-          <Box style={{ flex: 1 }}>
-            <div
-              title={`${topic.label}: ${topic.size.toLocaleString()} bills`}
-              style={{
-                width: `${Math.max((topic.size / max) * 100, 1)}%`,
-                height: 18,
-                background: 'var(--accent-9)',
-                borderRadius: 3,
-              }}
-            />
-          </Box>
-          <Box style={{ width: 64, flexShrink: 0, textAlign: 'right' }}>
-            <Text size="2" color="gray">{topic.size.toLocaleString()}</Text>
-          </Box>
-        </Flex>
-      ))}
-    </Flex>
-  );
-}
-
-function PolicyAreaChart({ areas }: { areas: SubjectsResponse['policy_areas'] }) {
-  const max = Math.max(...areas.map((area) => area.count), 1);
-  return (
-    <Flex direction="column" gap="2">
-      {areas.map((area) => (
-        <Flex key={area.name} align="center" gap="3">
-          <Box style={{ width: 220, flexShrink: 0, overflow: 'hidden' }}>
-            <Text size="2" truncate>
-              <Link to={`/bills?subject=${encodeURIComponent(area.name)}`}>{area.name}</Link>
-            </Text>
-          </Box>
-          <Box style={{ flex: 1 }}>
-            <div
-              title={`${area.name}: ${area.count.toLocaleString()} bills`}
-              style={{
-                width: `${Math.max((area.count / max) * 100, 1)}%`,
-                height: 18,
-                background: 'var(--grass-9)',
-                borderRadius: 3,
-              }}
-            />
-          </Box>
-          <Box style={{ width: 64, flexShrink: 0, textAlign: 'right' }}>
-            <Text size="2" color="gray">{area.count.toLocaleString()}</Text>
-          </Box>
-        </Flex>
-      ))}
-    </Flex>
   );
 }
 
@@ -326,7 +265,13 @@ export function TopicsPage() {
             ) : trends?.analysis.state === 'empty' ? (
               <>
                 <Text as="p" color="gray">Showing topic sizes instead of a time series.</Text>
-                <TopTopicsChart topics={[...topics].sort((a, b) => b.size - a.size)} />
+                <BarList
+                  label="Largest topics"
+                  items={[...topics].sort((a, b) => b.size - a.size).slice(0, LARGEST_TOPICS).map(topic => ({
+                    key: topic.topic_id, label: topic.label, value: topic.size,
+                    text: topic.size.toLocaleString(), to: `/topics/${topic.topic_id}`,
+                  }))}
+                />
               </>
             ) : null}
           </Card>
@@ -336,28 +281,37 @@ export function TopicsPage() {
             {relatedDetail ? <LabelOrigin origin={relatedDetail.metasubject} /> : null}
             <Flex justify="between" align="center" wrap="wrap" gap="3" mb="3">
               <Heading size="4">All Topics ({filtered.length})</Heading>
-              {activeGroup ? (
-                <Badge size="2" variant="soft" style={{ cursor: 'pointer' }} onClick={() => setGroupFilter(null)}>
-                  {activeGroup.label} ✕
-                </Badge>
-              ) : null}
               {activeGroup && related.length > 0 ? (
                 <Flex gap="2" align="center" wrap="wrap">
                   <Text size="2" color="gray">Related:</Text>
                   {related.map((item) => (
-                    <Badge
+                    <Button
                       key={item.metasubject_id}
                       size="1"
                       variant="outline"
-                      style={{ cursor: 'pointer' }}
+                      style={{ height: 'auto', whiteSpace: 'normal', textAlign: 'left' }}
                       onClick={() => setGroupFilter(item.metasubject_id)}
                     >
                       {item.name} ({Math.round(item.similarity * 100)}%)
-                    </Badge>
+                    </Button>
                   ))}
                 </Flex>
               ) : null}
-              <Flex gap="2" align="center">
+              <Flex gap="2" align="center" flexGrow="1" justify="end" minWidth="0" wrap="wrap">
+                {groupTrends?.series.length ? (
+                  <Select.Root
+                    value={groupFilter === null ? ALL_GROUPS : String(groupFilter)}
+                    onValueChange={(value) => setGroupFilter(value === ALL_GROUPS ? null : Number(value))}
+                  >
+                    <Select.Trigger aria-label="Subject group" style={{ maxWidth: '100%' }} />
+                    <Select.Content>
+                      <Select.Item value={ALL_GROUPS}>All subject groups</Select.Item>
+                      {groupTrends.series.map((group) => (
+                        <Select.Item key={group.metasubject_id} value={String(group.metasubject_id)}>{group.label}</Select.Item>
+                      ))}
+                    </Select.Content>
+                  </Select.Root>
+                ) : null}
                 <TextField.Root
                   placeholder="Search topics…"
                   value={query}
@@ -365,7 +319,7 @@ export function TopicsPage() {
                     setQuery(event.target.value);
                     setLimit(TOPIC_PAGE_SIZE);
                   }}
-                  style={{ width: 220 }}
+                  style={{ flex: '0 1 220px', minWidth: 0 }}
                 />
                 <Select.Root value={sort} onValueChange={(value) => setSort(value as 'size' | 'label')}>
                   <Select.Trigger />
@@ -394,14 +348,9 @@ export function TopicsPage() {
             </Grid>
             {filtered.length > limit && (
               <Flex justify="center" mt="4">
-                <Text
-                  size="2"
-                  color="blue"
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => setLimit((current) => current + TOPIC_PAGE_SIZE)}
-                >
-                  Show more ({filtered.length - limit} remaining)
-                </Text>
+                <Button variant="ghost" onClick={() => setLimit((current) => current + TOPIC_PAGE_SIZE)}>
+                  Show more ({(filtered.length - limit).toLocaleString()} remaining)
+                </Button>
               </Flex>
             )}
           </Card>
@@ -414,7 +363,13 @@ export function TopicsPage() {
           <Text as="p" color="gray" mb="3">
             Bills per Congressional Research Service policy area across {subjects.total_bills.toLocaleString()} tagged bills.
           </Text>
-          <PolicyAreaChart areas={subjects.policy_areas} />
+          <BarList
+            label="Bills by policy area" color="var(--grass-9)"
+            items={subjects.policy_areas.map(area => ({
+              key: area.name, label: area.name, value: area.count,
+              text: area.count.toLocaleString(), to: `/bills?subject=${encodeURIComponent(area.name)}`,
+            }))}
+          />
         </Card>
       ) : null}
 

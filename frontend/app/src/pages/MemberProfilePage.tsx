@@ -1,6 +1,6 @@
 import { Avatar, Badge, Button, Card, DataList, Flex, Heading, SegmentedControl, Text } from '@radix-ui/themes';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   fetchMemberActivity,
   fetchMemberProfile,
@@ -11,7 +11,7 @@ import { AnalysisNotice } from '../components/AnalysisNotice';
 import { PageControls } from '../components/PageControls';
 import { ResponsiveTable } from '../components/ResponsiveTable';
 import { useRead } from '../hooks/useRead';
-import { HorizontalBarChart } from '../components/HorizontalBarChart';
+import { BarList } from '../components/BarList';
 
 const PARTY_COLORS: Record<string, 'blue' | 'red' | 'gray'> = {
   Democratic: 'blue',
@@ -42,7 +42,6 @@ function formatDate(value: string | null | undefined): string {
 
 export function MemberProfilePage() {
   const { bioguideId = '' } = useParams();
-  const navigate = useNavigate();
   const [profile, setProfile] = useState<MemberProfileResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -202,13 +201,12 @@ export function MemberProfilePage() {
         <Flex direction="column" gap="3">
           {topics.length > 0 ? (
             <Flex direction="column" gap="2">
-              <HorizontalBarChart
-                data={shownTopics.map((topic) => ({ label: topic.label, value: topic.weight }))}
-                formatValue={formatShare}
-                onBarClick={(label) => {
-                  const topicId = shownTopics.find((topic) => topic.label === label)?.topic_id;
-                  if (topicId != null) navigate(`/topics/${topicId}`);
-                }}
+              <BarList
+                label="Topics of sponsored bills"
+                items={shownTopics.map(topic => ({
+                  key: topic.topic_id ?? topic.label, label: topic.label, value: topic.weight,
+                  text: formatShare(topic.weight), to: topic.topic_id == null ? undefined : `/topics/${topic.topic_id}`,
+                }))}
               />
               <Flex justify="between" align="center">
                 <Text size="1" color="gray">
@@ -225,10 +223,12 @@ export function MemberProfilePage() {
           {memberTopics && memberTopics.subjects.length > 0 ? (
             <Flex direction="column" gap="1">
               <Heading size="3" mt="2">CRS Subjects</Heading>
-              <HorizontalBarChart
-                data={memberTopics.subjects.map((subject) => ({ label: subject.label, value: subject.weight }))}
-                formatValue={formatPercent}
-                onBarClick={(label) => navigate(`/bills?subject=${encodeURIComponent(label)}`)}
+              <BarList
+                label="Subjects of sponsored bills"
+                items={memberTopics.subjects.map(subject => ({
+                  key: subject.label, label: subject.label, value: subject.weight,
+                  text: formatPercent(subject.weight), to: `/bills?subject=${encodeURIComponent(subject.label)}`,
+                }))}
               />
             </Flex>
           ) : null}

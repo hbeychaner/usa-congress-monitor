@@ -44,6 +44,14 @@ Create an editorial civics UI that feels deliberate and readable, not dashboard-
 - Event cards should include a compact status row and readable title.
 - Party dots are supportive cues, not primary color blocks.
 
+### Bar Lists
+- Use `BarList` for ranked counts. It is text with bars, not a canvas, so it can be searched,
+  selected and read aloud.
+- Labels are cut off beside the bars on wide screens, and complete above them on narrow ones.
+
+### Alternatives To Maps And Charts
+- Everything that a map or chart opens is also reachable from a list, link or button.
+
 ### Badges + Chips
 - Use chips for metadata tags and quick filters.
 - Keep chip palette quiet; reserve saturated color for key interactions.

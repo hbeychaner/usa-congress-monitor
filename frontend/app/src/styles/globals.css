@@ -288,6 +288,100 @@ pre {
     outline: none;
 }
 
+.bar-list,
+.state-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bar-list {
+    display: grid;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.bar-list[data-compact="true"] {
+    gap: 0.25rem;
+    font-size: 0.75rem;
+}
+
+.bar-row {
+    display: grid;
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr) 5.5rem;
+    align-items: center;
+    column-gap: 0.75rem;
+    padding: 2px 4px;
+    border-radius: 4px;
+}
+
+.bar-row[data-selected="true"] {
+    background: var(--gray-3);
+}
+
+.bar-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bar-label::first-letter {
+    text-transform: uppercase;
+}
+
+button.bar-label,
+.text-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.text-button {
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.text-button::first-letter {
+    text-transform: uppercase;
+}
+
+button.bar-label:hover,
+.text-button:hover {
+    text-decoration: underline;
+}
+
+.bar-track > span {
+    display: block;
+    height: 1rem;
+    border-radius: 3px;
+}
+
+.bar-list[data-compact="true"] .bar-track > span {
+    height: 0.625rem;
+}
+
+.bar-value {
+    color: var(--muted);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.state-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    column-gap: 1rem;
+}
+
+.state-list a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+}
+
 @media (min-width: 960px) {
     .map-layout {
         grid-template-columns: 1.5fr 1fr;
@@ -404,6 +498,44 @@ pre {
     .responsive-table tbody td:not([data-kind])::before {
         content: attr(data-title);
         color: var(--muted);
+    }
+
+    .timeline-grid,
+    .congress-column {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .chamber-section+.chamber-section {
+        padding-left: 0;
+        border-left: 0;
+    }
+
+    .timeline-card {
+        overflow-wrap: anywhere;
+    }
+
+    .bar-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: baseline;
+    }
+
+    .bar-label {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    button.bar-label,
+    a.bar-label {
+        padding-block: 0.3rem;
+    }
+
+    .bar-track {
+        grid-row: 2;
+        grid-column: 1 / -1;
+    }
+
+    .bar-track > span {
+        height: 0.5rem;
     }
 
     .wide-only {

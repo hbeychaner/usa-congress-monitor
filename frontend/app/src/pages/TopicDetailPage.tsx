@@ -1,9 +1,9 @@
 import { Badge, Card, Flex, Heading, Text, TextField } from '@radix-ui/themes';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { fetchTopic } from '../api/topics';
 import type { TopicDetailResponse } from '../api/topics';
-import { HorizontalBarChart } from '../components/HorizontalBarChart';
+import { BarList } from '../components/BarList';
 import { LabelOrigin } from '../components/LabelOrigin';
 import { ResponsiveTable } from '../components/ResponsiveTable';
 import { TrendLineChart } from '../components/TrendLineChart';
@@ -26,7 +26,6 @@ function trendToSeries(label: string, trend: TopicDetailResponse['trend']): Tren
 
 export function TopicDetailPage() {
   const { topicId = '' } = useParams();
-  const navigate = useNavigate();
   const [data, setData] = useState<TopicDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,17 +42,7 @@ export function TopicDetailPage() {
     () => (data ? trendToSeries(data.topic.label, data.trend) : []),
     [data],
   );
-  // Labels can repeat across topics, so suffix the id to keep bars distinguishable.
-  const relatedBars = useMemo(() => {
-    const related = data?.related ?? [];
-    const counts = new Map<string, number>();
-    related.forEach((item) => counts.set(item.label, (counts.get(item.label) ?? 0) + 1));
-    return related.map((item) => ({
-      label: (counts.get(item.label) ?? 0) > 1 ? `${item.label} (#${item.topic_id})` : item.label,
-      value: item.similarity,
-      topicId: item.topic_id,
-    }));
-  }, [data]);
+  const relatedTopics = [...(data?.related ?? [])].sort((a, b) => b.similarity - a.similarity);
   const filteredBills = useMemo(() => {
     const bills = data?.top_bills ?? [];
     const needle = billQuery.trim().toLowerCase();
@@ -90,18 +79,17 @@ export function TopicDetailPage() {
         </Card>
       )}
 
-      {relatedBars.length > 0 && (
+      {relatedTopics.length > 0 && (
         <Card size="3">
           <Heading size="4" mb="2">Related Topics</Heading>
-          <HorizontalBarChart
-            data={relatedBars.map(({ label, value }) => ({ label, value }))}
-            formatValue={(value) => `${Math.round(value * 100)}%`}
-            onBarClick={(label) => {
-              const match = relatedBars.find((bar) => bar.label === label);
-              if (match) navigate(`/topics/${match.topicId}`);
-            }}
+          <BarList
+            label="Related topics"
+            items={relatedTopics.map(item => ({
+              key: item.topic_id, label: item.label, value: item.similarity,
+              text: `${Math.round(item.similarity * 100)}%`, to: `/topics/${item.topic_id}`,
+            }))}
           />
-          <Text size="1" color="gray">Similarity of topic embeddings; click a bar to open the topic.</Text>
+          <Text size="1" color="gray">How similar the topics are. Select one to open it.</Text>
         </Card>
       )}
 
@@ -116,7 +104,7 @@ export function TopicDetailPage() {
               placeholder="Filter bills…"
               value={billQuery}
               onChange={(event) => setBillQuery(event.target.value)}
-              style={{ width: 220 }}
+              style={{ flex: '0 1 220px', minWidth: 0 }}
             />
           )}
         </Flex>

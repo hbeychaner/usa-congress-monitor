@@ -1,7 +1,7 @@
 import { Button, Card, Flex, Heading, Text } from '@radix-ui/themes';
 import { useEffect, useState } from 'react';
 import { ComposableMap, Geographies, Geography } from 'react-simple-maps';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { fetchStateTimeline, type StateTimelineResponse } from '../api/states';
 
 const US_STATES_TOPO_JSON = 'https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json';
@@ -29,6 +29,8 @@ const STATE_NAMES: Record<string, string> = {
   WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming', DC: 'District of Columbia',
 };
 
+const STATES_BY_NAME = Object.entries(STATE_NAMES).sort(([, a], [, b]) => a.localeCompare(b));
+
 export function StatesPage() {
   const navigate = useNavigate();
   const [selectedCode, setSelectedCode] = useState('');
@@ -50,7 +52,7 @@ export function StatesPage() {
     <Flex direction="column" gap="5">
       <Flex direction="column" gap="2">
         <Heading size="7">States</Heading>
-        <Text color="gray">Select a state to preview its 119th Congress delegation. Open the state for its full history.</Text>
+        <Text color="gray">Choose a state on the map or in the list to see who represents it.</Text>
       </Flex>
 
       <div className="map-layout">
@@ -77,13 +79,13 @@ export function StatesPage() {
           </ComposableMap>
         </div>
 
-        <Card size="3" asChild>
+        <Card size="3" asChild className={selectedCode ? undefined : 'wide-only'}>
           <aside aria-live="polite">
             <Flex direction="column" gap="2">
               {!selectedCode ? (
                 <>
                   <Heading size="4">Select a state</Heading>
-                  <Text color="gray">Choose a state on the map to see verified delegation data.</Text>
+                  <Text color="gray">Point at a state on the map to see its delegation.</Text>
                 </>
               ) : null}
               {loading ? <Text as="p">Loading delegation...</Text> : null}
@@ -101,6 +103,13 @@ export function StatesPage() {
           </aside>
         </Card>
       </div>
+
+      <nav aria-label="All states">
+        <Heading as="h2" size="4" mb="2">All states</Heading>
+        <ul className="state-list">
+          {STATES_BY_NAME.map(([code, name]) => <li key={code}><Link to={`/states/${code}`}>{name}</Link></li>)}
+        </ul>
+      </nav>
     </Flex>
   );
 }
