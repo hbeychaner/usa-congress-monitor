@@ -9,9 +9,10 @@ from cdm.backend.services.bill_search import BillFilterCompiler, BillSearch
 from cdm.backend.services.bill_service import BillService
 from cdm.backend.services.bill_vote_index import BillVoteIndex
 from cdm.backend.services.search_service import SearchService
-from cdm.backend.services.state_service import StateService
+from cdm.backend.services.state_service import STATE_CODES, StateService
 from cdm.config.query_reads import QueryReadConfig
 from cdm.store.bill_search import BillFinder, BillQueryBuilder
+from cdm.store.member_search import MemberQueryBuilder
 
 
 class SearchServices:
@@ -26,5 +27,6 @@ class SearchServices:
         search = BillSearch(finder, compiler, reads)
         self.bills = BillService(client, search, votes, reads)
         self.search = SearchService(
-            client, states or Mock(spec=StateService), search, reads
+            client, states or Mock(spec=StateService), search,
+            MemberQueryBuilder(STATE_CODES), reads,
         )
