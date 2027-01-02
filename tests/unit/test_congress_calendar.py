@@ -39,3 +39,21 @@ def test_files_are_only_excused_around_the_start_of_a_session(
     congress: int, session: int, day: date, expected: bool
 ) -> None:
     assert CongressCalendar.may_be_unpublished(congress, session, day) is expected
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "day", "expected"),
+    [
+        (2007, 2025, date(2027, 1, 2), range(110, 119)),
+        (2023, 2024, date(2027, 1, 2), range(118, 119)),
+        # An appointment that ended in the January it began.
+        (2025, 2025, date(2027, 1, 2), range(119, 120)),
+        (2025, None, date(2027, 1, 2), range(119, 120)),
+        (2025, None, date(2027, 1, 3), range(119, 121)),
+        (2025, None, date(2028, 1, 1), range(119, 121)),
+    ],
+)
+def test_a_term_ending_in_january_does_not_reach_the_next_congress(
+    start: int, end: int | None, day: date, expected: range
+) -> None:
+    assert CongressCalendar.served(start, end, day) == expected

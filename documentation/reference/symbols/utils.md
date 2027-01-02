@@ -45,9 +45,11 @@ No declarations in this module.
 - class: [`CongressCalendar()`](../../../cdm/utils/congress_calendar.py#L8)
 - function: [`CongressCalendar.starts(cls, congress: int, session: int=1) -> date`](../../../cdm/utils/congress_calendar.py#L19)
 - function: [`CongressCalendar.current(cls, day: date) -> int`](../../../cdm/utils/congress_calendar.py#L25)
-- function: [`CongressCalendar.refreshed(cls, day: date) -> list[int]`](../../../cdm/utils/congress_calendar.py#L30)
-- function: [`CongressCalendar.established(cls, day: date) -> int`](../../../cdm/utils/congress_calendar.py#L37)
-- function: [`CongressCalendar.may_be_unpublished(cls, congress: int, session: int, day: date) -> bool`](../../../cdm/utils/congress_calendar.py#L42)
+- function: [`CongressCalendar.beginning_by(cls, year: int) -> int`](../../../cdm/utils/congress_calendar.py#L30)
+- function: [`CongressCalendar.served(cls, start_year: int, end_year: int \| None, day: date) -> range`](../../../cdm/utils/congress_calendar.py#L35)
+- function: [`CongressCalendar.refreshed(cls, day: date) -> list[int]`](../../../cdm/utils/congress_calendar.py#L46)
+- function: [`CongressCalendar.established(cls, day: date) -> int`](../../../cdm/utils/congress_calendar.py#L53)
+- function: [`CongressCalendar.may_be_unpublished(cls, congress: int, session: int, day: date) -> bool`](../../../cdm/utils/congress_calendar.py#L58)
 
 ## cdm/utils/json_types.py
 

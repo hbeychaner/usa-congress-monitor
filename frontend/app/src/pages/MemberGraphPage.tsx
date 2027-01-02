@@ -4,13 +4,14 @@ import { Link, useSearchParams } from 'react-router-dom';
 
 import { fetchNeighborhood, fetchTopicNeighborhood, type CenterKind, type Neighborhood, type PartyGroup } from '../api/graph';
 import { fetchMembers, type MemberSummary } from '../api/members';
+import { currentCongress } from '../shared/congress';
 import { TopicCenterPicker } from '../components/TopicCenterPicker';
 import { AnalysisNotice } from '../components/AnalysisNotice';
 import { ConnectionList } from '../components/ConnectionList';
 import { MemberGraphView, METASUBJECT_PREFIX, PARTY_COLORS, SUBJECT_PREFIX, TOPIC_PREFIX, type ColorMode } from '../components/MemberGraphView';
 
 const MAX_SEEDS = 5;
-const CONGRESSES = [119, 118, 117, 116, 115, 114, 113];
+const FIRST_CONGRESS_WITH_VOTES = 113;
 const PARTIES: { value: PartyGroup; label: string }[] = [
   { value: 'democratic', label: 'Democratic' },
   { value: 'republican', label: 'Republican' },
@@ -35,6 +36,8 @@ function CenterLabel({ name }: { name: string }) {
 }
 
 export function MemberGraphPage() {
+  const newest = currentCongress();
+  const congresses = Array.from({ length: newest - FIRST_CONGRESS_WITH_VOTES + 1 }, (_, index) => newest - index);
   const [searchParams, setSearchParams] = useSearchParams();
   const seeds = searchParams.getAll('member');
   const topicMode = searchParams.get('view') === 'topics';
@@ -234,10 +237,10 @@ export function MemberGraphPage() {
             <Flex direction="column" gap="1">
               <Text size="2" weight="medium">Congress</Text>
               <Select.Root value={congress ? String(congress) : 'all'} onValueChange={(value) => setCongress(value === 'all' ? null : Number(value))}>
-                <Select.Trigger />
+                <Select.Trigger aria-label="Congress" />
                 <Select.Content>
                   <Select.Item value="all">All (113th+)</Select.Item>
-                  {CONGRESSES.map((entry) => <Select.Item key={entry} value={String(entry)}>{entry}th</Select.Item>)}
+                  {congresses.map((entry) => <Select.Item key={entry} value={String(entry)}>Congress {entry}</Select.Item>)}
                 </Select.Content>
               </Select.Root>
             </Flex>

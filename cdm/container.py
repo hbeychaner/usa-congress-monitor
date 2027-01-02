@@ -213,7 +213,7 @@ class Container:
 
     @cached_property
     def state_service(self) -> StateService:
-        return StateService(self.elastic_client)
+        return StateService(self.elastic_client, partial(datetime.now, UTC))
 
     @cached_property
     def search_service(self) -> SearchService:

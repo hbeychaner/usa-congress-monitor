@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 from elasticsearch import Elasticsearch
@@ -16,6 +17,7 @@ from cdm.contracts.api import (
 )
 from cdm.store.client import SearchCompletion
 from cdm.store.opensearch import read_alias
+from cdm.utils.congress_calendar import CongressCalendar
 
 STATE_CODES = {
     "Alabama": "AL",
@@ -73,8 +75,9 @@ STATE_CODES = {
 
 
 class StateService:
-    def __init__(self, client: Elasticsearch) -> None:
+    def __init__(self, client: Elasticsearch, now: Callable[[], datetime]) -> None:
         self._client = client
+        self._now = now
         self._districts: dict[str, dict[str, Any]] = {}
 
     def list_states(self) -> list[StateSummary]:
@@ -102,6 +105,7 @@ class StateService:
         house_members: list[TimelineMember] = []
         senate_members: list[TimelineMember] = []
         seen_terms: set[tuple[str, str, int, int]] = set()
+        today = self._now().date()
         for record in self._member_records():
             state = str(record.get("state") or record.get("state_name") or "")
             if STATE_CODES.get(state) != code:
@@ -114,9 +118,12 @@ class StateService:
             )
             for term in terms:
                 start_year = term.get("start_year")
-                end_year = term.get("end_year") or datetime.now(UTC).year
-                if not isinstance(start_year, int) or not isinstance(end_year, int):
+                end_year = term.get("end_year")
+                if not isinstance(start_year, int):
                     continue
+                if not isinstance(end_year, int):
+                    end_year = None
+                served = CongressCalendar.served(start_year, end_year, today)
                 member = TimelineMember(
                     bioguide_id=str(record["bioguide_id"]).upper(),
                     name=str(
@@ -128,8 +135,8 @@ class StateService:
                     party=str(
                         record.get("party_name") or record.get("party") or "Unknown"
                     ),
-                    congress_start=self._congress_for_year(start_year),
-                    congress_end=self._congress_for_year(end_year),
+                    congress_start=served[0],
+                    congress_end=served[-1],
                 )
                 chamber_name = str(term.get("chamber", "")).lower()
                 chamber_key = "house" if "house" in chamber_name else "senate"
@@ -205,10 +212,6 @@ class StateService:
                 for hit in response["hits"]["hits"]
             ],
         }
-
-    @staticmethod
-    def _congress_for_year(year: int) -> int:
-        return ((year - 1789) // 2) + 1
 
     @staticmethod
     def _group_members(

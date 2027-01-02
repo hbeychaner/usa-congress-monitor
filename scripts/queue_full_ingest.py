@@ -14,6 +14,7 @@ from cdm.config import get_config
 from cdm.ingest.full_ingest import (
     FullIngestConfig,
     FullIngestJob,
+    current_congress,
     current_utc_date,
     plan_full_ingest,
     smoke_job,
@@ -29,7 +30,7 @@ def _date(value: str) -> date:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--first-congress", type=int, default=1)
-    parser.add_argument("--last-congress", type=int, default=119)
+    parser.add_argument("--last-congress", type=int, default=current_congress())
     parser.add_argument("--start-date", type=_date, default=date(1789, 1, 1))
     parser.add_argument("--end-date", type=_date, default=current_utc_date())
     parser.add_argument("--window-days", type=int, default=365)

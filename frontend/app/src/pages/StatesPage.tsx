@@ -2,6 +2,7 @@ import { Button, Card, Flex, Heading, Text } from '@radix-ui/themes';
 import { useEffect, useState } from 'react';
 import { ComposableMap, Geographies, Geography } from 'react-simple-maps';
 import { Link, useNavigate } from 'react-router-dom';
+import { currentCongress } from '../shared/congress';
 import { fetchStateTimeline, type StateTimelineResponse } from '../api/states';
 
 const US_STATES_TOPO_JSON = 'https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json';
@@ -33,6 +34,7 @@ const STATES_BY_NAME = Object.entries(STATE_NAMES).sort(([, a], [, b]) => a.loca
 
 export function StatesPage() {
   const navigate = useNavigate();
+  const congress = currentCongress();
   const [selectedCode, setSelectedCode] = useState('');
   const [timeline, setTimeline] = useState<StateTimelineResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -42,11 +44,11 @@ export function StatesPage() {
     if (!selectedCode) return;
     setLoading(true);
     setError(null);
-    fetchStateTimeline(selectedCode, { fromCongress: 119, toCongress: 119 })
+    fetchStateTimeline(selectedCode, { fromCongress: congress, toCongress: congress })
       .then(setTimeline)
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoading(false));
-  }, [selectedCode]);
+  }, [selectedCode, congress]);
 
   return (
     <Flex direction="column" gap="5">
@@ -93,7 +95,7 @@ export function StatesPage() {
               {timeline && !loading && !error ? (
                 <>
                   <Heading size="4">{timeline.state_name} ({timeline.state_code})</Heading>
-                  <Text size="1" color="gray">119th Congress</Text>
+                  <Text size="1" color="gray">Congress {congress}</Text>
                   <Text as="p"><Text weight="bold">House:</Text> {timeline.house.groups?.[0]?.members.length ?? 0} member{(timeline.house.groups?.[0]?.members.length ?? 0) === 1 ? '' : 's'}</Text>
                   <Text as="p"><Text weight="bold">Senate:</Text> {timeline.senate.groups?.[0]?.members.length ?? 0} members</Text>
                   <Button onClick={() => navigate(`/states/${timeline.state_code}`)}>Open state timeline</Button>
