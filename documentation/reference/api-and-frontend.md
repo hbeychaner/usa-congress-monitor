@@ -67,7 +67,7 @@ Source: [search routes](../../cdm/backend/api/routes/search.py) and
 
 | Endpoint | Parameters and behavior |
 | --- | --- |
-| `GET /search` | Required nonempty `q` (maximum 200 characters); comma-separated `types=member,state,bill`; `limit=20`, range 1–100 **per selected type**; `page`; `sort` and all [bill filters](#bill-filters), which apply to the bills only. `totals` gives the matches per type. |
+| `GET /search` | Required nonempty `q` (maximum 200 characters); comma-separated `types=member,state,bill`; `limit=20`, range 1–100 **per selected type**; `page`; `sort` and all [bill filters](#bill-filters), which apply to the bills only. `totals` gives the matches per type. Quoted words must appear together in that order; word endings and stop words are ignored, and near matches are not added. |
 
 `SearchService.search` trims the query and returns no results for whitespace-only
 input. Type selections are case-normalized and deduplicated; unknown types return

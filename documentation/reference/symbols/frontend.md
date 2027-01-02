@@ -645,6 +645,12 @@ Generated from declarations; see the catalogue scope in the index.
 - VariableDeclaration: [`PhraseCloud.last`](../../../frontend/app/src/components/PhraseCloud.tsx#L19)
 - VariableDeclaration: [`PhraseCloud.weight`](../../../frontend/app/src/components/PhraseCloud.tsx#L23)
 
+## frontend/app/src/components/PhraseHint.tsx
+
+[Source](../../../frontend/app/src/components/PhraseHint.tsx)
+
+- FunctionDeclaration: [`PhraseHint()`](../../../frontend/app/src/components/PhraseHint.tsx#L4)
+
 ## frontend/app/src/components/PrimaryNavigation.tsx
 
 [Source](../../../frontend/app/src/components/PrimaryNavigation.tsx)
@@ -994,25 +1000,25 @@ No declarations in this module.
 
 [Source](../../../frontend/app/src/pages/BillsPage.tsx)
 
-- VariableDeclaration: [`PAGE_SIZE`](../../../frontend/app/src/pages/BillsPage.tsx#L14)
-- TypeAliasDeclaration: [`DateColumn: { label: string; of: (bill: BillSummary) => string \| null \| undefined }`](../../../frontend/app/src/pages/BillsPage.tsx#L15)
-- PropertySignature: [`DateColumn.label: string`](../../../frontend/app/src/pages/BillsPage.tsx#L15)
-- PropertySignature: [`DateColumn.of: (bill: BillSummary) => string \| null \| undefined`](../../../frontend/app/src/pages/BillsPage.tsx#L15)
-- VariableDeclaration: [`UPDATED: DateColumn`](../../../frontend/app/src/pages/BillsPage.tsx#L16)
-- VariableDeclaration: [`DATE_COLUMNS: Record<NonNullable<BillFilters['sort']>, DateColumn>`](../../../frontend/app/src/pages/BillsPage.tsx#L18)
-- FunctionDeclaration: [`label(bill: BillSummary): string`](../../../frontend/app/src/pages/BillsPage.tsx#L24)
-- FunctionDeclaration: [`BillsPage()`](../../../frontend/app/src/pages/BillsPage.tsx#L28)
-- VariableDeclaration: [`BillsPage.{ applied, draft, setDraft, apply, error: urlError, requestKey }`](../../../frontend/app/src/pages/BillsPage.tsx#L29)
-- VariableDeclaration: [`BillsPage.request`](../../../frontend/app/src/pages/BillsPage.tsx#L30)
-- VariableDeclaration: [`BillsPage.{ data, error: readError, loading }`](../../../frontend/app/src/pages/BillsPage.tsx#L31)
-- VariableDeclaration: [`BillsPage.error`](../../../frontend/app/src/pages/BillsPage.tsx#L32)
-- VariableDeclaration: [`BillsPage.page`](../../../frontend/app/src/pages/BillsPage.tsx#L33)
-- VariableDeclaration: [`BillsPage.bills`](../../../frontend/app/src/pages/BillsPage.tsx#L34)
-- VariableDeclaration: [`BillsPage.total`](../../../frontend/app/src/pages/BillsPage.tsx#L35)
-- VariableDeclaration: [`BillsPage.date`](../../../frontend/app/src/pages/BillsPage.tsx#L37)
-- VariableDeclaration: [`BillsPage.change`](../../../frontend/app/src/pages/BillsPage.tsx#L39)
-- VariableDeclaration: [`BillsPage.applyFilters`](../../../frontend/app/src/pages/BillsPage.tsx#L40)
-- VariableDeclaration: [`BillsPage.applyFilters.unsortable`](../../../frontend/app/src/pages/BillsPage.tsx#L42)
+- VariableDeclaration: [`PAGE_SIZE`](../../../frontend/app/src/pages/BillsPage.tsx#L15)
+- TypeAliasDeclaration: [`DateColumn: { label: string; of: (bill: BillSummary) => string \| null \| undefined }`](../../../frontend/app/src/pages/BillsPage.tsx#L16)
+- PropertySignature: [`DateColumn.label: string`](../../../frontend/app/src/pages/BillsPage.tsx#L16)
+- PropertySignature: [`DateColumn.of: (bill: BillSummary) => string \| null \| undefined`](../../../frontend/app/src/pages/BillsPage.tsx#L16)
+- VariableDeclaration: [`UPDATED: DateColumn`](../../../frontend/app/src/pages/BillsPage.tsx#L17)
+- VariableDeclaration: [`DATE_COLUMNS: Record<NonNullable<BillFilters['sort']>, DateColumn>`](../../../frontend/app/src/pages/BillsPage.tsx#L19)
+- FunctionDeclaration: [`label(bill: BillSummary): string`](../../../frontend/app/src/pages/BillsPage.tsx#L25)
+- FunctionDeclaration: [`BillsPage()`](../../../frontend/app/src/pages/BillsPage.tsx#L29)
+- VariableDeclaration: [`BillsPage.{ applied, draft, setDraft, apply, error: urlError, requestKey }`](../../../frontend/app/src/pages/BillsPage.tsx#L30)
+- VariableDeclaration: [`BillsPage.request`](../../../frontend/app/src/pages/BillsPage.tsx#L31)
+- VariableDeclaration: [`BillsPage.{ data, error: readError, loading }`](../../../frontend/app/src/pages/BillsPage.tsx#L32)
+- VariableDeclaration: [`BillsPage.error`](../../../frontend/app/src/pages/BillsPage.tsx#L33)
+- VariableDeclaration: [`BillsPage.page`](../../../frontend/app/src/pages/BillsPage.tsx#L34)
+- VariableDeclaration: [`BillsPage.bills`](../../../frontend/app/src/pages/BillsPage.tsx#L35)
+- VariableDeclaration: [`BillsPage.total`](../../../frontend/app/src/pages/BillsPage.tsx#L36)
+- VariableDeclaration: [`BillsPage.date`](../../../frontend/app/src/pages/BillsPage.tsx#L38)
+- VariableDeclaration: [`BillsPage.change`](../../../frontend/app/src/pages/BillsPage.tsx#L40)
+- VariableDeclaration: [`BillsPage.applyFilters`](../../../frontend/app/src/pages/BillsPage.tsx#L41)
+- VariableDeclaration: [`BillsPage.applyFilters.unsortable`](../../../frontend/app/src/pages/BillsPage.tsx#L43)
 
 ## frontend/app/src/pages/CommitteeDetailPage.tsx
 
@@ -1197,16 +1203,16 @@ No declarations in this module.
 
 [Source](../../../frontend/app/src/pages/SearchPage.tsx)
 
-- FunctionDeclaration: [`SearchPage()`](../../../frontend/app/src/pages/SearchPage.tsx#L13)
-- VariableDeclaration: [`SearchPage.{ applied, draft, setDraft, apply, error: urlError, requestKey }`](../../../frontend/app/src/pages/SearchPage.tsx#L14)
-- VariableDeclaration: [`SearchPage.{ query, types: selectedTypes, limit, filters }`](../../../frontend/app/src/pages/SearchPage.tsx#L15)
-- VariableDeclaration: [`SearchPage.filtered`](../../../frontend/app/src/pages/SearchPage.tsx#L16)
-- VariableDeclaration: [`SearchPage.allBills`](../../../frontend/app/src/pages/SearchPage.tsx#L17)
-- VariableDeclaration: [`SearchPage.request`](../../../frontend/app/src/pages/SearchPage.tsx#L18)
-- VariableDeclaration: [`SearchPage.{ data: result, error: readError, loading }`](../../../frontend/app/src/pages/SearchPage.tsx#L19)
-- VariableDeclaration: [`SearchPage.error`](../../../frontend/app/src/pages/SearchPage.tsx#L20)
-- FunctionDeclaration: [`SearchPage.toggleType(type: SearchKind)`](../../../frontend/app/src/pages/SearchPage.tsx#L22)
-- FunctionDeclaration: [`SearchPage.change(changed: Partial<BillFilters>)`](../../../frontend/app/src/pages/SearchPage.tsx#L27)
+- FunctionDeclaration: [`SearchPage()`](../../../frontend/app/src/pages/SearchPage.tsx#L14)
+- VariableDeclaration: [`SearchPage.{ applied, draft, setDraft, apply, error: urlError, requestKey }`](../../../frontend/app/src/pages/SearchPage.tsx#L15)
+- VariableDeclaration: [`SearchPage.{ query, types: selectedTypes, limit, filters }`](../../../frontend/app/src/pages/SearchPage.tsx#L16)
+- VariableDeclaration: [`SearchPage.filtered`](../../../frontend/app/src/pages/SearchPage.tsx#L17)
+- VariableDeclaration: [`SearchPage.allBills`](../../../frontend/app/src/pages/SearchPage.tsx#L18)
+- VariableDeclaration: [`SearchPage.request`](../../../frontend/app/src/pages/SearchPage.tsx#L19)
+- VariableDeclaration: [`SearchPage.{ data: result, error: readError, loading }`](../../../frontend/app/src/pages/SearchPage.tsx#L20)
+- VariableDeclaration: [`SearchPage.error`](../../../frontend/app/src/pages/SearchPage.tsx#L21)
+- FunctionDeclaration: [`SearchPage.toggleType(type: SearchKind)`](../../../frontend/app/src/pages/SearchPage.tsx#L23)
+- FunctionDeclaration: [`SearchPage.change(changed: Partial<BillFilters>)`](../../../frontend/app/src/pages/SearchPage.tsx#L28)
 
 ## frontend/app/src/pages/StateDetailPage.tsx
 

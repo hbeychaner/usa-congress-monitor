@@ -22,17 +22,17 @@ remain authoritative in source. Follow the narrative chapters for intent.
 | [coverage](coverage.md) | 4 | 82 |
 | [data_collection](data_collection.md) | 23 | 62 |
 | [deployment](deployment.md) | 3 | 64 |
-| [frontend](frontend.md) | 65 | 2714 |
+| [frontend](frontend.md) | 66 | 2715 |
 | [graph](graph.md) | 11 | 432 |
 | [ingest](ingest.md) | 30 | 1079 |
 | [jobs](jobs.md) | 5 | 204 |
 | [models](models.md) | 16 | 826 |
 | [perspectives](perspectives.md) | 13 | 190 |
 | [scripts](scripts.md) | 29 | 94 |
-| [store](store.md) | 23 | 458 |
+| [store](store.md) | 24 | 469 |
 | [tools](tools.md) | 2 | 105 |
 | [topics](topics.md) | 4 | 101 |
 | [utils](utils.md) | 18 | 229 |
 | [workers](workers.md) | 22 | 319 |
 
-Total: 350 source files; 8863 declarations.
+Total: 352 source files; 8875 declarations.

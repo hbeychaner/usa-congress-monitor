@@ -15,6 +15,7 @@ from cdm.store.bill_scope import BillReadScope
 from cdm.store.client import SearchCompletion
 from cdm.store.create_only import MeasureType
 from cdm.store.opensearch import read_alias
+from cdm.store.search_text import SearchText
 from cdm.utils.json_types import JsonObject
 
 
@@ -116,12 +117,7 @@ class BillQueryBuilder:
             tiers.append(self._tier(MatchTier.NUMBER, [{"term": {"number": text}}]))
         if lemmas:
             tiers += [
-                self._tier(MatchTier.BODY_PHRASE, [
-                    {"match_phrase": {"full_text_lemma": lemmas}},
-                    self._nested(
-                        "summaries", {"match_phrase": {"summaries.text_lemma": lemmas}}
-                    ),
-                ]),
+                self._body_phrase(lemmas),
                 self._tier(MatchTier.BODY_WORDS, [
                     self._words("full_text_lemma", lemmas),
                     self._nested(
@@ -130,6 +126,35 @@ class BillQueryBuilder:
                 ]),
             ]
         return {"dis_max": {"queries": tiers}}
+
+    def phrase(self, text: str) -> JsonObject:
+        """Bills that contain the words of *text* together and in this order.
+
+        The index holds base forms without stop words, so both are ignored.
+        """
+        lemmas = self._lemmatize(text)
+        titles: list[JsonObject] = [
+            {"match_phrase": {"title": text}},
+            self._nested("titles", {"match_phrase": {"titles.title": text}}),
+        ]
+        if not lemmas:
+            return self._tier(MatchTier.TITLE_PHRASE, titles)
+        titles.append({"match_phrase": {"title_lemma": lemmas}})
+        return {
+            "dis_max": {
+                "queries": [
+                    self._tier(MatchTier.TITLE_PHRASE, titles),
+                    self._body_phrase(lemmas),
+                ]
+            }
+        }
+
+    def quoted(self, text: SearchText) -> JsonObject:
+        """Bills with every quoted phrase and every other word of a search."""
+        required = [self.phrase(phrase) for phrase in text.phrases]
+        if text.words:
+            required.append(self.exact(text.words))
+        return {"bool": {"must": required}}
 
     def similar(self, text: str) -> JsonObject:
         """Bills with misspelled words in the title, or with most of the words."""
@@ -157,6 +182,12 @@ class BillQueryBuilder:
                 ])
             )
         return {"dis_max": {"queries": queries}}
+
+    def _body_phrase(self, lemmas: str) -> JsonObject:
+        return self._tier(MatchTier.BODY_PHRASE, [
+            {"match_phrase": {"full_text_lemma": lemmas}},
+            self._nested("summaries", {"match_phrase": {"summaries.text_lemma": lemmas}}),
+        ])
 
     def _tier(self, tier: MatchTier, queries: list[JsonObject]) -> JsonObject:
         bonuses: list[JsonObject] = [
@@ -223,6 +254,12 @@ class BillFinder:
         filters: Sequence[JsonObject] = (),
         sort: BillSort = BillSort.RELEVANCE,
     ) -> BillHits:
+        parsed = SearchText.parse(text)
+        if parsed.phrases:
+            # Quotes ask for these words only, so near matches are never added.
+            return self._run(
+                self._builder.quoted(parsed), fields, limit, offset, filters, sort
+            )
         identity = self._builder.identity(text)
         if identity is not None:
             return self._run(identity, fields, limit, offset, filters, sort)
