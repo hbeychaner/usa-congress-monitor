@@ -258,6 +258,7 @@ Source: [vote routes](../../cdm/backend/api/routes/votes.py),
 
 | Endpoint | Behavior |
 | --- | --- |
+| `GET /votes/recent` | Newest roll calls of both chambers, `limit=10`, range 1–50. `bill_id` is empty for nominations, which have no bill page. |
 | `GET /votes/{vote_id}/breakdown` | Read a `rollcall` document and group members by party and position; missing roll call gives 404. |
 
 `VoteService.for_bill` queries the `rollcall` and `house_vote` aliases, with a
@@ -390,7 +391,7 @@ Source of truth: [AppRoutes](../../frontend/app/src/routing/routes.tsx).
 
 | Browser route | Page and implementation responsibility |
 | --- | --- |
-| `/` | [HomePage](../../frontend/app/src/pages/HomePage.tsx): landing/navigation content. |
+| `/` | [HomePage](../../frontend/app/src/pages/HomePage.tsx): search with the first results of each type (`q`), latest bill activity and votes, age of the data, example questions. |
 | `/admin/ingest` | [AdminIngestPage](../../frontend/app/src/pages/AdminIngestPage.tsx): progress, infrastructure status, topic/graph/perspective build cards. |
 | `/states` | [StatesPage](../../frontend/app/src/pages/StatesPage.tsx): state listing/map entry point. |
 | `/states/:stateCode` | [StateDetailPage](../../frontend/app/src/pages/StateDetailPage.tsx): member timelines and Congress range. |
@@ -420,6 +421,7 @@ both controls and results.
 | --- | --- |
 | `/bills` | `query`, `sort`, `page`, and every [bill filter](#bill-filters) |
 | `/members` | `query`, `state`, `chamber`, `party`, `page` |
+| `/` | `q` |
 | `/search` | `q`, comma-separated `types`, `limit` (per type), `sort`, and every [bill filter](#bill-filters) |
 
 For example, `/bills?subject=Health&congress=119&has_votes=true&page=2`

@@ -756,6 +756,28 @@ export type ReadinessResponse = {
     status: 'ready';
 };
 
+export type RecentVote = {
+    amendment_number: number | null;
+    bill_id: string | null;
+    chamber: string;
+    congress: number | null;
+    date: string | null;
+    description: string | null;
+    question: string | null;
+    result: string | null;
+    roll_call_number: number | null;
+    rollcall_id: string | null;
+    session_number: number | null;
+    totals: VotePartyTotals;
+    url: string | null;
+    vote_id: string;
+    vote_type: string | null;
+};
+
+export type RecentVotesResponse = {
+    votes: Array<RecentVote>;
+};
+
 export type RelatedMetasubject = {
     metasubject_id: number;
     name: string;
@@ -2279,6 +2301,28 @@ export type TopicDetailApiV1TopicsTopicIdGetResponses = {
 };
 
 export type TopicDetailApiV1TopicsTopicIdGetResponse = TopicDetailApiV1TopicsTopicIdGetResponses[keyof TopicDetailApiV1TopicsTopicIdGetResponses];
+
+export type RecentVotesApiV1VotesRecentGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number;
+    };
+    url: '/api/v1/votes/recent';
+};
+
+export type RecentVotesApiV1VotesRecentGetErrors = {
+    422: HTTPValidationError;
+    503: AnalysisErrorResponse;
+};
+
+export type RecentVotesApiV1VotesRecentGetError = RecentVotesApiV1VotesRecentGetErrors[keyof RecentVotesApiV1VotesRecentGetErrors];
+
+export type RecentVotesApiV1VotesRecentGetResponses = {
+    200: RecentVotesResponse;
+};
+
+export type RecentVotesApiV1VotesRecentGetResponse = RecentVotesApiV1VotesRecentGetResponses[keyof RecentVotesApiV1VotesRecentGetResponses];
 
 export type VoteBreakdownApiV1VotesVoteIdBreakdownGetData = {
     body?: never;
