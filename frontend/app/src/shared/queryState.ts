@@ -134,6 +134,15 @@ export const memberQuery: QueryCodec<MemberQuery> = {
   },
 };
 
+/** The home page keeps only the search text in its address. */
+export const homeQuery: QueryCodec<string> = {
+  read(params) {
+    const reader = new QueryReader(params);
+    return { value: reader.text('q') ?? '', error: reader.error };
+  },
+  write: query => encode({ q: query.trim() }),
+};
+
 export const searchQuery: QueryCodec<SearchQuery> = {
   read(params) {
     const reader = new QueryReader(params);

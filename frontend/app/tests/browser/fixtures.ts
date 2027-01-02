@@ -37,6 +37,24 @@ const timelineMember: Contracts.TimelineMember = {
   congress_start: 119, congress_end: 119,
 };
 
+export const recentVote: Contracts.RecentVote = {
+  vote_id: 'rollcall:119:house:7', rollcall_id: 'rollcall:119:house:7', bill_id: billId,
+  description: 'Fixture Health Bill', question: 'On Passage', result: 'Passed', date: '2026-12-21',
+  chamber: 'House', congress: 119, session_number: 2, roll_call_number: 7, vote_type: null,
+  amendment_number: null, url: null, totals: { yea: 215, nay: 214, present: 0, not_voting: 3 },
+};
+function source(name: Contracts.DataSourceName, title: string, age_hours: number): Contracts.SourceFreshness {
+  return {
+    name, title, origin: 'GovInfo bulk files', timing: 'Every day at 10:00 UTC', age_hours,
+    last_success_at: '2027-01-01T10:00:00Z', overdue_after_hours: 48, last_run_failed: false,
+    state: age_hours > 48 ? 'overdue' : 'current',
+  };
+}
+export const freshness: Contracts.SourceFreshnessResponse = {
+  generated_at: '2027-01-01T13:00:00Z',
+  sources: [source('bill_status', 'Bills and actions', 3), source('roll_calls', 'Roll-call votes', 96)],
+};
+
 function bounds(page: number, limit: number, total = 150) {
   return {
     page, limit, total, max_page: Math.max(1, Math.min(Math.ceil(total / limit), Math.floor(10_000 / limit))),
@@ -116,6 +134,10 @@ export class ApiFixture {
       await route.fulfill({ json: { status: 'ready' } satisfies Contracts.ReadinessResponse });
     } else if (path === '/api/v1/bills/recent') {
       await route.fulfill({ json: bills(url) });
+    } else if (path === '/api/v1/votes/recent') {
+      await route.fulfill({ json: { votes: [recentVote] } satisfies Contracts.RecentVotesResponse });
+    } else if (path === '/api/v1/admin/source-freshness') {
+      await route.fulfill({ json: freshness } satisfies { json: Contracts.SourceFreshnessResponse });
     } else if (path === '/api/v1/members') {
       await route.fulfill({ json: {
         ...bounds(Number(url.searchParams.get('page') ?? 1), 50), members: [member],

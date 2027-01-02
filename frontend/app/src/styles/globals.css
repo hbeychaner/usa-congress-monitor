@@ -575,6 +575,27 @@ button.bar-label:hover,
     }
 }
 
+.two-lines {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.question-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--surface);
+}
+
+.question-link:hover {
+    border-color: var(--brand);
+}
+
 @media (min-width: 701px) {
     .narrow-only {
         display: none;

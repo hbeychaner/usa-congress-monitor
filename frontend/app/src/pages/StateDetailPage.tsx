@@ -69,7 +69,7 @@ export function StateDetailPage() {
     <Flex direction="column" gap="5">
       <Flex direction="column" gap="2">
         <Heading size="7">{timeline.state_name} ({timeline.state_code})</Heading>
-        <Text color="gray">Delegations grouped by Congress from OpenSearch member records.</Text>
+        <Text color="gray">The members who represented this state, by Congress.</Text>
       </Flex>
 
       <Card size="3">

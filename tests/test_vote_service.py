@@ -134,3 +134,25 @@ def aggregation_response(
             200, "1.1", HttpHeaders(), 0, NodeConfig("http", "localhost", 9200)
         ),
     )
+
+
+def test_recent_votes_link_bills_but_not_nominations() -> None:
+    client = _client(
+        [
+            _rollcall("house", 743, 383, "2026-12-21")
+            | {"legislation_id": "bill:119:hr:6504", "description": "Haiti Act"},
+            _rollcall("senate", 997, 997, "2026-12-20")
+            | {"legislation_id": "bill:119:pn:14292", "description": "A judge"},
+            _rollcall("senate", 996, 996, "2026-12-20"),
+        ],
+        [],
+    )
+    votes = VoteService(client).recent(3).votes
+
+    assert [vote.bill_id for vote in votes] == ["bill:119:hr:6504", None, None]
+    assert [vote.description for vote in votes] == ["Haiti Act", "A judge", None]
+    assert (votes[0].chamber, votes[0].roll_call_number) == ("House", 383)
+    assert votes[0].totals.yea == 215
+    request = client.search.call_args.kwargs
+    assert (request["index"], request["size"]) == (read_alias("rollcall"), 3)
+    assert request["sort"][0] == {"date": {"order": "desc"}}
