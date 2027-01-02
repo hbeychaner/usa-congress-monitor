@@ -9,6 +9,7 @@ from typing import NewType, Self
 
 from pydantic import AliasPath, BaseModel, ConfigDict, Field, model_validator
 
+from cdm.config.stop_words import StopWordConfig
 from cdm.utils.json_types import JsonObject
 
 
@@ -102,49 +103,7 @@ class TopicModelerConfig(BaseModel):
 
     top_n_words: int = 15
     alpha_token_pattern: str = r"(?u)\b[^\W\d_]{3,}\b"
-    boilerplate_stopwords: tuple[str, ...] = (
-        "act",
-        "acts",
-        "amend",
-        "amended",
-        "amendment",
-        "amendments",
-        "bill",
-        "code",
-        "congress",
-        "designate",
-        "entitled",
-        "expressing",
-        "federal",
-        "law",
-        "prohibit",
-        "provide",
-        "public",
-        "purposes",
-        "recognizing",
-        "relating",
-        "require",
-        "resolution",
-        "section",
-        "sense",
-        "states",
-        "title",
-        "united",
-        "authorize",
-        "authorizes",
-        "certain",
-        "direct",
-        "directs",
-        "establish",
-        "establishes",
-        "fiscal",
-        "make",
-        "makes",
-        "secretary",
-        "shall",
-        "year",
-        "years",
-    )
+    stop_words: StopWordConfig = StopWordConfig()
 
 
 class GraphHealthConfig(BaseModel):

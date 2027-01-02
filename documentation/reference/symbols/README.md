@@ -17,7 +17,7 @@ remain authoritative in source. Follow the narrative chapters for intent.
 | [backend](backend.md) | 44 | 553 |
 | [backup](backup.md) | 9 | 150 |
 | [composition](composition.md) | 2 | 40 |
-| [config](config.md) | 16 | 426 |
+| [config](config.md) | 17 | 429 |
 | [contracts](contracts.md) | 9 | 719 |
 | [coverage](coverage.md) | 4 | 82 |
 | [data_collection](data_collection.md) | 23 | 62 |
@@ -32,7 +32,7 @@ remain authoritative in source. Follow the narrative chapters for intent.
 | [store](store.md) | 21 | 435 |
 | [tools](tools.md) | 2 | 105 |
 | [topics](topics.md) | 4 | 101 |
-| [utils](utils.md) | 16 | 225 |
+| [utils](utils.md) | 17 | 227 |
 | [workers](workers.md) | 22 | 319 |
 
-Total: 334 source files; 8687 declarations.
+Total: 336 source files; 8692 declarations.

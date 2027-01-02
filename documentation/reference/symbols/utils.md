@@ -231,6 +231,13 @@ No declarations in this module.
 - function: [`SharedTokenBucket.rate_per_hour(self) -> float`](../../../cdm/utils/rate_limiter.py#L118)
 - function: [`SharedTokenBucket.observe_allowance(self, per_hour: int) -> None`](../../../cdm/utils/rate_limiter.py#L122)
 
+## cdm/utils/stop_words.py
+
+[Source](../../../cdm/utils/stop_words.py)
+
+- class: [`AnalyticsStopWords()`](../../../cdm/utils/stop_words.py#L10)
+- function: [`AnalyticsStopWords.__init__(self, config: StopWordConfig) -> None`](../../../cdm/utils/stop_words.py#L13)
+
 ## cdm/utils/topic_labeler.py
 
 [Source](../../../cdm/utils/topic_labeler.py)
@@ -273,17 +280,17 @@ No declarations in this module.
 - function: [`TopicModeler._embedder(self) -> Any`](../../../cdm/utils/topic_modeler.py#L174)
 - function: [`TopicModeler._embed(self, documents: list[TopicDocument], on_progress: Callable[[float], None] \| None) -> np.ndarray`](../../../cdm/utils/topic_modeler.py#L179)
 - function: [`TopicModeler.fit(self, documents: list[TopicDocument], on_embed_progress: Callable[[float], None] \| None=None) -> list[TopicAssignment]`](../../../cdm/utils/topic_modeler.py#L201)
-- function: [`TopicModeler.transform(self, documents: list[TopicDocument]) -> list[TopicAssignment]`](../../../cdm/utils/topic_modeler.py#L237)
-- function: [`TopicModeler.topics_over_time(self, *, nr_bins: int=60) -> list[TopicTimeBin]`](../../../cdm/utils/topic_modeler.py#L246)
-- function: [`TopicModeler.topic_summaries(self) -> list[TopicSummaryRow]`](../../../cdm/utils/topic_modeler.py#L272)
-- field: [`TopicModeler.topic_summaries.summaries: list[TopicSummaryRow]`](../../../cdm/utils/topic_modeler.py#L276)
-- function: [`TopicModeler.document_embeddings(self) -> np.ndarray`](../../../cdm/utils/topic_modeler.py#L292)
-- function: [`TopicModeler.topic_vectors(self, summaries: list[TopicSummaryRow]) -> list[TopicVector]`](../../../cdm/utils/topic_modeler.py#L301)
-- function: [`TopicModeler.representative_docs(self) -> dict[int, list[str]]`](../../../cdm/utils/topic_modeler.py#L320)
-- function: [`TopicModeler.save(self, path: Path \| str) -> None`](../../../cdm/utils/topic_modeler.py#L326)
-- function: [`TopicModeler.load(cls, path: Path \| str, **kwargs: Any) -> TopicModeler`](../../../cdm/utils/topic_modeler.py#L337)
-- function: [`TopicModeler._require_model(self) -> None`](../../../cdm/utils/topic_modeler.py#L342)
-- function: [`_assignments(documents: list[TopicDocument], topics: Any, probabilities: Any) -> list[TopicAssignment]`](../../../cdm/utils/topic_modeler.py#L347)
+- function: [`TopicModeler.transform(self, documents: list[TopicDocument]) -> list[TopicAssignment]`](../../../cdm/utils/topic_modeler.py#L234)
+- function: [`TopicModeler.topics_over_time(self, *, nr_bins: int=60) -> list[TopicTimeBin]`](../../../cdm/utils/topic_modeler.py#L243)
+- function: [`TopicModeler.topic_summaries(self) -> list[TopicSummaryRow]`](../../../cdm/utils/topic_modeler.py#L269)
+- field: [`TopicModeler.topic_summaries.summaries: list[TopicSummaryRow]`](../../../cdm/utils/topic_modeler.py#L273)
+- function: [`TopicModeler.document_embeddings(self) -> np.ndarray`](../../../cdm/utils/topic_modeler.py#L289)
+- function: [`TopicModeler.topic_vectors(self, summaries: list[TopicSummaryRow]) -> list[TopicVector]`](../../../cdm/utils/topic_modeler.py#L298)
+- function: [`TopicModeler.representative_docs(self) -> dict[int, list[str]]`](../../../cdm/utils/topic_modeler.py#L317)
+- function: [`TopicModeler.save(self, path: Path \| str) -> None`](../../../cdm/utils/topic_modeler.py#L323)
+- function: [`TopicModeler.load(cls, path: Path \| str, **kwargs: Any) -> TopicModeler`](../../../cdm/utils/topic_modeler.py#L334)
+- function: [`TopicModeler._require_model(self) -> None`](../../../cdm/utils/topic_modeler.py#L339)
+- function: [`_assignments(documents: list[TopicDocument], topics: Any, probabilities: Any) -> list[TopicAssignment]`](../../../cdm/utils/topic_modeler.py#L344)
 
 ## cdm/utils/topic_records.py
 
