@@ -7,13 +7,15 @@
 #                  (handles "2025-01-01T00:00:00Z" and bare "2025-01-02")
 #   dynamic      : false — unmapped fields remain in _source, not indexed
 #   text+keyword : searchable text fields carry .keyword and .lemma sub-fields.
-#                  For every text field with a .lemma multi-field, the loader
-#                  (cdm.store.index_manager.load_definitions) injects a sibling
-#                  "{field}_lemma" text field (whitespace analyzer) that stores
-#                  spaCy-generated lemmas populated at document-build time.#                  Lemma sub-fields are reserved for semantically meaningful
-#                  free text (titles, summaries, full text, purposes, topics)
-#                  used by semantic search and topic modeling. Names, committee
-#                  names, and formulaic action strings are keyword-only.#
+#                  Despite its name, "{field}.lemma" indexes the ORIGINAL words,
+#                  split at spaces. Base forms are in the sibling field
+#                  "{field}_lemma", which index_manager.load_definitions adds for
+#                  every text field with a .lemma sub-field and which is filled
+#                  with spaCy lemmas when a document is built.
+#                  Lemma fields are reserved for meaningful free text (titles,
+#                  summaries, full text, purposes, topics). Names, committee
+#                  names, and formulaic action strings are keyword-only.
+#
 # Resource projections
 # ─────────────────────────────────────────────────────────────────────────
 #   legislation         ← bill + law          (source_type: "bill" | "law")
@@ -187,8 +189,10 @@ legislation:
           formats: { type: object, enabled: false }
           package_id: { type: keyword }
           source_url: { type: keyword }
-      # full_text itself is stored for display only; the loader-injected
-      # full_text_lemma sibling carries the searchable lemmatized text.
+      # full_text itself is stored for display only. full_text.lemma holds its
+      # original words, split only at spaces; no search uses it yet. The
+      # loader-injected full_text_lemma sibling carries the base forms and
+      # serves all text searches.
       full_text:
         type: text
         index: false

@@ -59,6 +59,8 @@
 
 ### Changed
 
+- `AGENTS.md` describes the search index as it is: which fields hold original words, which hold
+  base forms, and what was tried for quoted phrases (#123).
 - The bar lists on Topics, Parties and member pages put labels above the bars on phones, so
   long names are readable. Their labels are links or buttons that work by keyboard. The
   States page lists every state beside the map, and Topics can be limited to a subject group
