@@ -7,7 +7,7 @@ from elasticsearch import ConflictError, Elasticsearch
 from cdm.config.bill_search import BillSearchConfig, MatchTier
 from cdm.store.bill_search import BillCitation, BillFinder, BillQueryBuilder
 from cdm.store.create_only import MeasureType
-from cdm.store.lemma_refresh import LongTextLemmaRefresh
+from cdm.store.lemma_refresh import LemmaUpdater, LongTextLemmaRefresh
 from cdm.utils.json_types import JsonObject
 
 
@@ -107,9 +107,11 @@ def long_bills(monkeypatch: pytest.MonkeyPatch) -> Mock:
 
 
 def test_only_long_bills_with_outdated_lemmas_are_updated(long_bills: Mock) -> None:
-    refresh = LongTextLemmaRefresh(long_bills, str.lower, logging.getLogger())
+    refresh = LongTextLemmaRefresh(
+        long_bills, LemmaUpdater(long_bills, str.lower), logging.getLogger()
+    )
     report = refresh.run(longer_than=5)
-    assert (report.long_bills, report.updated, report.unchanged) == (2, 1, 1)
+    assert (report.selected, report.updated, report.unchanged) == (2, 1, 1)
     update = long_bills.update.call_args.kwargs
     assert update["id"] == "bill:3" and update["if_seq_no"] == 7
     assert update["doc"] == {"full_text_lemma": "also long enough"}
@@ -117,15 +119,21 @@ def test_only_long_bills_with_outdated_lemmas_are_updated(long_bills: Mock) -> N
 
 def test_a_bill_changed_meanwhile_is_reported_and_not_overwritten(long_bills: Mock) -> None:
     long_bills.update.side_effect = ConflictError("conflict", Mock(status=409), {})
-    report = LongTextLemmaRefresh(long_bills, str.lower, logging.getLogger()).run(5)
+    report = LongTextLemmaRefresh(
+        long_bills, LemmaUpdater(long_bills, str.lower), logging.getLogger()
+    ).run(5)
     assert report.changed_meanwhile == ["bill:3"] and report.updated == 0
 
 
 def test_parts_cover_every_long_bill_once(long_bills: Mock) -> None:
-    refresh = LongTextLemmaRefresh(long_bills, str.lower, logging.getLogger())
-    assert [refresh.run(5, part, 2).long_bills for part in (0, 1)] == [1, 1]
+    refresh = LongTextLemmaRefresh(
+        long_bills, LemmaUpdater(long_bills, str.lower), logging.getLogger()
+    )
+    assert [refresh.run(5, part, 2).selected for part in (0, 1)] == [1, 1]
 
 
 def test_an_interrupted_refresh_continues_after_the_last_bill(long_bills: Mock) -> None:
-    refresh = LongTextLemmaRefresh(long_bills, str.lower, logging.getLogger())
-    assert [refresh.run(5, after=last).long_bills for last in ("", "bill:2", "bill:3")] == [2, 1, 0]
+    refresh = LongTextLemmaRefresh(
+        long_bills, LemmaUpdater(long_bills, str.lower), logging.getLogger()
+    )
+    assert [refresh.run(5, after=last).selected for last in ("", "bill:2", "bill:3")] == [2, 1, 0]

@@ -11,6 +11,7 @@ import spacy
 from spacy.language import Language
 
 from cdm.config import LemmatizationConfig, get_config
+from cdm.utils.print_marks import PrintMarks
 
 
 class LanguageLoader(Protocol):
@@ -51,7 +52,7 @@ class SpacyLemmatizer:
             results: list[str] = []
             for text in texts:
                 parts: list[str] = []
-                for chunk in self._chunks(text or ""):
+                for chunk in self._chunks(PrintMarks.clean(text or "")):
                     # Only strings escape a chunk's zone, never Docs or Tokens.
                     with model.memory_zone():
                         parts.extend(

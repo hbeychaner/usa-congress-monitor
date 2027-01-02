@@ -60,22 +60,22 @@ No declarations in this module.
 
 [Source](../../../cdm/utils/lemmatize.py)
 
-- class: [`LanguageLoader(Protocol)`](../../../cdm/utils/lemmatize.py#L16)
-- function: [`LanguageLoader.__call__(self, name: str, *, exclude: Iterable[str]) -> Language`](../../../cdm/utils/lemmatize.py#L17)
-- class: [`SpacyLemmatizer()`](../../../cdm/utils/lemmatize.py#L20)
-- function: [`SpacyLemmatizer.__init__(self, settings: LemmatizationConfig, loader: LanguageLoader, logger: logging.Logger) -> None`](../../../cdm/utils/lemmatize.py#L21)
-- function: [`SpacyLemmatizer._model(self) -> Language`](../../../cdm/utils/lemmatize.py#L31)
-- function: [`SpacyLemmatizer.lemmatize(self, texts: Sequence[str]) -> list[str]`](../../../cdm/utils/lemmatize.py#L46)
-- field: [`SpacyLemmatizer.lemmatize.results: list[str]`](../../../cdm/utils/lemmatize.py#L51)
-- field: [`SpacyLemmatizer.lemmatize.parts: list[str]`](../../../cdm/utils/lemmatize.py#L53)
-- function: [`SpacyLemmatizer._chunks(self, text: str) -> Iterator[str]`](../../../cdm/utils/lemmatize.py#L73)
-- function: [`SpacyLemmatizer.warm(self) -> None`](../../../cdm/utils/lemmatize.py#L89)
-- function: [`SpacyLemmatizer.try_query(self, text: str) -> str`](../../../cdm/utils/lemmatize.py#L94)
-- field: [`_default_lemmatizer: SpacyLemmatizer`](../../../cdm/utils/lemmatize.py#L104)
-- function: [`lemmatize_texts(texts: Sequence[str]) -> list[str]`](../../../cdm/utils/lemmatize.py#L109)
-- function: [`lemmatize_text(text: str) -> str`](../../../cdm/utils/lemmatize.py#L113)
-- function: [`try_lemmatize_query(text: str) -> str`](../../../cdm/utils/lemmatize.py#L117)
-- function: [`warm_lemmatizer() -> None`](../../../cdm/utils/lemmatize.py#L121)
+- class: [`LanguageLoader(Protocol)`](../../../cdm/utils/lemmatize.py#L17)
+- function: [`LanguageLoader.__call__(self, name: str, *, exclude: Iterable[str]) -> Language`](../../../cdm/utils/lemmatize.py#L18)
+- class: [`SpacyLemmatizer()`](../../../cdm/utils/lemmatize.py#L21)
+- function: [`SpacyLemmatizer.__init__(self, settings: LemmatizationConfig, loader: LanguageLoader, logger: logging.Logger) -> None`](../../../cdm/utils/lemmatize.py#L22)
+- function: [`SpacyLemmatizer._model(self) -> Language`](../../../cdm/utils/lemmatize.py#L32)
+- function: [`SpacyLemmatizer.lemmatize(self, texts: Sequence[str]) -> list[str]`](../../../cdm/utils/lemmatize.py#L47)
+- field: [`SpacyLemmatizer.lemmatize.results: list[str]`](../../../cdm/utils/lemmatize.py#L52)
+- field: [`SpacyLemmatizer.lemmatize.parts: list[str]`](../../../cdm/utils/lemmatize.py#L54)
+- function: [`SpacyLemmatizer._chunks(self, text: str) -> Iterator[str]`](../../../cdm/utils/lemmatize.py#L74)
+- function: [`SpacyLemmatizer.warm(self) -> None`](../../../cdm/utils/lemmatize.py#L90)
+- function: [`SpacyLemmatizer.try_query(self, text: str) -> str`](../../../cdm/utils/lemmatize.py#L95)
+- field: [`_default_lemmatizer: SpacyLemmatizer`](../../../cdm/utils/lemmatize.py#L105)
+- function: [`lemmatize_texts(texts: Sequence[str]) -> list[str]`](../../../cdm/utils/lemmatize.py#L110)
+- function: [`lemmatize_text(text: str) -> str`](../../../cdm/utils/lemmatize.py#L114)
+- function: [`try_lemmatize_query(text: str) -> str`](../../../cdm/utils/lemmatize.py#L118)
+- function: [`warm_lemmatizer() -> None`](../../../cdm/utils/lemmatize.py#L122)
 
 ## cdm/utils/log_trimmer.py
 
@@ -215,6 +215,13 @@ No declarations in this module.
 - function: [`OllamaClient.is_available(self) -> bool`](../../../cdm/utils/ollama_client.py#L51)
 - function: [`OllamaClient.chat(self, system: str, user: str) -> OllamaReply`](../../../cdm/utils/ollama_client.py#L61)
 - function: [`OllamaClient.label(self, system: str, user: str, fallback: LabelResult, *, max_words: int, strip_prefix: bool=True) -> LabelResult`](../../../cdm/utils/ollama_client.py#L92)
+
+## cdm/utils/print_marks.py
+
+[Source](../../../cdm/utils/print_marks.py)
+
+- class: [`PrintMarks()`](../../../cdm/utils/print_marks.py#L13)
+- function: [`PrintMarks.clean(cls, text: str) -> str`](../../../cdm/utils/print_marks.py#L17)
 
 ## cdm/utils/rate_limiter.py
 

@@ -76,6 +76,10 @@
 
 ### Fixed
 
+- Struck-out passages in bills of 1993 and 1994 are searchable. GovInfo prints them with a
+  hyphen before every letter, so each letter had become a word. The backticks that GovInfo
+  prints as opening quotes no longer break phrases. `scripts/remove_print_marks.py` updates
+  bills stored earlier without changing their published text (#112).
 - Date and order a member's bills by their latest action. They used the day Congress.gov
   last edited the record, because the field they asked for was empty on every bill. The
   index definition no longer declares 25 fields that nothing ever filled, and a test

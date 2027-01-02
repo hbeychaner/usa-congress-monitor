@@ -126,6 +126,7 @@ jobs:
           tests/unit/test_bill_text_pages.py
           tests/unit/test_bill_filters.py tests/unit/test_bill_search.py
           tests/unit/test_stop_words.py
+          tests/unit/test_print_marks.py
           tests/unit/test_query_fields_filled.py
           tests/unit/test_missing_details.py
           tests/unit/test_billstatus_amendments.py
@@ -184,6 +185,7 @@ jobs:
           tests/integration/test_query_reads_integration.py
           tests/integration/test_bill_filters_integration.py
           tests/integration/test_bill_search_integration.py
+          tests/integration/test_print_marks_integration.py
           tests/integration/test_missing_details_integration.py
           tests/integration/test_coverage_integration.py
           tests/integration/test_relationships_integration.py
