@@ -63,7 +63,8 @@ All backend endpoints live under `/api/v1`.
 
 - **Bills & Search:** Find legislation by keyword, and filter it by Congress,
   chamber, type, subject, policy area, sponsor, party, committee, topic, date of
-  introduction, recorded votes, or whether it became law. Open any bill to read its summaries, actions, sponsors,
+  introduction, recorded votes, or whether it became law. Chart the results, for
+  example by Congress and party, or download all of them. Open any bill to read its summaries, actions, sponsors,
   related bills, and full text.
 - **Members & States:** Browse members by state, chamber, or party and review
   their legislative sponsorship and voting history.

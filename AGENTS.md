@@ -56,6 +56,8 @@ the live mapping and a few terms, and correct this section when something differ
   never new lemmas.
 - `exists` on `full_text.lemma` also counts about 100,000 bills whose text is empty, mostly from
   before 1989. Count bills with text by `full_text_lemma`.
+- Full text starts with the 101st Congress (1989). For earlier bills, words are found only in titles
+  and summaries, so counts of a word search over time jump there without a real cause.
 - The project's own stop word list applies to topics and word clouds only, never to stored
   fields or search.
 - Embeddings are in separate `congress-embeddings-*` indexes and are made from titles, latest

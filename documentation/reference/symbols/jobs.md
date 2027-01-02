@@ -67,8 +67,9 @@ No declarations in this module.
 - class: [`SourceFreshnessService()`](../../../cdm/jobs/freshness.py#L98)
 - function: [`SourceFreshnessService.__init__(self, store: JobStore, sources: SourceCatalog, schedules: ScheduleCatalog) -> None`](../../../cdm/jobs/freshness.py#L102)
 - function: [`SourceFreshnessService.report(self, now: datetime) -> SourceFreshnessResponse`](../../../cdm/jobs/freshness.py#L109)
-- function: [`SourceFreshnessService._freshness(self, source: DataSource, runs: list[RefreshRun], now: datetime) -> SourceFreshness`](../../../cdm/jobs/freshness.py#L121)
-- function: [`SourceFreshnessService._state(source: DataSource, age: timedelta \| None, *, enabled: bool) -> FreshnessState`](../../../cdm/jobs/freshness.py#L143)
+- function: [`SourceFreshnessService.last_success(self, name: DataSourceName, now: datetime) -> str \| None`](../../../cdm/jobs/freshness.py#L121)
+- function: [`SourceFreshnessService._freshness(self, source: DataSource, runs: list[RefreshRun], now: datetime) -> SourceFreshness`](../../../cdm/jobs/freshness.py#L130)
+- function: [`SourceFreshnessService._state(source: DataSource, age: timedelta \| None, *, enabled: bool) -> FreshnessState`](../../../cdm/jobs/freshness.py#L152)
 
 ## cdm/jobs/payloads.py
 

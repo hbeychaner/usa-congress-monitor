@@ -4,6 +4,11 @@
 
 ### Added
 
+- Chart any bill search by year, Congress, chamber, type, party, policy area, committee, topic
+  or topic group, and divide it further by a second one. The chart is part of the page address,
+  so it can be shared. Every number is also in a table and links to its bills. Notes say
+  what is left out, which periods are incomplete, and that bills from before 1989 have almost no
+  full text to search. `/api/v1/bills/chart` gives the same numbers (#39).
 - Download all bills of a search as CSV or JSON Lines from the Bills page, or with
   `/api/v1/bills/export`. Files say what was searched and how old the data was, and end with
   a line that shows they are complete (#40).

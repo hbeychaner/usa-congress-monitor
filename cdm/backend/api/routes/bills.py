@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, status
 
 from cdm.backend.dependencies import (
+    BillChartServiceDep,
     BillCountServiceDep,
     BillExportServiceDep,
     BillServiceDep,
@@ -20,6 +21,7 @@ from cdm.contracts.api import (
     ErrorResponse,
     SimilarBillsResponse,
 )
+from cdm.contracts.bill_chart import BillChartQuery, BillChartResponse
 from cdm.contracts.bill_counts import BillCountsResponse
 from cdm.contracts.bill_export import BillExportQuery
 from cdm.contracts.bill_filters import BillCountsQuery, BillListQuery, BillScanQuery
@@ -63,6 +65,14 @@ def bill_counts(
 ) -> BillCountsResponse:
     """How the matching bills divide by the most frequent values of each filter."""
     return service.count(query)
+
+
+@router.get("/chart", response_model=BillChartResponse)
+def bill_chart(
+    service: BillChartServiceDep, query: Annotated[BillChartQuery, Query()]
+) -> BillChartResponse:
+    """The matching bills by year, Congress, party, committee and more, for one chart."""
+    return service.chart(query)
 
 
 @router.get(

@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import Depends
 
 from cdm.backend.services.admin_service import AdminService
+from cdm.backend.services.bill_chart import BillChartService
 from cdm.backend.services.bill_counts import BillCountService
 from cdm.backend.services.bill_export import BillExportService
 from cdm.backend.services.bill_service import BillService
@@ -58,6 +59,10 @@ def get_committee_service(container: ContainerDep) -> CommitteeService:
 
 def get_bill_count_service(container: ContainerDep) -> BillCountService:
     return container.bill_count_service
+
+
+def get_bill_chart_service(container: ContainerDep) -> BillChartService:
+    return container.bill_chart_service
 
 
 def get_bill_export_service(container: ContainerDep) -> BillExportService:
@@ -146,6 +151,7 @@ BackupStatusServiceDep = Annotated[
 SimilarBillServiceDep = Annotated[SimilarBillService, Depends(get_similar_bill_service)]
 CommitteeServiceDep = Annotated[CommitteeService, Depends(get_committee_service)]
 BillCountServiceDep = Annotated[BillCountService, Depends(get_bill_count_service)]
+BillChartServiceDep = Annotated[BillChartService, Depends(get_bill_chart_service)]
 BillExportServiceDep = Annotated[BillExportService, Depends(get_bill_export_service)]
 BillServiceDep = Annotated[BillService, Depends(get_bill_service)]
 VoteServiceDep = Annotated[VoteService, Depends(get_vote_service)]

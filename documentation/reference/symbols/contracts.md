@@ -589,6 +589,44 @@ No declarations in this module.
 
 - class: [`ResponseModel(BaseModel)`](../../../cdm/contracts/base.py#L6)
 
+## cdm/contracts/bill_chart.py
+
+[Source](../../../cdm/contracts/bill_chart.py)
+
+- class: [`ChartDimension(StrEnum)`](../../../cdm/contracts/bill_chart.py#L13)
+- function: [`ChartDimension.filter(self) -> BillFilterName`](../../../cdm/contracts/bill_chart.py#L25)
+- function: [`ChartDimension.is_period(self) -> bool`](../../../cdm/contracts/bill_chart.py#L29)
+- class: [`PeriodState(StrEnum)`](../../../cdm/contracts/bill_chart.py#L33)
+- class: [`BillChartQuery(BillFilters)`](../../../cdm/contracts/bill_chart.py#L39)
+- field: [`BillChartQuery.query: str \| None`](../../../cdm/contracts/bill_chart.py#L40)
+- field: [`BillChartQuery.by: ChartDimension`](../../../cdm/contracts/bill_chart.py#L41)
+- field: [`BillChartQuery.split: ChartDimension \| None`](../../../cdm/contracts/bill_chart.py#L42)
+- function: [`BillChartQuery._divides_further(self) -> Self`](../../../cdm/contracts/bill_chart.py#L47)
+- class: [`ChartPart(BaseModel)`](../../../cdm/contracts/bill_chart.py#L53)
+- field: [`ChartPart.value: str`](../../../cdm/contracts/bill_chart.py#L54)
+- field: [`ChartPart.label: str`](../../../cdm/contracts/bill_chart.py#L55)
+- class: [`ChartGroup(BaseModel)`](../../../cdm/contracts/bill_chart.py#L58)
+- field: [`ChartGroup.value: str`](../../../cdm/contracts/bill_chart.py#L59)
+- field: [`ChartGroup.label: str`](../../../cdm/contracts/bill_chart.py#L60)
+- field: [`ChartGroup.bills: int`](../../../cdm/contracts/bill_chart.py#L61)
+- field: [`ChartGroup.parts: list[int]`](../../../cdm/contracts/bill_chart.py#L62)
+- field: [`ChartGroup.period: PeriodState \| None`](../../../cdm/contracts/bill_chart.py#L63)
+- class: [`ChartCoverage(BaseModel)`](../../../cdm/contracts/bill_chart.py#L66)
+- field: [`ChartCoverage.without_value: int`](../../../cdm/contracts/bill_chart.py#L69)
+- field: [`ChartCoverage.left_out: int`](../../../cdm/contracts/bill_chart.py#L70)
+- field: [`ChartCoverage.left_out_bills: int \| None`](../../../cdm/contracts/bill_chart.py#L71)
+- field: [`ChartCoverage.several_values: bool`](../../../cdm/contracts/bill_chart.py#L74)
+- class: [`BillChartResponse(BaseModel)`](../../../cdm/contracts/bill_chart.py#L77)
+- field: [`BillChartResponse.total: int`](../../../cdm/contracts/bill_chart.py#L78)
+- field: [`BillChartResponse.by: ChartDimension`](../../../cdm/contracts/bill_chart.py#L79)
+- field: [`BillChartResponse.split: ChartDimension \| None`](../../../cdm/contracts/bill_chart.py#L80)
+- field: [`BillChartResponse.groups: list[ChartGroup]`](../../../cdm/contracts/bill_chart.py#L81)
+- field: [`BillChartResponse.parts: list[ChartPart]`](../../../cdm/contracts/bill_chart.py#L82)
+- field: [`BillChartResponse.groups_coverage: ChartCoverage`](../../../cdm/contracts/bill_chart.py#L83)
+- field: [`BillChartResponse.parts_coverage: ChartCoverage \| None`](../../../cdm/contracts/bill_chart.py#L84)
+- field: [`BillChartResponse.records_from: int`](../../../cdm/contracts/bill_chart.py#L85)
+- field: [`BillChartResponse.full_text_from: int \| None`](../../../cdm/contracts/bill_chart.py#L86)
+
 ## cdm/contracts/bill_counts.py
 
 [Source](../../../cdm/contracts/bill_counts.py)

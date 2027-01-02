@@ -172,12 +172,28 @@ Source: [bill routes](../../cdm/backend/api/routes/bills.py),
 | --- | --- |
 | `GET /bills/recent` | `page>=1`, `limit=50` (10–100), optional `query`, `sort`, and the [bill filters](#bill-filters) below. |
 | `GET /bills/counts` | Optional `query` and the [bill filters](#bill-filters) below. Returns the total and, for Congress, chamber, type, party, policy area, committee, topic and topic group, the most frequent values with their number of bills. Each count applies every filter except its own; `left_out` is the number of further values. |
+| `GET /bills/chart` | Optional `query` and the [bill filters](#bill-filters), `by` (`year`, `congress`, `chamber`, `bill_type`, `party`, `policy_area`, `committee`, `topic`, `metasubject`) and optional `split` (the same without the two periods). See [charts](#charts). |
 | `GET /bills/scan` | All bills of a search, however many, in parts of `limit=500` (1–1,000). Takes optional `query`, `sort` and the [bill filters](#bill-filters). Repeat the request with `cursor` set to `next_cursor` until that is empty. |
 | `GET /bills/export` | All bills of a search as a file: `format=csv` or `jsonl`, optional `query`, `sort` and the [bill filters](#bill-filters). At most 500,000 rows. |
 | `GET /bills/{bill_id}` | Stored bill details, relationships, and available full text. |
 | `GET /bills/{bill_id}/votes` | De-duplicated bill vote summaries across two source families. |
 | `GET /bills/{bill_id}/topics` | Latest-model non-outlier assignments, labels, and probabilities. |
 | `GET /bills/{bill_id}/similar` | Cached-embedding nearest neighbors; `limit=10`, range 1–50. |
+
+#### Charts
+
+Source: [BillChartService](../../cdm/backend/services/bill_chart.py). Each number of
+`/bills/chart` is that of the search with the same filters plus the value of the group and
+part. At most 20 groups and 6 parts are listed, the largest first. Years and Congresses are
+all listed, in order, also those without bills. The rest of the answer explains the totals:
+
+- `without_value`: bills that have no value, such as no policy area.
+- `left_out` and `left_out_bills`: further values that are not listed.
+- `several_values`: some bills count more than once, so the sum exceeds the total.
+- `period`: `running` when the period was not over at the last refresh of the bills, or
+  `before_records` for the few bills from before 1973.
+- `full_text_from`: words were searched and the chart shows years before 1989. Bills from
+  those years have almost no stored full text, so fewer of them are found.
 
 `/bills/recent` stops at 10,000 bills. `/bills/scan` has no such limit: all parts come from
 the state of the index at the first request, so changes meanwhile cause no gaps or

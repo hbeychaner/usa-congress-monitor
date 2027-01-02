@@ -24,7 +24,7 @@ from cdm.utils.json_types import JsonObject
 class BillFilterCompiler:
     """Turns filters into Elasticsearch queries that must all match."""
 
-    _PARTY: ClassVar[str] = "sponsors.party"
+    PARTY_FIELD: ClassVar[str] = "sponsors.party"
     _PARTY_CODES: ClassVar[dict[PartyGroup, str]] = {
         PartyGroup.DEMOCRATIC: "D", PartyGroup.REPUBLICAN: "R",
     }
@@ -83,11 +83,11 @@ class BillFilterCompiler:
     def party(cls, party: PartyGroup) -> JsonObject:
         code = cls._PARTY_CODES.get(party)
         if code is not None:
-            return {"term": {cls._PARTY: code}}
+            return {"term": {cls.PARTY_FIELD: code}}
         return {
             "bool": {
-                "filter": [{"exists": {"field": cls._PARTY}}],
-                "must_not": [{"terms": {cls._PARTY: list(cls._PARTY_CODES.values())}}],
+                "filter": [{"exists": {"field": cls.PARTY_FIELD}}],
+                "must_not": [{"terms": {cls.PARTY_FIELD: list(cls._PARTY_CODES.values())}}],
             }
         }
 

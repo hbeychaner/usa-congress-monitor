@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from pydantic import BaseModel, TypeAdapter
 
 from cdm.config.schedules import ScheduleCatalog
-from cdm.config.sources import DataSource, SourceCatalog
+from cdm.config.sources import DataSource, DataSourceName, SourceCatalog
 from cdm.contracts.api import (
     FreshnessState,
     SourceFreshness,
@@ -116,6 +116,15 @@ class SourceFreshnessService:
                 self._freshness(source, history.of(source), now)
                 for source in self._sources.sources
             ],
+        )
+
+    def last_success(self, name: DataSourceName, now: datetime) -> str | None:
+        return next(
+            (
+                source.last_success_at for source in self.report(now).sources
+                if source.name is name
+            ),
+            None,
         )
 
     def _freshness(

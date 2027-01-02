@@ -3,21 +3,15 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { fetchBillCounts, type BillCountsResponse, type BillFilters } from '../api/bills';
 import { useRead } from '../hooks/useRead';
+import { billValueLabel } from '../shared/billValues';
 import { billFilterParams, billQuery, encode } from '../shared/queryState';
 
 type FilterName = BillCountsResponse['filters'][number]['filter'];
-type Value = BillCountsResponse['filters'][number]['values'][number];
 
 const TITLES: Partial<Record<FilterName, string>> = {
   congress: 'Congress', chamber: 'Chamber', bill_type: 'Type', party: "Sponsor's party",
   policy_area: 'Policy area', committee: 'Committee', topic: 'Topic', metasubject: 'Topic group',
 };
-
-function valueLabel(filter: FilterName, { label }: Value): string {
-  if (filter === 'bill_type') return label.toUpperCase();
-  // Topic groups are stored under names such as 69_electric_utility_grid.
-  return filter === 'metasubject' ? label.replace(/^\d+_/, '').replace(/_/g, ' ') : label;
-}
 
 /** How the results divide by each filter; choosing a value sets or removes that filter. */
 export function FilterCounts({ applied, onApply }: {
@@ -62,7 +56,7 @@ export function FilterCounts({ applied, onApply }: {
                           variant={chosen ? 'solid' : 'soft'} aria-pressed={chosen}
                           onClick={() => choose(filter, value.value, chosen)}
                         >
-                          <span>{valueLabel(filter, value)}</span>{' '}
+                          <span>{billValueLabel(filter, value.label)}</span>{' '}
                           <span className="count">{value.bills.toLocaleString()}</span>
                         </Button>
                       );

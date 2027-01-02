@@ -40,6 +40,13 @@ class QueryReadConfig(BaseModel):
     cursor_keep_alive: str = "5m"
     # Rows of one exported file; more than all bills since 1973.
     export_row_limit: int = Field(default=500_000, gt=0)
+    # Most groups of a chart, and most parts of each group; periods are never cut.
+    chart_groups: int = Field(default=20, ge=1)
+    chart_parts: int = Field(default=6, ge=1)
+    # Before this Congress, which began in 1973, only a few single bills are stored.
+    first_recorded_congress: int = Field(default=93, gt=0)
+    # Older bills have titles and summaries but almost never their full text.
+    first_full_text_congress: int = Field(default=101, gt=0)
     max_page_size: int = Field(default=100, gt=0, le=100)
     vote_bucket_limit: int = Field(default=20000, gt=0, le=20000)
     max_query_chars: int = 200
