@@ -220,8 +220,8 @@ No declarations in this module.
 
 [Source](../../../cdm/utils/print_marks.py)
 
-- class: [`PrintMarks()`](../../../cdm/utils/print_marks.py#L13)
-- function: [`PrintMarks.clean(cls, text: str) -> str`](../../../cdm/utils/print_marks.py#L17)
+- class: [`PrintMarks()`](../../../cdm/utils/print_marks.py#L15)
+- function: [`PrintMarks.clean(cls, text: str) -> str`](../../../cdm/utils/print_marks.py#L19)
 
 ## cdm/utils/rate_limiter.py
 
