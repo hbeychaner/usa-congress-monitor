@@ -51,6 +51,8 @@
 
 ### Changed
 
+- The graph page fits phones. One finger scrolls the page over the graph, and two move or zoom
+  it. A list below the graph has every connection, for use by keyboard and screen reader (#42).
 - On phones, each row of a table is a block of labelled values, so titles are readable without
   scrolling sideways. The filters of Bills and Members fold behind a button that shows how
   many are active and names them (#44).

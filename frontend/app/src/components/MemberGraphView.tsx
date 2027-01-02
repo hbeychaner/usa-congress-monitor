@@ -1,5 +1,6 @@
 import louvain from 'graphology-communities-louvain';
 import forceAtlas2 from 'graphology-layout-forceatlas2';
+import { Text } from '@radix-ui/themes';
 import Graph from 'graphology';
 import Sigma from 'sigma';
 import EdgeCurveProgram from '@sigma/edge-curve';
@@ -188,6 +189,17 @@ export function MemberGraphView({ data, selectedId, colorMode, onSelect }: Props
   }, [data, colorMode]);
 
   useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    // Sigma blocks every touch it sees. One finger scrolls the page and taps; two move the graph.
+    const keepFromSigma = (event: TouchEvent) => {
+      if (event.touches.length < 2) event.stopPropagation();
+    };
+    element.addEventListener('touchstart', keepFromSigma, { capture: true, passive: true });
+    return () => element.removeEventListener('touchstart', keepFromSigma, { capture: true });
+  }, []);
+
+  useEffect(() => {
     const sigma = sigmaRef.current;
     if (!sigma) return;
     sigma.setSetting('nodeReducer', (node, attributes) =>
@@ -195,5 +207,10 @@ export function MemberGraphView({ data, selectedId, colorMode, onSelect }: Props
     );
   }, [selectedId, data]);
 
-  return <div ref={container} style={{ width: '100%', height: 640 }} />;
+  return (
+    <>
+      <div ref={container} className="graph-canvas" role="img" aria-label="Graph of connections. The list below has the same connections." />
+      <Text as="p" size="1" className="graph-touch-hint">Tap a circle for details. Use two fingers to move or zoom the graph.</Text>
+    </>
+  );
 }
