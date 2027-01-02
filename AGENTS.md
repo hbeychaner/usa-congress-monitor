@@ -26,6 +26,43 @@
 
 These rules apply to all new and modified code.
 
+## Search index: what exists today
+
+Checked against the live index on 2027-01-02. Before you plan a new field or a re-index, query
+the live mapping and a few terms, and correct this section when something differs.
+
+- `documentation/opensearch_mappings.yaml` defines the indexes; `cdm/store/index_manager.py`
+  applies it. Indexing only creates missing indexes; of the workers, only the older-details job
+  sends mapping changes to an existing index. Otherwise run `IndexManager.update(name)`. Code
+  uses the aliases `congress-{name}-read` and `congress-{name}-write`.
+- Mappings are `dynamic: false`: a field missing from the YAML is stored but not searchable.
+- All bill text is in one index, `congress-legislation`, with several search targets:
+
+| Field | Holds | Use it for |
+|---|---|---|
+| `full_text` | Original text, stored only (`index: false`) | Display; it cannot be searched |
+| `full_text.lemma` | **Original words**, split only at spaces, so `Act`, `ACT` and `Act);` differ | Checking terms; no search uses it yet, see below |
+| `full_text_lemma` | spaCy base forms in lower case, without spaCy's stop words and punctuation | All text searches, quoted phrases included, and topics |
+| `title`, `titles.title`, `summaries.text` | Original words, any case | Names and quoted phrases |
+| `title_lemma`, `summaries.text_lemma` | Base forms | Word searches |
+
+- The names mislead: `X.lemma` (dot) is never lemmatized, `X_lemma` (underscore) is. This holds
+  for every field with a `.lemma` sub-field in the YAML.
+- Quoted phrases on `full_text.lemma` were tried for #123. Patterns that ignore case and
+  punctuation are exact, but a new phrase costs up to 15 seconds of processor time. A fixed list
+  of variants is about six times cheaper, but missed 16% of the bills for one phrase.
+- Base forms took weeks to compute. They are stored in the documents, so adding a sub-field
+  needs only an Elasticsearch update by query, never new lemmas.
+- `exists` on `full_text.lemma` also counts about 100,000 bills whose text is empty, mostly from
+  before 1989. Count bills with text by `full_text_lemma`.
+- The project's own stop word list applies to topics and word clouds only, never to stored
+  fields or search.
+- Embeddings are in separate `congress-embeddings-*` indexes and are made from titles, latest
+  summaries and subjects, not from full texts.
+- `congress-sponsorship` and `congress-vote-position` are empty. Sponsors are in the legislation
+  documents, votes in `congress-rollcall` and `congress-house-vote`, and relations between
+  members in `congress-analysis-graph`.
+
 ## Reference implementation
 
 `cdm/ingest/voteview.py` is the pattern to follow: enums, Pydantic row and document models, a generic typed reader, and small collaborating classes.
