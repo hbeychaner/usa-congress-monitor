@@ -1,5 +1,7 @@
 """Print marks no longer split words, and ordinary words stay as they are."""
 
+import time
+
 import pytest
 
 from cdm.utils.lemmatize import lemmatize_text
@@ -24,6 +26,16 @@ from cdm.utils.print_marks import PrintMarks
 )
 def test_marks_are_removed(text: str, clean: str | None) -> None:
     assert PrintMarks.clean(text) == (text if clean is None else clean)
+
+
+@pytest.mark.parametrize("end", ["", "x", "xy"])
+def test_long_lines_of_hyphens_take_no_time(end: str) -> None:
+    text = "-T-h-e " + "-" * 20_000 + end
+    started = time.perf_counter()
+
+    PrintMarks.clean(text)
+
+    assert time.perf_counter() - started < 1
 
 
 def test_struck_text_and_quotes_become_searchable_words() -> None:
