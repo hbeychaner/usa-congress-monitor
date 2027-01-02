@@ -162,7 +162,7 @@ class _ActionText(BaseModel):
     text: str | None = None
 
 
-class _StoredRecord(BaseModel):
+class StoredRecord(BaseModel):
     id: str
     congress: int | None = None
     title: str | None = None
@@ -274,6 +274,8 @@ class RelationshipService:
             } if totals.classes else None,
             first_vote_congress=FIRST_CONGRESS
             if source.question is RelationshipQuestion.VOTERS else None,
+            first_amendment_congress=self._reads.first_amendment_congress
+            if source.question is RelationshipQuestion.AMENDERS else None,
             total_members=len(ranked),
             members=[
                 RankedMember(
@@ -315,13 +317,15 @@ class RelationshipService:
             question=source.question,
             scope=scope.scope,
             bioguide_id=bioguide_id,
+            member=self._members.get_summaries([bioguide_id]).get(bioguide_id)
+            or self._unknown(bioguide_id),
             role=role,
             total=response["hits"]["total"]["value"],
             page=page,
             limit=limit,
             max_result_window=self._reads.max_result_window,
             records=[
-                _StoredRecord.model_validate(hit["_source"]).to_record(source.question)
+                StoredRecord.model_validate(hit["_source"]).to_record(source.question)
                 for hit in response["hits"]["hits"]
             ],
         )

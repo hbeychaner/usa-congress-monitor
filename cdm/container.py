@@ -29,6 +29,7 @@ from cdm.backend.services.member_metasubject_overlay import (
 )
 from cdm.backend.services.member_service import MemberService
 from cdm.backend.services.member_subject_overlay import MemberSubjectOverlayBuilder
+from cdm.backend.services.member_ties import MemberTieService
 from cdm.backend.services.member_topic_overlay import MemberTopicOverlayBuilder
 from cdm.backend.services.neighborhood_service import NeighborhoodService
 from cdm.backend.services.party_service import PartyService
@@ -345,6 +346,13 @@ class Container:
             MemberTopicOverlayBuilder(self.sponsored_bills, self.topic_service),
             MemberSubjectOverlayBuilder(self.elastic_client),
             MemberMetasubjectOverlayBuilder(self.sponsored_bills, self.topic_service),
+        )
+
+    @cached_property
+    def member_tie_service(self) -> MemberTieService:
+        return MemberTieService(
+            self.elastic_client, GraphStore(self.elastic_client),
+            self.member_service, self.config.query_reads,
         )
 
     @cached_property

@@ -3,7 +3,7 @@ import { BarChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { Flex, Text } from '@radix-ui/themes';
+import { Button, Flex, Text } from '@radix-ui/themes';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -111,8 +111,22 @@ export function VotePartyChart({ rollcallId }: { rollcallId: string }) {
   return (
     <Flex direction="column" gap="2">
       <div ref={containerRef} style={{ width: '100%', height: data.parties.length * ROW_HEIGHT + 40 }} />
+      <Text as="p" size="1" color="gray">Select a number to list those members.</Text>
+      {data.parties.map(({ party, positions }) => (
+        <Flex key={party} wrap="wrap" gap="2" align="center" role="group" aria-label={`${PARTY_LABELS[party]} votes`}>
+          <Text size="1" weight="medium">{PARTY_LABELS[party]}</Text>
+          {POSITIONS.map(({ position, label }) => {
+            const count = positions.find((item) => item.position === position)?.members.length ?? 0;
+            const chosen = selection?.party === party && selection.position === position;
+            return count ? (
+              <Button key={position} size="1" variant={chosen ? 'solid' : 'soft'} aria-pressed={chosen}
+                onClick={() => setSelection(chosen ? null : { party, position })}>{label} {count}</Button>
+            ) : null;
+          })}
+        </Flex>
+      ))}
       {selection ? (
-        <Flex direction="column" gap="1">
+        <Flex direction="column" gap="1" role="region" aria-label="Members with this vote">
           <Text size="2" weight="bold" style={{ color: PARTY_COLORS[selection.party] }}>
             {PARTY_LABELS[selection.party]} · {selectedLabel} ({members.length})
           </Text>
@@ -126,9 +140,7 @@ export function VotePartyChart({ rollcallId }: { rollcallId: string }) {
             ))}
           </Flex>
         </Flex>
-      ) : (
-        <Text size="1" color="gray">Select a segment to list those members.</Text>
-      )}
+      ) : null}
     </Flex>
   );
 }

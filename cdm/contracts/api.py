@@ -709,6 +709,9 @@ class SimilarMembersResponse(AnalysisResponse):
     signal: Signal
     congress: int | None = None
     graph_version: str | None = None
+    # The Congresses that the ties were computed from.
+    first_congress: int | None = None
+    last_congress: int | None = None
     similar: list[SimilarMember]
 
 

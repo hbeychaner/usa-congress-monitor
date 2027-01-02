@@ -612,6 +612,22 @@ export type MemberTerm = {
     state_name: string | null;
 };
 
+export type MemberTie = 'agreed' | 'opposed' | 'sponsored' | 'cosponsored';
+
+export type MemberTieResponse = {
+    congresses: CongressRange | null;
+    limit: number;
+    readonly max_page: number;
+    max_result_window: number;
+    member: MemberSummary;
+    other: MemberSummary;
+    page: number;
+    records: Array<TieRecord>;
+    tie: MemberTie;
+    total: number;
+    readonly window_limited: boolean;
+};
+
 export type MemberTopicTrendPoint = {
     count: number;
     label: string;
@@ -802,6 +818,7 @@ export type RankedMember = {
 
 export type RankedMembersResponse = {
     congresses: CongressRange | null;
+    first_amendment_congress: number | null;
     first_vote_congress: number | null;
     members: Array<RankedMember>;
     question: RelationshipQuestion;
@@ -871,6 +888,7 @@ export type RelationshipRecordsResponse = {
     limit: number;
     readonly max_page: number;
     max_result_window: number;
+    member: MemberSummary;
     page: number;
     question: RelationshipQuestion;
     records: Array<RelationshipRecord>;
@@ -951,7 +969,9 @@ export type SimilarMember = {
 export type SimilarMembersResponse = {
     analysis: AnalysisStatus;
     congress: number | null;
+    first_congress: number | null;
     graph_version: string | null;
+    last_congress: number | null;
     member_id: string;
     signal: Signal;
     similar: Array<SimilarMember>;
@@ -1031,6 +1051,18 @@ export type TermUse = {
     examples: Array<BillRef>;
     sponsors: number;
     term: string;
+};
+
+export type TieRecord = {
+    bill_id: string | null;
+    congress: number | null;
+    date: string | null;
+    id: string;
+    member_role: LinkRole;
+    other_role: LinkRole;
+    outcome: string | null;
+    title: string;
+    vote_class: VoteClass | null;
 };
 
 export type TimelineMember = {
@@ -1212,6 +1244,18 @@ export type MemberActivityResponseWritable = {
     total: number;
 };
 
+export type MemberTieResponseWritable = {
+    congresses: CongressRange | null;
+    limit: number;
+    max_result_window: number;
+    member: MemberSummary;
+    other: MemberSummary;
+    page: number;
+    records: Array<TieRecord>;
+    tie: MemberTie;
+    total: number;
+};
+
 export type MembersResponseWritable = {
     limit: number;
     max_result_window: number;
@@ -1222,6 +1266,7 @@ export type MembersResponseWritable = {
 
 export type RankedMembersResponseWritable = {
     congresses: CongressRange | null;
+    first_amendment_congress: number | null;
     first_vote_congress: number | null;
     members: Array<RankedMember>;
     question: RelationshipQuestion;
@@ -1239,6 +1284,7 @@ export type RelationshipRecordsResponseWritable = {
     bioguide_id: string;
     limit: number;
     max_result_window: number;
+    member: MemberSummary;
     page: number;
     question: RelationshipQuestion;
     records: Array<RelationshipRecord>;
@@ -1972,6 +2018,34 @@ export type SimilarMembersApiV1MembersBioguideIdSimilarGetResponses = {
 };
 
 export type SimilarMembersApiV1MembersBioguideIdSimilarGetResponse = SimilarMembersApiV1MembersBioguideIdSimilarGetResponses[keyof SimilarMembersApiV1MembersBioguideIdSimilarGetResponses];
+
+export type MemberTiesApiV1MembersBioguideIdTiesOtherIdGetData = {
+    body?: never;
+    path: {
+        bioguide_id: string;
+        other_id: string;
+    };
+    query: {
+        tie: MemberTie;
+        page?: number;
+        limit?: number;
+    };
+    url: '/api/v1/members/{bioguide_id}/ties/{other_id}';
+};
+
+export type MemberTiesApiV1MembersBioguideIdTiesOtherIdGetErrors = {
+    404: ErrorResponse;
+    422: HTTPValidationError;
+    503: AnalysisErrorResponse;
+};
+
+export type MemberTiesApiV1MembersBioguideIdTiesOtherIdGetError = MemberTiesApiV1MembersBioguideIdTiesOtherIdGetErrors[keyof MemberTiesApiV1MembersBioguideIdTiesOtherIdGetErrors];
+
+export type MemberTiesApiV1MembersBioguideIdTiesOtherIdGetResponses = {
+    200: MemberTieResponse;
+};
+
+export type MemberTiesApiV1MembersBioguideIdTiesOtherIdGetResponse = MemberTiesApiV1MembersBioguideIdTiesOtherIdGetResponses[keyof MemberTiesApiV1MembersBioguideIdTiesOtherIdGetResponses];
 
 export type MemberTopicsApiV1MembersBioguideIdTopicsGetData = {
     body?: never;

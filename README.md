@@ -67,7 +67,8 @@ All backend endpoints live under `/api/v1`.
   example by Congress and party, or download all of them. Open any bill to read its summaries, actions, sponsors,
   related bills, and full text.
 - **Members & States:** Browse members by state, chamber, or party and review
-  their legislative sponsorship and voting history.
+  their legislative sponsorship and voting history. See who voted, sponsored and
+  worked on topics most like them, down to the single votes and bills.
 - **Topics, Parties & Graph:** Explore BERTopic subject clusters, party
   framing comparisons, and member collaboration/voting networks. If an analysis
   view shows a "Not Built" banner, run the corresponding analytics build from

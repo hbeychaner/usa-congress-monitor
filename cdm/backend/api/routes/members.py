@@ -5,6 +5,7 @@ from fastapi import APIRouter, Query
 from cdm.backend.dependencies import (
     GraphServiceDep,
     MemberServiceDep,
+    MemberTieServiceDep,
     TopicServiceDep,
 )
 from cdm.contracts.api import (
@@ -15,6 +16,7 @@ from cdm.contracts.api import (
     MemberTopicsResponse,
     SimilarMembersResponse,
 )
+from cdm.contracts.relationships import MemberTie, MemberTieResponse
 from cdm.graph.models import Signal
 
 router = APIRouter(prefix="/members", tags=["members"])
@@ -71,3 +73,20 @@ def similar_members(
     limit: int = Query(default=10, ge=1, le=50),
 ) -> SimilarMembersResponse:
     return graph.similar(bioguide_id, signal, congress, limit)
+
+
+@router.get(
+    "/{bioguide_id}/ties/{other_id}",
+    response_model=MemberTieResponse,
+    responses={404: {"model": ErrorResponse}},
+)
+def member_ties(
+    bioguide_id: str,
+    other_id: str,
+    service: MemberTieServiceDep,
+    tie: Annotated[MemberTie, Query()],
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=25, ge=1, le=100),
+) -> MemberTieResponse:
+    """The roll calls or bills behind the similarity of two members."""
+    return service.records(bioguide_id, other_id, tie, page=page, limit=limit)
