@@ -10,6 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 
 from cdm.backend.services.admin_service import AdminService
+from cdm.backend.services.bill_counts import BillCountService, TopicCounters
 from cdm.backend.services.bill_scope_resolver import BillScopeResolver
 from cdm.backend.services.bill_search import BillFilterCompiler, BillSearch
 from cdm.backend.services.bill_service import BillService
@@ -191,9 +192,22 @@ class Container:
     @cached_property
     def bill_search(self) -> BillSearch:
         return BillSearch(
-            self.bill_finder,
-            BillFilterCompiler(self.bill_vote_index, self.bill_scope_resolver),
-            self.config.query_reads,
+            self.bill_finder, self.bill_filter_compiler, self.config.query_reads
+        )
+
+    @cached_property
+    def bill_filter_compiler(self) -> BillFilterCompiler:
+        return BillFilterCompiler(self.bill_vote_index, self.bill_scope_resolver)
+
+    @cached_property
+    def bill_count_service(self) -> BillCountService:
+        assigned = AssignedBillReader(
+            self.elastic_client, self.config.elastic.analysis_index
+        )
+        return BillCountService(
+            self.elastic_client, self.bill_finder, self.bill_filter_compiler,
+            TopicCounters(self.topic_service, assigned), self.config.query_reads,
+            self.config.bill_search.counted_values,
         )
 
     @cached_property

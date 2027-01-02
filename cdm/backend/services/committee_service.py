@@ -12,6 +12,7 @@ from cdm.utils.json_types import JsonObject
 
 _NESTED_PATH = "committees"
 _CODE_FIELDS = ("committees.system_code", "committees.subcommittees.system_code")
+_MAX_NAMES = 1000
 _SOURCE_FIELDS = ["id", "title", "congress", "origin_chamber", "committees"]
 
 
@@ -35,6 +36,18 @@ class CommitteeService:
                 },
             }
         }
+
+    def names(self, system_codes: list[str]) -> dict[str, str]:
+        """Names of committees by code; unknown codes are left out."""
+        if not system_codes:
+            return {}
+        response = self.client.search(
+            index=read_alias("committee"), size=_MAX_NAMES,
+            source_includes=["system_code", "name"],
+            query={"terms": {"system_code": system_codes}},
+        )
+        found = (hit["_source"] for hit in response["hits"]["hits"])
+        return {item["system_code"]: item["name"] for item in found if item.get("name")}
 
     def detail(
         self, system_code: str, page: int, limit: int

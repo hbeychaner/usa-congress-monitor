@@ -249,22 +249,46 @@ class BillFinder:
         filters: Sequence[JsonObject] = (),
         sort: BillSort = BillSort.RELEVANCE,
     ) -> BillHits:
-        parsed = SearchText.parse(text)
-        if parsed.phrases:
-            # Quotes ask for these words only, so near matches are never added.
-            return self._run(
-                self._builder.quoted(parsed), fields, limit, offset, filters, sort
-            )
-        identity = self._builder.identity(text)
-        if identity is not None:
-            return self._run(identity, fields, limit, offset, filters, sort)
+        complete = self._complete(text)
+        if complete is not None:
+            return self._run(complete, fields, limit, offset, filters, sort)
         exact = self._builder.exact(text)
         hits = self._run(exact, fields, limit, offset, filters, sort)
-        if hits.total.value >= self._config.few_matches:
+        enough = hits.total.value >= self._config.few_matches
+        if enough or (filters and not self._rare(exact)):
             return hits
+        return self._run(self._closest(text, exact), fields, limit, offset, filters, sort)
+
+    def matching(self, text: str) -> JsonObject:
+        """The query whose bills `find` returns for *text*, whatever the filters."""
+        complete = self._complete(text)
+        if complete is not None:
+            return complete
+        exact = self._builder.exact(text)
+        return self._closest(text, exact) if self._rare(exact) else exact
+
+    def _complete(self, text: str) -> JsonObject | None:
+        """The query for text that never gets near matches: phrases and bill numbers."""
+        parsed = SearchText.parse(text)
+        return self._builder.quoted(parsed) if parsed.phrases else self._builder.identity(text)
+
+    def _rare(self, exact: JsonObject) -> bool:
+        """Whether near matches are needed; filters have no say, so counts stay true."""
+        response = self._client.search(
+            index=read_alias("bill"), allow_partial_search_results=False,
+            body={
+                "size": 0,
+                "track_total_hits": self._config.few_matches,
+                "query": {"bool": {"filter": [BillReadScope.query(), exact]}},
+            },
+        )
+        SearchCompletion.model_validate(response.body).require_complete()
+        found = BillHits.model_validate(response.body["hits"]).total.value
+        return found < self._config.few_matches
+
+    def _closest(self, text: str, exact: JsonObject) -> JsonObject:
         # A bill may share a typing error, and a very long one contains almost any words.
-        closest: JsonObject = {"dis_max": {"queries": [exact, self._builder.similar(text)]}}
-        return self._run(closest, fields, limit, offset, filters, sort)
+        return {"dis_max": {"queries": [exact, self._builder.similar(text)]}}
 
     def browse(
         self,

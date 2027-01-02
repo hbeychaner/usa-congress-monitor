@@ -4,6 +4,7 @@ import type * as Contracts from '../shared/contracts/api';
 
 export type BillSummary = Contracts.BillSummary;
 export type BillsResponse = Contracts.BillsResponse;
+export type BillCountsResponse = Contracts.BillCountsResponse;
 export type BillDetailResponse = Contracts.BillDetailResponse;
 export type BillVotesResponse = Contracts.BillVotesResponse;
 
@@ -32,6 +33,11 @@ export type BillFilters = {
 export function fetchRecentBills(limit = 50, page = 1, filters: BillFilters = {}): Promise<BillsResponse> {
   const params = encode({ limit, page, query: filters.query, ...billFilterParams(filters) });
   return apiGet<BillsResponse>(`/api/v1/bills/recent?${params.toString()}`);
+}
+
+/** Takes the query part of the page address, which uses the same names. */
+export function fetchBillCounts(filters: string): Promise<BillCountsResponse> {
+  return apiGet<BillCountsResponse>(`/api/v1/bills/counts?${filters}`);
 }
 
 export function fetchBill(billId: string): Promise<BillDetailResponse> {

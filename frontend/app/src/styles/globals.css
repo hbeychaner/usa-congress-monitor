@@ -454,6 +454,22 @@ button.bar-label:hover,
     display: none;
 }
 
+.count-button.rt-Button {
+    height: auto;
+    min-height: var(--space-6);
+    max-width: 100%;
+    padding-block: var(--space-1);
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.count-button .count {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.8;
+}
+
 @media (max-width: 700px) {
     .responsive-table thead {
         position: absolute;

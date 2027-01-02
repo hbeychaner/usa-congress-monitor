@@ -9,13 +9,19 @@ import pytest
 from elasticsearch import Elasticsearch
 from elasticsearch.helpers import bulk
 
+from cdm.backend.services.bill_counts import ClauseCounter, TopicCounters
 from cdm.backend.services.bill_scope_resolver import (
     BillScopeResolver,
     RelationshipQuery,
     ResolvedScope,
 )
 from cdm.backend.services.bill_vote_index import BillVoteIndex
-from cdm.contracts.bill_filters import BillListQuery, SearchQuery
+from cdm.contracts.bill_filters import (
+    BillCountsQuery,
+    BillFilterName,
+    BillListQuery,
+    SearchQuery,
+)
 from cdm.contracts.relationships import BillScopeKind, RelationshipScope
 from cdm.store.index_manager import load_definitions
 from cdm.utils.json_types import JsonObject
@@ -87,7 +93,13 @@ def services() -> Iterator[SearchServices]:
         redirected.search.side_effect = lambda **request: server.search(
             **{**request, "index": index}
         )
-        yield SearchServices(redirected, votes=votes, scopes=scopes)
+        topics = Mock(spec=TopicCounters, **{"current.return_value": [
+            ClauseCounter(BillFilterName.TOPIC, {"7": {"terms": {"id": [LAW, SENATE]}}}, {}),
+            ClauseCounter(
+                BillFilterName.METASUBJECT, {"2": {"terms": {"id": [SENATE, RESOLUTION]}}}, {}
+            ),
+        ]})
+        yield SearchServices(redirected, votes=votes, scopes=scopes, topics=topics)
     finally:
         server.indices.delete(index=index, ignore_unavailable=True)
         server.close()
@@ -143,6 +155,25 @@ def test_each_filter_alone_and_combined(
             SearchQuery.model_validate({"q": text, "types": "bill", **filters})
         )
         assert [item.id for item in found.results] == [b.bill_id for b in page.bills]
+
+
+@pytest.mark.parametrize("given", [
+    {}, {"query": "harbor act"}, {"query": '"harbor act"', "chamber": "House"},
+    {"query": "harbr act"}, {"congress": 118, "party": "democratic"},
+    {"topic": 7, "committee": "hsed00"}, {"has_votes": True, "enacted": False},
+])
+def test_choosing_a_counted_value_returns_that_many_bills(
+    services: SearchServices, given: dict[str, object]
+) -> None:
+    counts = services.counts.count(BillCountsQuery.model_validate(given))
+    assert counts.total == services.bills.list_bills(BillListQuery.model_validate(given)).total
+    assert len(counts.filters) == 8
+    assert any(item.values for item in counts.filters)
+    for item in counts.filters:
+        for value in item.values:
+            chosen = {**given, item.filter.value: value.value}
+            page = services.bills.list_bills(BillListQuery.model_validate(chosen))
+            assert page.total == value.bills, (item.filter, value)
 
 
 @pytest.mark.parametrize(("sort", "expected"), [

@@ -37,6 +37,19 @@ const timelineMember: Contracts.TimelineMember = {
   congress_start: 119, congress_end: 119,
 };
 
+const LONG_COMMITTEE = 'Committee on Homeland Security and Governmental Affairs (Senate)';
+export const billCounts: Contracts.BillCountsResponse = {
+  total: 120,
+  filters: [
+    { filter: 'congress', left_out: 17, values: [
+      { value: '119', label: '119', bills: 80 }, { value: '118', label: '118', bills: 40 },
+    ] },
+    { filter: 'bill_type', left_out: 0, values: [{ value: 'hr', label: 'hr', bills: 1_312 }] },
+    { filter: 'committee', left_out: 3, values: [{ value: 'ssga00', label: LONG_COMMITTEE, bills: 21 }] },
+    { filter: 'metasubject', left_out: 0, values: [{ value: '69', label: '69_electric_utility_grid', bills: 9 }] },
+  ],
+  unavailable: ['topic'],
+};
 export const recentVote: Contracts.RecentVote = {
   vote_id: 'rollcall:119:house:7', rollcall_id: 'rollcall:119:house:7', bill_id: billId,
   description: 'Fixture Health Bill', question: 'On Passage', result: 'Passed', date: '2026-12-21',
@@ -134,6 +147,8 @@ export class ApiFixture {
       await route.fulfill({ json: { status: 'ready' } satisfies Contracts.ReadinessResponse });
     } else if (path === '/api/v1/bills/recent') {
       await route.fulfill({ json: bills(url) });
+    } else if (path === '/api/v1/bills/counts') {
+      await route.fulfill({ json: billCounts });
     } else if (path === '/api/v1/votes/recent') {
       await route.fulfill({ json: { votes: [recentVote] } satisfies Contracts.RecentVotesResponse });
     } else if (path === '/api/v1/admin/source-freshness') {

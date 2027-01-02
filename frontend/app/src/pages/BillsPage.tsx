@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { fetchRecentBills, type BillFilters, type BillSummary } from '../api/bills';
 import { AdvancedBillFilters, BasicBillFilters, describeBillFilters, hasAdvancedFilters } from '../components/BillFilterFields';
+import { FilterCounts } from '../components/FilterCounts';
 import { FilterPanel } from '../components/FilterPanel';
 import { PageControls } from '../components/PageControls';
 import { PhraseHint } from '../components/PhraseHint';
@@ -84,6 +85,8 @@ export function BillsPage() {
           </Flex>
         </form>
       </Card>
+
+      {!urlError ? <FilterCounts applied={applied} onApply={filters => apply({ ...filters, page: 1 })} /> : null}
 
       {error ? <Card size="3" role="alert"><Text as="p">Unable to load bills: {error.message}</Text></Card> : null}
       {!loading && !error && bills.length === 0 ? <Card size="3"><Text as="p">No bills match these filters.</Text></Card> : null}

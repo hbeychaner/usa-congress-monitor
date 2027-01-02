@@ -245,10 +245,11 @@ No declarations in this module.
 - field: [`BillSearchConfig.enacted_bonus: float`](../../../cdm/config/bill_search.py#L27)
 - field: [`BillSearchConfig.enacted_first: frozenset[MatchTier]`](../../../cdm/config/bill_search.py#L28)
 - field: [`BillSearchConfig.few_matches: int`](../../../cdm/config/bill_search.py#L32)
-- field: [`BillSearchConfig.first_congress: int`](../../../cdm/config/bill_search.py#L33)
-- field: [`BillSearchConfig.last_congress: int`](../../../cdm/config/bill_search.py#L34)
-- field: [`BillSearchConfig.similar_words: str`](../../../cdm/config/bill_search.py#L35)
-- field: [`BillSearchConfig.fuzzy_prefix: int`](../../../cdm/config/bill_search.py#L36)
+- field: [`BillSearchConfig.counted_values: int`](../../../cdm/config/bill_search.py#L34)
+- field: [`BillSearchConfig.first_congress: int`](../../../cdm/config/bill_search.py#L35)
+- field: [`BillSearchConfig.last_congress: int`](../../../cdm/config/bill_search.py#L36)
+- field: [`BillSearchConfig.similar_words: str`](../../../cdm/config/bill_search.py#L37)
+- field: [`BillSearchConfig.fuzzy_prefix: int`](../../../cdm/config/bill_search.py#L38)
 
 ## cdm/config/coverage.py
 

@@ -49,6 +49,12 @@ class SponsorResponse(BaseModel):
     aggregations: SponsorAggregations = SponsorAggregations()
 
 
+class BillAssignment(BaseModel):
+    bill_id: str
+    topic_id: int
+    metasubject_id: int | None
+
+
 class AssignedBillReader:
     """Bill ids assigned to a topic or metasubject by the latest trained model."""
 
@@ -83,6 +89,34 @@ class AssignedBillReader:
             ]
         except NotFoundError:
             return []
+
+
+    def read_all(self, model_version: str) -> list[BillAssignment]:
+        """Every bill of the model with its topic and group."""
+        fields = ["doc_id", *(field.value for field in AssignmentField)]
+        hits = scan(
+            self.client, index=self.index, size=ASSIGNMENT_PAGE,
+            query={
+                "query": {
+                    "bool": {
+                        "filter": [
+                            {"term": {"kind": "assignment"}},
+                            {"term": {"model_version": model_version}},
+                        ]
+                    }
+                },
+                "stored_fields": "_none_",
+                "docvalue_fields": fields,
+            },
+        )
+        return [
+            BillAssignment(
+                bill_id=found["doc_id"][0],
+                topic_id=found[AssignmentField.TOPIC][0],
+                metasubject_id=next(iter(found.get(AssignmentField.METASUBJECT, [])), None),
+            )
+            for found in (hit["fields"] for hit in hits)
+        ]
 
 
 class TopicSponsorReader:

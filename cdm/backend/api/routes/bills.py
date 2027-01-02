@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from cdm.backend.dependencies import (
+    BillCountServiceDep,
     BillServiceDep,
     SimilarBillServiceDep,
     TopicServiceDep,
@@ -16,7 +17,8 @@ from cdm.contracts.api import (
     ErrorResponse,
     SimilarBillsResponse,
 )
-from cdm.contracts.bill_filters import BillListQuery
+from cdm.contracts.bill_counts import BillCountsResponse
+from cdm.contracts.bill_filters import BillCountsQuery, BillListQuery
 
 router = APIRouter(prefix="/bills", tags=["bills"])
 
@@ -27,6 +29,14 @@ def recent_bills(
 ) -> BillsResponse:
     """Bills that match the text and every filter."""
     return service.list_bills(query)
+
+
+@router.get("/counts", response_model=BillCountsResponse)
+def bill_counts(
+    service: BillCountServiceDep, query: Annotated[BillCountsQuery, Query()]
+) -> BillCountsResponse:
+    """How the matching bills divide by the most frequent values of each filter."""
+    return service.count(query)
 
 
 @router.get(
