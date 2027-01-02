@@ -11,6 +11,7 @@ from cdm.ingest.resource_config import (
     static_resources,
 )
 from cdm.ingest.runner import Resource
+from cdm.utils.congress_calendar import CongressCalendar
 from cdm.utils.json_types import JsonObject
 
 
@@ -19,12 +20,17 @@ def current_utc_date() -> date:
     return datetime.now(UTC).date()
 
 
+def current_congress() -> int:
+    """Return the Congress sitting today, for CLI defaults."""
+    return CongressCalendar.current(current_utc_date())
+
+
 @dataclass(frozen=True)
 class FullIngestConfig:
     """Bounds and execution settings for a complete ingest plan."""
 
     first_congress: int = 1
-    last_congress: int = 119
+    last_congress: int = field(default_factory=current_congress)
     start_date: date = date(1789, 1, 1)
     end_date: date = field(default_factory=current_utc_date)
     window_days: int = 365

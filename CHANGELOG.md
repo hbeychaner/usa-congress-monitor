@@ -92,6 +92,10 @@
 
 ### Fixed
 
+- State pages no longer list members in the Congress that began as they left. Ohio, for
+  example, showed a senator for the 119th Congress whose term had ended before it. State
+  and graph pages and the full ingest take the current Congress from the date, so the
+  120th appears on January 3, 2027 (#125).
 - Struck-out passages in bills of 1993 and 1994 are searchable. GovInfo prints them with a
   hyphen before every letter, so each letter had become a word. The backticks that GovInfo
   prints as opening quotes no longer break phrases. `scripts/remove_print_marks.py` updates

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import type { BillFilters } from '../api/bills';
 import { BILL_SORTS, BILL_TYPES, PARTY_GROUPS } from '../shared/queryState';
+import { currentCongress } from '../shared/congress';
 
 type FieldProps = { filters: BillFilters; onChange: (change: Partial<BillFilters>) => void };
 type TextKey = 'congress' | 'subject' | 'policyArea' | 'sponsor' | 'committee' | 'topic'
@@ -83,7 +84,7 @@ export function BasicBillFilters({ filters, onChange, searching }: FieldProps & 
   const shared = { filters, onChange };
   return (
     <>
-      <TextFilter {...shared} name="Congress" field="congress" inputMode="numeric" placeholder="119" />
+      <TextFilter {...shared} name="Congress" field="congress" inputMode="numeric" placeholder={String(currentCongress())} />
       <Choice name="Chamber" value={filters.chamber} any="All chambers"
         options={[['House', 'House'], ['Senate', 'Senate']]} onChange={chamber => onChange({ chamber })} />
       <Choice name="Type" value={filters.billType} any="All types"

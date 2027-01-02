@@ -132,7 +132,7 @@ async def test_incomplete_search_responses_are_not_reported_as_empty_success(
     client.search.return_value = search_response(
         timed_out=partial == "timeout", failed=int(partial == "shards")
     )
-    service = SearchServices(client, states=StateService(client)).search
+    service = SearchServices(client, states=StateService(client, Mock())).search
     monkeypatch.setitem(app.dependency_overrides, get_search_service, lambda: service)
     response = await get(f"/api/v1/search?q=none&types={source}")
     assert response.status_code == 503

@@ -108,3 +108,18 @@ test('topic and subject bars link to their pages', async ({ page }) => {
   const bars = page.getByRole('list', { name: 'Topics of sponsored bills' });
   await expect(bars.getByRole('link', { name: LONG_TOPIC })).toHaveAttribute('href', '/topics/0');
 });
+
+for (const { day, congress } of [{ day: '2027-01-02', congress: 119 }, { day: '2027-01-03', congress: 120 }]) {
+  test(`on ${day} the pages open with Congress ${congress}`, async ({ page, api }) => {
+    await page.clock.setFixedTime(new Date(`${day}T12:00:00Z`));
+    await page.goto('/states/TX');
+    await expect(page.getByRole('spinbutton', { name: 'To Congress' })).toHaveValue(String(congress));
+    const sent = api.last('/api/v1/states/TX/timeline').searchParams;
+    expect([sent.get('from_congress'), sent.get('to_congress')]).toEqual([String(congress - 3), String(congress)]);
+
+    await page.goto('/graph');
+    await page.getByRole('combobox', { name: 'Congress', exact: true }).press('Enter');
+    await expect(page.getByRole('option', { name: new RegExp(String(congress)) })).toBeVisible();
+    await expect(page.getByRole('option', { name: new RegExp(String(congress + 1)) })).toHaveCount(0);
+  });
+}
