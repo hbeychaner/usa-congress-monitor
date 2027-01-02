@@ -233,13 +233,22 @@ class BillCountService:
         except AnalysisNotBuiltError:
             unavailable += self._TOPICS
         filters = self._compiler.by_filter(query)
+        any_congress = (
+            self._compiler.by_filter(query.model_copy(update={"congress": None}))
+            if query.congress is not None else filters
+        )
         found = self._search(
             [self._finder.matching(words)] if words else [],
             {
                 self._TOTAL: self._limited(filters.values(), {}),
                 **{
                     counter.name.value: self._limited(
-                        (clause for name, clause in filters.items() if name != counter.name),
+                        (
+                            clause for name, clause in (
+                                any_congress if counter.name is BillFilterName.CONGRESS
+                                else filters
+                            ).items() if name != counter.name
+                        ),
                         counter.aggregations(),
                     )
                     for counter in counters

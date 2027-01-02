@@ -309,10 +309,10 @@ No declarations in this module.
 - field: [`BillCountService._TOPICS: ClassVar[tuple[BillFilterName, ...]]`](../../../cdm/backend/services/bill_counts.py#L199)
 - function: [`BillCountService.__init__(self, client: Elasticsearch, finder: BillFinder, compiler: BillFilterCompiler, topics: TopicCounters, reads: QueryReadConfig, listed_values: int) -> None`](../../../cdm/backend/services/bill_counts.py#L203)
 - function: [`BillCountService.count(self, query: BillCountsQuery) -> BillCountsResponse`](../../../cdm/backend/services/bill_counts.py#L226)
-- function: [`BillCountService._listed(self, counter: ValueCounter, found: FilterAggregation, query: BillCountsQuery) -> FilterCounts`](../../../cdm/backend/services/bill_counts.py#L258)
-- function: [`BillCountService._search(self, matching: list[JsonObject], aggregations: JsonObject) -> CountsResponse`](../../../cdm/backend/services/bill_counts.py#L277)
-- function: [`BillCountService._limited(clauses: Iterable[JsonObject], aggregations: JsonObject) -> JsonObject`](../../../cdm/backend/services/bill_counts.py#L290)
-- field: [`BillCountService._limited.limited: JsonObject`](../../../cdm/backend/services/bill_counts.py#L291)
+- function: [`BillCountService._listed(self, counter: ValueCounter, found: FilterAggregation, query: BillCountsQuery) -> FilterCounts`](../../../cdm/backend/services/bill_counts.py#L267)
+- function: [`BillCountService._search(self, matching: list[JsonObject], aggregations: JsonObject) -> CountsResponse`](../../../cdm/backend/services/bill_counts.py#L286)
+- function: [`BillCountService._limited(clauses: Iterable[JsonObject], aggregations: JsonObject) -> JsonObject`](../../../cdm/backend/services/bill_counts.py#L299)
+- field: [`BillCountService._limited.limited: JsonObject`](../../../cdm/backend/services/bill_counts.py#L300)
 
 ## cdm/backend/services/bill_scope_resolver.py
 
@@ -358,14 +358,14 @@ No declarations in this module.
 - function: [`BillFilterCompiler.by_filter(self, filters: BillFilters) -> dict[BillFilterName, JsonObject]`](../../../cdm/backend/services/bill_search.py#L38)
 - field: [`BillFilterCompiler.by_filter.compiled: dict[BillFilterName, JsonObject]`](../../../cdm/backend/services/bill_search.py#L46)
 - function: [`BillFilterCompiler._listed(self, filters: BillFilters) -> Iterator[tuple[BillFilterName, list[str]]]`](../../../cdm/backend/services/bill_search.py#L68)
-- function: [`BillFilterCompiler.party(cls, party: PartyGroup) -> JsonObject`](../../../cdm/backend/services/bill_search.py#L80)
-- function: [`BillFilterCompiler._subject(subject: str) -> JsonObject`](../../../cdm/backend/services/bill_search.py#L92)
-- function: [`BillFilterCompiler._introduced(filters: BillFilters) -> JsonObject`](../../../cdm/backend/services/bill_search.py#L109)
-- function: [`BillFilterCompiler._enacted(enacted: bool) -> JsonObject`](../../../cdm/backend/services/bill_search.py#L120)
-- field: [`BillFilterCompiler._enacted.law: JsonObject`](../../../cdm/backend/services/bill_search.py#L121)
-- class: [`BillSearch()`](../../../cdm/backend/services/bill_search.py#L127)
-- function: [`BillSearch.__init__(self, finder: BillFinder, compiler: BillFilterCompiler, reads: QueryReadConfig) -> None`](../../../cdm/backend/services/bill_search.py#L130)
-- function: [`BillSearch.run(self, text: str \| None, filters: BillFilters, sort: BillSort \| None, fields: Sequence[str], *, page: int, limit: int) -> BillHits`](../../../cdm/backend/services/bill_search.py#L137)
+- function: [`BillFilterCompiler.party(cls, party: PartyGroup) -> JsonObject`](../../../cdm/backend/services/bill_search.py#L82)
+- function: [`BillFilterCompiler._subject(subject: str) -> JsonObject`](../../../cdm/backend/services/bill_search.py#L94)
+- function: [`BillFilterCompiler._introduced(filters: BillFilters) -> JsonObject`](../../../cdm/backend/services/bill_search.py#L111)
+- function: [`BillFilterCompiler._enacted(enacted: bool) -> JsonObject`](../../../cdm/backend/services/bill_search.py#L122)
+- field: [`BillFilterCompiler._enacted.law: JsonObject`](../../../cdm/backend/services/bill_search.py#L123)
+- class: [`BillSearch()`](../../../cdm/backend/services/bill_search.py#L129)
+- function: [`BillSearch.__init__(self, finder: BillFinder, compiler: BillFilterCompiler, reads: QueryReadConfig) -> None`](../../../cdm/backend/services/bill_search.py#L132)
+- function: [`BillSearch.run(self, text: str \| None, filters: BillFilters, sort: BillSort \| None, fields: Sequence[str], *, page: int, limit: int) -> BillHits`](../../../cdm/backend/services/bill_search.py#L139)
 
 ## cdm/backend/services/bill_service.py
 

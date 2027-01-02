@@ -36,7 +36,7 @@ class BillFilterCompiler:
         return list(self.by_filter(filters).values())
 
     def by_filter(self, filters: BillFilters) -> dict[BillFilterName, JsonObject]:
-        """One query per given filter; none depends on another filter."""
+        """One query per given filter; those of `_listed` hold only bills of the Congress."""
         terms = {
             BillFilterName.CONGRESS: ("congress", filters.congress),
             BillFilterName.CHAMBER: ("origin_chamber", filters.chamber),
@@ -68,13 +68,15 @@ class BillFilterCompiler:
     def _listed(self, filters: BillFilters) -> Iterator[tuple[BillFilterName, list[str]]]:
         """Filters whose bills are recorded in another index."""
         if filters.topic is not None:
-            topic = RelationshipQuery(topic=filters.topic)
+            topic = RelationshipQuery(topic=filters.topic, congress=filters.congress)
             yield BillFilterName.TOPIC, self._scopes.resolve(topic).bill_ids
         if filters.metasubject is not None:
-            group = RelationshipQuery(metasubject=filters.metasubject)
+            group = RelationshipQuery(
+                metasubject=filters.metasubject, congress=filters.congress
+            )
             yield BillFilterName.METASUBJECT, self._scopes.resolve(group).bill_ids
         if filters.has_votes:
-            yield BillFilterName.HAS_VOTES, self._votes.bill_ids()
+            yield BillFilterName.HAS_VOTES, self._votes.bill_ids(filters.congress)
 
     @classmethod
     def party(cls, party: PartyGroup) -> JsonObject:

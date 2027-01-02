@@ -79,8 +79,11 @@ def services() -> Iterator[SearchServices]:
     scopes.resolve.side_effect = lambda query: assigned(query)
     votes = Mock(
         spec=BillVoteIndex,
-        **{"counts.return_value": {}, "bill_ids.return_value": [LAW, RESOLUTION]},
+        **{"counts.return_value": {}},
     )
+    votes.bill_ids.side_effect = lambda congress: [
+        item for item in (LAW, RESOLUTION) if congress is None or f":{congress}:" in item
+    ]
     try:
         server.indices.create(
             index=index, mappings=load_definitions()["legislation"]["mappings"]
@@ -107,8 +110,12 @@ def services() -> Iterator[SearchServices]:
 
 def assigned(query: RelationshipQuery) -> ResolvedScope:
     by_topic = query.topic is not None
+    bills = [LAW, SENATE] if by_topic else [SENATE, RESOLUTION]
     return ResolvedScope(
-        bill_ids=[LAW, SENATE] if by_topic else [SENATE, RESOLUTION],
+        bill_ids=[
+            item for item in bills
+            if query.congress is None or f":{query.congress}:" in item
+        ],
         scope=RelationshipScope(
             kind=BillScopeKind.TOPIC if by_topic else BillScopeKind.METASUBJECT, bills=2
         ),
@@ -161,6 +168,7 @@ def test_each_filter_alone_and_combined(
     {}, {"query": "harbor act"}, {"query": '"harbor act"', "chamber": "House"},
     {"query": "harbr act"}, {"congress": 118, "party": "democratic"},
     {"topic": 7, "committee": "hsed00"}, {"has_votes": True, "enacted": False},
+    {"topic": 7, "congress": 118}, {"has_votes": True, "congress": 118},
 ])
 def test_choosing_a_counted_value_returns_that_many_bills(
     services: SearchServices, given: dict[str, object]
