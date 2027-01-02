@@ -452,6 +452,19 @@ class BillVotesResponse(ResponseModel):
     total: int
 
 
+class RecentVote(VoteSummary):
+    bill_id: str | None = Field(
+        default=None, description="The bill voted on; empty for nominations."
+    )
+    description: str | None = Field(
+        default=None, description="What the vote was about, as the source words it."
+    )
+
+
+class RecentVotesResponse(ResponseModel):
+    votes: list[RecentVote]
+
+
 class VotePosition(StrEnum):
     YEA = "yea"
     NAY = "nay"

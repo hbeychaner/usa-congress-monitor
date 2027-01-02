@@ -4,6 +4,10 @@
 
 ### Added
 
+- Start with a search on the home page. Results appear there, with a link to all results
+  and filters. Without a search, the page shows the latest bill activity and votes, the age
+  of the data and questions that open real results. `/api/v1/votes/recent` lists the newest
+  roll-call votes of both chambers (#46).
 - Back up the search indexes, raw source files, topic models, official PDFs and job
   history every Monday. Each backup goes to a new folder, every stored file is compared
   by SHA-256, and a sample of each index is restored and compared. The last 4 weekly and

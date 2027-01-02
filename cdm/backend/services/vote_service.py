@@ -7,7 +7,13 @@ from typing import Any
 from elasticsearch import Elasticsearch
 
 from cdm.backend.services.bill_vote_index import BillKey
-from cdm.contracts.api import BillVotesResponse, VotePartyTotals, VoteSummary
+from cdm.contracts.api import (
+    BillVotesResponse,
+    RecentVote,
+    RecentVotesResponse,
+    VotePartyTotals,
+    VoteSummary,
+)
 from cdm.ingest.voteview import Chamber as VoteviewChamber
 from cdm.models.people import Chamber
 from cdm.store.opensearch import read_alias
@@ -39,12 +45,13 @@ _ROLLCALL_FIELDS = [
     "present_ids",
     "not_voting_ids",
 ]
+_RECENT_FIELDS = [*_ROLLCALL_FIELDS, "legislation_id", "description"]
 
 _DedupeKey = tuple[str, int | None, int | None, int | None]
 
 
 class VoteService:
-    """Roll-call vote lookups for bills."""
+    """Roll-call vote lookups for bills, and the newest votes."""
 
     def __init__(self, client: Elasticsearch) -> None:
         self._client = client
@@ -67,6 +74,30 @@ class VoteService:
 
         votes = sorted(merged.values(), key=lambda vote: vote.date or "", reverse=True)
         return BillVotesResponse(bill_id=bill_id, votes=votes[:limit], total=len(votes))
+
+    def recent(self, limit: int) -> RecentVotesResponse:
+        """Return the newest roll-call votes of both chambers."""
+        response = self._client.search(
+            index=read_alias("rollcall"),
+            size=limit,
+            query={"match_all": {}},
+            sort=[{"date": {"order": "desc"}}, {"roll_number": {"order": "desc"}}],
+            source_includes=_RECENT_FIELDS,
+        )
+        return RecentVotesResponse(
+            votes=[self._recent_vote(hit) for hit in response["hits"]["hits"]]
+        )
+
+    @classmethod
+    def _recent_vote(cls, hit: dict[str, Any]) -> RecentVote:
+        source: dict[str, Any] = hit.get("_source", {})
+        # Nominations carry an id in the same form, but there is no bill behind it.
+        key = BillKey.parse(source.get("legislation_id") or "")
+        return RecentVote(
+            **dict(cls._rollcall_summary(hit)),
+            bill_id=key.bill_id if key else None,
+            description=source.get("description") or None,
+        )
 
     @staticmethod
     def _dedupe_key(vote: VoteSummary) -> _DedupeKey:

@@ -154,7 +154,8 @@ No declarations in this module.
 
 [Source](../../../cdm/backend/api/routes/votes.py)
 
-- function: [`vote_breakdown(vote_id: str, service: VoteBreakdownServiceDep) -> VoteBreakdownResponse`](../../../cdm/backend/api/routes/votes.py#L10)
+- function: [`recent_votes(service: VoteServiceDep, limit: Annotated[int, Query(ge=1, le=50)]=10) -> RecentVotesResponse`](../../../cdm/backend/api/routes/votes.py#L12)
+- function: [`vote_breakdown(vote_id: str, service: VoteBreakdownServiceDep) -> VoteBreakdownResponse`](../../../cdm/backend/api/routes/votes.py#L20)
 
 ## cdm/backend/app.py
 
@@ -774,14 +775,17 @@ No declarations in this module.
 
 [Source](../../../cdm/backend/services/vote_service.py)
 
-- class: [`VoteService()`](../../../cdm/backend/services/vote_service.py#L46)
-- function: [`VoteService.__init__(self, client: Elasticsearch) -> None`](../../../cdm/backend/services/vote_service.py#L49)
-- function: [`VoteService.for_bill(self, bill_id: str, limit: int=100) -> BillVotesResponse`](../../../cdm/backend/services/vote_service.py#L52)
-- field: [`VoteService.for_bill.merged: dict[_DedupeKey, VoteSummary]`](../../../cdm/backend/services/vote_service.py#L58)
-- function: [`VoteService._dedupe_key(vote: VoteSummary) -> _DedupeKey`](../../../cdm/backend/services/vote_service.py#L72)
-- function: [`VoteService._rollcall_votes(self, key: BillKey, limit: int) -> list[VoteSummary]`](../../../cdm/backend/services/vote_service.py#L75)
-- function: [`VoteService._house_votes(self, key: BillKey, limit: int) -> list[VoteSummary]`](../../../cdm/backend/services/vote_service.py#L85)
-- function: [`VoteService._rollcall_summary(hit: dict[str, Any]) -> VoteSummary`](../../../cdm/backend/services/vote_service.py#L95)
-- field: [`VoteService._rollcall_summary.source: dict[str, Any]`](../../../cdm/backend/services/vote_service.py#L96)
-- function: [`VoteService._house_summary(hit: dict[str, Any]) -> VoteSummary`](../../../cdm/backend/services/vote_service.py#L121)
-- field: [`VoteService._house_summary.source: dict[str, Any]`](../../../cdm/backend/services/vote_service.py#L122)
+- class: [`VoteService()`](../../../cdm/backend/services/vote_service.py#L53)
+- function: [`VoteService.__init__(self, client: Elasticsearch) -> None`](../../../cdm/backend/services/vote_service.py#L56)
+- function: [`VoteService.for_bill(self, bill_id: str, limit: int=100) -> BillVotesResponse`](../../../cdm/backend/services/vote_service.py#L59)
+- field: [`VoteService.for_bill.merged: dict[_DedupeKey, VoteSummary]`](../../../cdm/backend/services/vote_service.py#L65)
+- function: [`VoteService.recent(self, limit: int) -> RecentVotesResponse`](../../../cdm/backend/services/vote_service.py#L78)
+- function: [`VoteService._recent_vote(cls, hit: dict[str, Any]) -> RecentVote`](../../../cdm/backend/services/vote_service.py#L92)
+- field: [`VoteService._recent_vote.source: dict[str, Any]`](../../../cdm/backend/services/vote_service.py#L93)
+- function: [`VoteService._dedupe_key(vote: VoteSummary) -> _DedupeKey`](../../../cdm/backend/services/vote_service.py#L103)
+- function: [`VoteService._rollcall_votes(self, key: BillKey, limit: int) -> list[VoteSummary]`](../../../cdm/backend/services/vote_service.py#L106)
+- function: [`VoteService._house_votes(self, key: BillKey, limit: int) -> list[VoteSummary]`](../../../cdm/backend/services/vote_service.py#L116)
+- function: [`VoteService._rollcall_summary(hit: dict[str, Any]) -> VoteSummary`](../../../cdm/backend/services/vote_service.py#L126)
+- field: [`VoteService._rollcall_summary.source: dict[str, Any]`](../../../cdm/backend/services/vote_service.py#L127)
+- function: [`VoteService._house_summary(hit: dict[str, Any]) -> VoteSummary`](../../../cdm/backend/services/vote_service.py#L152)
+- field: [`VoteService._house_summary.source: dict[str, Any]`](../../../cdm/backend/services/vote_service.py#L153)
