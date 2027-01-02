@@ -194,9 +194,12 @@ No declarations in this module.
 - field: [`BillFinder._FIRST: ClassVar[dict[BillSort, tuple[str \| JsonObject, ...]]]`](../../../cdm/store/bill_search.py#L220)
 - function: [`BillFinder.__init__(self, client: Elasticsearch, builder: BillQueryBuilder, config: BillSearchConfig \| None=None) -> None`](../../../cdm/store/bill_search.py#L233)
 - function: [`BillFinder.find(self, text: str, fields: Sequence[str], limit: int, offset: int=0, filters: Sequence[JsonObject]=(), sort: BillSort=BillSort.RELEVANCE) -> BillHits`](../../../cdm/store/bill_search.py#L243)
-- field: [`BillFinder.find.closest: JsonObject`](../../../cdm/store/bill_search.py#L266)
-- function: [`BillFinder.browse(self, fields: Sequence[str], limit: int, offset: int=0, filters: Sequence[JsonObject]=(), sort: BillSort=BillSort.UPDATED) -> BillHits`](../../../cdm/store/bill_search.py#L269)
-- function: [`BillFinder._run(self, query: JsonObject, fields: Sequence[str], limit: int, offset: int, filters: Sequence[JsonObject], sort: BillSort) -> BillHits`](../../../cdm/store/bill_search.py#L280)
+- function: [`BillFinder.matching(self, text: str) -> JsonObject`](../../../cdm/store/bill_search.py#L262)
+- function: [`BillFinder._complete(self, text: str) -> JsonObject \| None`](../../../cdm/store/bill_search.py#L270)
+- function: [`BillFinder._rare(self, exact: JsonObject) -> bool`](../../../cdm/store/bill_search.py#L275)
+- function: [`BillFinder._closest(self, text: str, exact: JsonObject) -> JsonObject`](../../../cdm/store/bill_search.py#L289)
+- function: [`BillFinder.browse(self, fields: Sequence[str], limit: int, offset: int=0, filters: Sequence[JsonObject]=(), sort: BillSort=BillSort.UPDATED) -> BillHits`](../../../cdm/store/bill_search.py#L293)
+- function: [`BillFinder._run(self, query: JsonObject, fields: Sequence[str], limit: int, offset: int, filters: Sequence[JsonObject], sort: BillSort) -> BillHits`](../../../cdm/store/bill_search.py#L304)
 
 ## cdm/store/bill_writer.py
 

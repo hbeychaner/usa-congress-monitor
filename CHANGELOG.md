@@ -4,6 +4,10 @@
 
 ### Added
 
+- "Narrow these results" on the Bills page shows how the results divide by Congress, chamber,
+  type, party, policy area, committee, topic and topic group. Choosing a value sets the
+  filter and returns exactly the number shown. `/api/v1/bills/counts` gives the same counts
+  (#34).
 - Words in quotes are searched as a phrase: bills must contain exactly those words together
   and in that order, and near matches are not added. Capital letters and punctuation make no
   difference. Quotes can be combined with other words and filters. An existing index needs the
@@ -60,6 +64,8 @@
 
 ### Changed
 
+- Filters no longer decide whether a bill search adds near matches: only the text does.
+  A narrow filter on a common word now returns exact matches only (#34).
 - `AGENTS.md` describes the search index as it is: which fields hold original words, which hold
   base forms, and what was tried for quoted phrases (#123).
 - The bar lists on Topics, Parties and member pages put labels above the bars on phones, so

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from typing import ClassVar
 
 from cdm.backend.services.bill_scope_resolver import (
@@ -13,7 +13,7 @@ from cdm.backend.services.bill_vote_index import BillVoteIndex
 from cdm.backend.services.committee_service import CommitteeService
 from cdm.backend.services.member_subject_overlay import SUBJECT_FIELD, SUBJECTS_PATH
 from cdm.config.query_reads import QueryReadConfig
-from cdm.contracts.bill_filters import BillFilters, BillSort
+from cdm.contracts.bill_filters import BillFilterName, BillFilters, BillSort
 from cdm.contracts.queries import QueryReadError
 from cdm.graph.models import PartyGroup
 from cdm.store.bill_search import BillFinder, BillHits
@@ -33,46 +33,53 @@ class BillFilterCompiler:
         self._scopes = scopes
 
     def compile(self, filters: BillFilters) -> list[JsonObject]:
+        return list(self.by_filter(filters).values())
+
+    def by_filter(self, filters: BillFilters) -> dict[BillFilterName, JsonObject]:
+        """One query per given filter; those of `_listed` hold only bills of the Congress."""
         terms = {
-            "congress": filters.congress,
-            "origin_chamber": filters.chamber,
-            "sponsor_bioguide_ids": filters.sponsor,
-            "policy_area.name": filters.policy_area,
+            BillFilterName.CONGRESS: ("congress", filters.congress),
+            BillFilterName.CHAMBER: ("origin_chamber", filters.chamber),
+            BillFilterName.SPONSOR: ("sponsor_bioguide_ids", filters.sponsor),
+            BillFilterName.POLICY_AREA: ("policy_area.name", filters.policy_area),
         }
-        compiled: list[JsonObject] = [
-            {"term": {field: value}} for field, value in terms.items() if value is not None
-        ]
+        compiled: dict[BillFilterName, JsonObject] = {
+            name: {"term": {field: value}}
+            for name, (field, value) in terms.items() if value is not None
+        }
         if filters.bill_type:
             # Sources differ in case.
             kind = filters.bill_type.value
-            compiled.append({"terms": {"type": [kind, kind.upper()]}})
+            compiled[BillFilterName.BILL_TYPE] = {"terms": {"type": [kind, kind.upper()]}}
         if filters.party:
-            compiled.append(self._party(filters.party))
+            compiled[BillFilterName.PARTY] = self.party(filters.party)
         if filters.committee:
-            compiled.append(CommitteeService.referred_to(filters.committee))
+            compiled[BillFilterName.COMMITTEE] = CommitteeService.referred_to(filters.committee)
         if filters.subject:
-            compiled.append(self._subject(filters.subject))
+            compiled[BillFilterName.SUBJECT] = self._subject(filters.subject)
         if filters.introduced_from or filters.introduced_to:
-            compiled.append(self._introduced(filters))
+            compiled[BillFilterName.INTRODUCED] = self._introduced(filters)
         if filters.enacted is not None:
-            compiled.append(self._enacted(filters.enacted))
-        return [*compiled, *self._listed(filters)]
+            compiled[BillFilterName.ENACTED] = self._enacted(filters.enacted)
+        for name, bill_ids in self._listed(filters):
+            compiled[name] = {"terms": {"id": bill_ids}}
+        return compiled
 
-    def _listed(self, filters: BillFilters) -> list[JsonObject]:
+    def _listed(self, filters: BillFilters) -> Iterator[tuple[BillFilterName, list[str]]]:
         """Filters whose bills are recorded in another index."""
-        scopes = [
-            RelationshipQuery(topic=filters.topic, congress=filters.congress)
-            if filters.topic is not None else None,
-            RelationshipQuery(metasubject=filters.metasubject, congress=filters.congress)
-            if filters.metasubject is not None else None,
-        ]
-        listed = [self._scopes.resolve(scope).bill_ids for scope in scopes if scope]
+        if filters.topic is not None:
+            topic = RelationshipQuery(topic=filters.topic, congress=filters.congress)
+            yield BillFilterName.TOPIC, self._scopes.resolve(topic).bill_ids
+        if filters.metasubject is not None:
+            group = RelationshipQuery(
+                metasubject=filters.metasubject, congress=filters.congress
+            )
+            yield BillFilterName.METASUBJECT, self._scopes.resolve(group).bill_ids
         if filters.has_votes:
-            listed.append(self._votes.bill_ids(filters.congress))
-        return [{"terms": {"id": bill_ids}} for bill_ids in listed]
+            yield BillFilterName.HAS_VOTES, self._votes.bill_ids(filters.congress)
 
     @classmethod
-    def _party(cls, party: PartyGroup) -> JsonObject:
+    def party(cls, party: PartyGroup) -> JsonObject:
         code = cls._PARTY_CODES.get(party)
         if code is not None:
             return {"term": {cls._PARTY: code}}

@@ -171,6 +171,7 @@ Source: [bill routes](../../cdm/backend/api/routes/bills.py),
 | Endpoint | Purpose and query parameters |
 | --- | --- |
 | `GET /bills/recent` | `page>=1`, `limit=50` (10–100), optional `query`, `sort`, and the [bill filters](#bill-filters) below. |
+| `GET /bills/counts` | Optional `query` and the [bill filters](#bill-filters) below. Returns the total and, for Congress, chamber, type, party, policy area, committee, topic and topic group, the most frequent values with their number of bills. Each count applies every filter except its own; `left_out` is the number of further values. |
 | `GET /bills/{bill_id}` | Stored bill details, relationships, and available full text. |
 | `GET /bills/{bill_id}/votes` | De-duplicated bill vote summaries across two source families. |
 | `GET /bills/{bill_id}/topics` | Latest-model non-outlier assignments, labels, and probabilities. |

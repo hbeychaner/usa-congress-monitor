@@ -30,6 +30,8 @@ class BillSearchConfig(BaseModel):
     )
     # Below this many matches, near matches are added after them.
     few_matches: int = Field(default=5, ge=1)
+    # Values listed for each filter; the number of further values is reported.
+    counted_values: int = Field(default=10, ge=1)
     first_congress: int = Field(default=1, gt=0)
     last_congress: int = Field(default=150, gt=0)
     similar_words: str = "3<75%"

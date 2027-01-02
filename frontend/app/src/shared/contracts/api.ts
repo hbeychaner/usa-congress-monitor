@@ -89,6 +89,12 @@ export type BilateralTopicEntry = {
     topic_id: number;
 };
 
+export type BillCountsResponse = {
+    filters: Array<FilterCounts>;
+    total: number;
+    unavailable: Array<BillFilterName>;
+};
+
 export type BillDetail = {
     actions: Array<{
         [key: string]: unknown;
@@ -148,6 +154,8 @@ export type BillDetailKind = 'actions' | 'amendments' | 'committees' | 'cosponso
 export type BillDetailResponse = {
     bill: BillDetail;
 };
+
+export type BillFilterName = 'congress' | 'chamber' | 'bill_type' | 'party' | 'policy_area' | 'committee' | 'topic' | 'metasubject' | 'sponsor' | 'subject' | 'introduced' | 'enacted' | 'has_votes';
 
 export type BillRef = {
     doc_id: string;
@@ -302,6 +310,18 @@ export type FieldCoverage = {
     required: boolean;
     title: string;
     unconfirmed: number;
+};
+
+export type FilterCounts = {
+    filter: BillFilterName;
+    left_out: number;
+    values: Array<FilterValue>;
+};
+
+export type FilterValue = {
+    bills: number;
+    label: string;
+    value: string;
 };
 
 export type FreshnessState = 'current' | 'overdue' | 'never' | 'disabled';
@@ -1436,6 +1456,42 @@ export type TopicTrainingStartApiV1AdminTopicTrainingPostResponses = {
 };
 
 export type TopicTrainingStartApiV1AdminTopicTrainingPostResponse = TopicTrainingStartApiV1AdminTopicTrainingPostResponses[keyof TopicTrainingStartApiV1AdminTopicTrainingPostResponses];
+
+export type BillCountsApiV1BillsCountsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        congress?: number | null;
+        bill_type?: MeasureType | null;
+        chamber?: OriginChamber | null;
+        sponsor?: string | null;
+        party?: PartyGroup | null;
+        committee?: string | null;
+        policy_area?: string | null;
+        subject?: string | null;
+        topic?: number | null;
+        metasubject?: number | null;
+        introduced_from?: string | null;
+        introduced_to?: string | null;
+        enacted?: boolean | null;
+        has_votes?: boolean;
+        query?: string | null;
+    };
+    url: '/api/v1/bills/counts';
+};
+
+export type BillCountsApiV1BillsCountsGetErrors = {
+    422: HTTPValidationError;
+    503: AnalysisErrorResponse;
+};
+
+export type BillCountsApiV1BillsCountsGetError = BillCountsApiV1BillsCountsGetErrors[keyof BillCountsApiV1BillsCountsGetErrors];
+
+export type BillCountsApiV1BillsCountsGetResponses = {
+    200: BillCountsResponse;
+};
+
+export type BillCountsApiV1BillsCountsGetResponse = BillCountsApiV1BillsCountsGetResponses[keyof BillCountsApiV1BillsCountsGetResponses];
 
 export type RecentBillsApiV1BillsRecentGetData = {
     body?: never;

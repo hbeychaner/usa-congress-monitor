@@ -26,6 +26,22 @@ class BillSort(StrEnum):
     UPDATED = "updated"
 
 
+class BillFilterName(StrEnum):
+    CONGRESS = "congress"
+    CHAMBER = "chamber"
+    BILL_TYPE = "bill_type"
+    PARTY = "party"
+    POLICY_AREA = "policy_area"
+    COMMITTEE = "committee"
+    TOPIC = "topic"
+    METASUBJECT = "metasubject"
+    SPONSOR = "sponsor"
+    SUBJECT = "subject"
+    INTRODUCED = "introduced"
+    ENACTED = "enacted"
+    HAS_VOTES = "has_votes"
+
+
 def _lower(value: object) -> object:
     return value.strip().lower() if isinstance(value, str) else value
 
@@ -84,6 +100,10 @@ class BillFilters(BaseModel):
         ):
             raise ValueError("introduced_from must not be after introduced_to.")
         return self
+
+
+class BillCountsQuery(BillFilters):
+    query: str | None = Field(default=None, max_length=200)
 
 
 class BillListQuery(BillFilters):

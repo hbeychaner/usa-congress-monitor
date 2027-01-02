@@ -81,10 +81,12 @@ def test_misspellings_are_only_considered_when_hardly_anything_matches(
 
 def test_filters_paging_and_order_reach_every_search() -> None:
     client = Mock(spec=Elasticsearch)
-    client.search.side_effect = [hits(0), hits(0)]
+    client.search.side_effect = [hits(0), hits(0), hits(0)]
     congress: JsonObject = {"term": {"congress": 119}}
     BillFinder(client, BillQueryBuilder(str.lower)).find("x", ["id"], 10, 20, [congress])
-    for call in client.search.call_args_list:
+    first, without_filters, closest = client.search.call_args_list
+    assert congress not in without_filters.kwargs["body"]["query"]["bool"]["filter"]
+    for call in (first, closest):
         body = call.kwargs["body"]
         assert (body["from"], body["size"]) == (20, 10)
         assert congress in body["query"]["bool"]["filter"]
